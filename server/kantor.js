@@ -1,10 +1,10 @@
 /* Dasbor pemilik Wfactory di /admin/: pesanan, harga, desain yang dijual, prompt, dan nomor bantuan.
    Masuk memakai SANDI_ADMIN, rahasia yang diisi langsung di Cloudflare. */
 import { DESAIN } from './_isi.js';
-import { Galat, json, hash, sama, badan, info } from './api.js';
+import { Galat, json, hash, sama, badan, info, bayarSiap, modeUji } from './api.js';
 const UMUR = 7 * 864e5, PROMPT = () => ['_umum', ...Object.keys(DESAIN)];
 
-const kunciHmac = async env => crypto.subtle.importKey('raw', new TextEncoder().encode(await hash('SHA-256', 'wf-admin:' + env.SANDI_ADMIN + ':' + (env.MIDTRANS_SERVER_KEY || ''))), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+const kunciHmac = async env => crypto.subtle.importKey('raw', new TextEncoder().encode(await hash('SHA-256', 'wf-admin:' + env.SANDI_ADMIN + ':' + (env.KUNCI_BAYAR || env.MIDTRANS_SERVER_KEY || ''))), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
 const cap = async (env, habis) => [...new Uint8Array(await crypto.subtle.sign('HMAC', await kunciHmac(env), new TextEncoder().encode('admin:' + habis)))].map(x => x.toString(16).padStart(2, '0')).join('');
 const kue = (isi, umur) => ({ 'Set-Cookie': `wf_admin=${isi}; Path=/api/admin; Max-Age=${umur}; HttpOnly; Secure; SameSite=Strict` });
 async function sah(req, env) { const m = (req.headers.get('Cookie') || '').match(/(?:^|; )wf_admin=(\d{13})\.([0-9a-f]{64})/); return !!(m && Number(m[1]) > Date.now() && sama(m[2], await cap(env, m[1]))); }
@@ -21,7 +21,7 @@ async function data(env) {
     // Bulan berjalan dihitung menurut jam WIB
     env.DB.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(harga), 0) AS total, COALESCE(SUM(CASE WHEN dibayar >= ?1 THEN harga END), 0) AS bulan, COUNT(CASE WHEN dibayar >= ?1 THEN 1 END) AS nbulan FROM pesanan WHERE status = 'lunas'").bind(awalBulan()).first(),
     env.DB.prepare("SELECT kunci, nilai FROM atur WHERE kunci LIKE 'prompt:%'").all(), info(env)]);
-  return json({ pesanan: pesanan.results, hitung, prompt: Object.fromEntries(prompt.results.map(x => [x.kunci.slice(7), x.nilai])), desain: Object.keys(DESAIN), ...i, uji: String(env.MIDTRANS_SERVER_KEY || '').startsWith('SB-') || env.MIDTRANS_MODE === 'sandbox', midtrans: !!env.MIDTRANS_SERVER_KEY });
+  return json({ pesanan: pesanan.results, hitung, prompt: Object.fromEntries(prompt.results.map(x => [x.kunci.slice(7), x.nilai])), desain: Object.keys(DESAIN), ...i, uji: modeUji(env), midtrans: bayarSiap(env) });
 }
 const awalBulan = () => { const d = new Date(Date.now() + 252e5); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) - 252e5; };
 async function atur(req, env) {

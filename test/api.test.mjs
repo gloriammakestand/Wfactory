@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { tangani } from '../server/api.js';
-import { d1, dunia, tanda, KUNCI } from './palsu.mjs';
+import { d1, dunia, tanda, KUNCI, GERBANG } from './palsu.mjs';
 
 const ASAL = 'https://toko.uji', contoh = id => { const w = {}; new Function('window', readFileSync(new URL(`../desain/${id}/config.js`, import.meta.url), 'utf8'))(w); return JSON.parse(JSON.stringify(w.TOKO)); };
 function siapkan(env = {}) {
@@ -20,6 +20,15 @@ test('pesanan baru memakai harga server dan kabar pembayaran sendiri', async () 
   const { b, h } = w.transaksi[0]; assert.equal(b.transaction_details.gross_amount, 49000); assert.equal(b.item_details[0].price, 49000); assert.equal(b.transaction_details.order_id, r.d.kode);
   assert.equal(h.get('X-Override-Notification'), ASAL + '/api/notif'); assert.equal(b.callbacks.finish, `${ASAL}/pesanan/?k=${r.d.k}`); assert.equal(e.DB.asli.prepare('SELECT status FROM pesanan').get().status, 'tunggu');
 });
+test('lewat pintu pembayaran toko baju: pesanan, status, dan kabar tanpa server key di sini', async () => {
+  const { w, e, beli, panggil } = siapkan({ MIDTRANS_SERVER_KEY: undefined, ...GERBANG }), r = await beli('template', 'lembar', { harga: 1 }); assert.equal(r.s, 201); assert.equal(r.d.bayar, 'https://app.midtrans.com/snap/v4/' + r.d.kode);
+  assert.deepEqual(w.gerbang[0], { kode: r.d.kode, jumlah: 49000, barang: 'Wfactory Template, lembar', nama: 'Budi', email: 'budi@contoh.id', selesai: `${ASAL}/pesanan/?k=${r.d.k}` }); assert.match(r.d.kode, /^WF-[0-9A-F]{10}$/); assert.equal(w.transaksi.length, 0);
+  const status = () => e.DB.asli.prepare('SELECT status FROM pesanan').get().status, kabar = () => { e.DB.asli.exec('UPDATE pesanan SET dicek = 0'); return panggil('POST', '/notif', { order_id: r.d.kode, status_code: '200', gross_amount: '49000.00', signature_key: 'x' }); };
+  await kabar(); assert.equal(status(), 'tunggu');
+  w.status[r.d.kode] = { transaction_status: 'settlement', gross_amount: '1000.00' }; await kabar(); assert.equal(status(), 'tunggu');
+  w.status[r.d.kode] = { transaction_status: 'settlement', gross_amount: '49000.00' }; await kabar(); assert.equal(status(), 'lunas');
+});
+test('pintu pembayaran yang sedang mati memberi pesan jelas', async () => { const { w, beli } = siapkan({ MIDTRANS_SERVER_KEY: undefined, ...GERBANG }); w.gerbangMati = true; const r = await beli(); assert.equal(r.s, 502); assert.match(JSON.stringify(r.d), /Coba beberapa menit lagi/); });
 test('harga bisa diganti dari database', async () => {
   const { w, beli, e, panggil } = siapkan(); e.DB.asli.exec("INSERT INTO atur VALUES ('harga:prompt', '20000')"); await beli('prompt'); assert.equal(w.transaksi[0].b.transaction_details.gross_amount, 20000); assert.equal((await panggil('GET', '/harga')).d.prompt, 20000);
 });

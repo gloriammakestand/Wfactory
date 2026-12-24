@@ -1,6 +1,6 @@
 /* API Wfactory: pesanan, Midtrans, dan penerbitan ke Cloudflare milik pembeli.
    Pekerjaan berat (menyusun ZIP, menghitung hash) dilakukan di browser supaya server tetap ringan.
-   Rahasia di Cloudflare: MIDTRANS_SERVER_KEY, SANDI_ADMIN, CF_CLIENT_ID, CF_CLIENT_SECRET. Database: DB (D1). */
+   Rahasia di Cloudflare: KUNCI_BAYAR (atau MIDTRANS_SERVER_KEY), SANDI_ADMIN, CF_CLIENT_ID, CF_CLIENT_SECRET. Database: DB (D1). */
 import { DESAIN, INTI, DASBOR } from './_isi.js';
 import { kantor } from './kantor.js';
 import { isiPrompt } from './prompt.js';
@@ -48,22 +48,35 @@ export async function badan(req, batas = BATAS_ISI + 5000) {
 const sandbox = env => String(env.MIDTRANS_SERVER_KEY || '').startsWith('SB-') || env.MIDTRANS_MODE === 'sandbox';
 const kunciDasbor = k => hash('SHA-256', 'wf-dasbor:' + k); // tautan dasbor pemilik toko, diturunkan dari kunci pesanannya
 const midAuth = env => 'Basic ' + btoa(env.MIDTRANS_SERVER_KEY + ':');
+/* Kunci Midtrans disimpan di API pembayaran toko baju (GERBANG_BAYAR), dan permintaan ke sana ditandatangani dengan KUNCI_BAYAR.
+   Kalau GERBANG_BAYAR kosong, toko ini bicara langsung ke Midtrans memakai MIDTRANS_SERVER_KEY. */
+const lewatGerbang = env => !!(env.GERBANG_BAYAR && env.KUNCI_BAYAR);
+export const bayarSiap = env => lewatGerbang(env) || !!env.MIDTRANS_SERVER_KEY;
+export const modeUji = env => !lewatGerbang(env) && sandbox(env);
+async function gerbang(env, jalur, isi) {
+  const t = JSON.stringify(isi), waktu = Date.now(), kunci = await crypto.subtle.importKey('pkcs8', Uint8Array.from(atob(env.KUNCI_BAYAR), c => c.charCodeAt(0)), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const s = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, kunci, new TextEncoder().encode(`${waktu}.${new URL(env.GERBANG_BAYAR).pathname + jalur}.${t}`));
+  const r = await fetch(env.GERBANG_BAYAR + jalur, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Tanda': `${waktu}.${btoa(String.fromCharCode(...new Uint8Array(s)))}` }, body: t }), d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`gerbang ${r.status} ${String(d.error || '').slice(0, 200)}`); return d;
+}
 async function buatBayar(env, req, p) {
-  const alamat = situs(env, req);
+  const alamat = situs(env, req), barang = `Wfactory ${NAMA_PAKET[p.paket]}, ${p.desain}`.slice(0, 50), selesai = `${alamat}/pesanan/?k=${p.k}`, tunda = 'Pembayaran sedang tidak bisa dibuat. Coba beberapa menit lagi.';
+  if (lewatGerbang(env)) { const d = await gerbang(env, '/snap', { kode: p.kode, jumlah: p.harga, barang, nama: p.nama, email: p.email, selesai }).catch(e => { console.error(e.message); throw new Galat(502, tunda); }); if (!d.url) throw new Galat(502, tunda); return d.url; }
   const r = await fetch(`https://app.${sandbox(env) ? 'sandbox.' : ''}midtrans.com/snap/v1/transactions`, {
     method: 'POST',
     // Kabar pembayaran Wfactory dikirim ke sini, tanpa mengubah pengaturan toko lain di akun Midtrans yang sama
     headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: midAuth(env), 'X-Override-Notification': alamat + '/api/notif' },
-    body: JSON.stringify({ transaction_details: { order_id: p.kode, gross_amount: p.harga }, item_details: [{ id: `${p.paket}-${p.desain}`, price: p.harga, quantity: 1, name: `Wfactory ${NAMA_PAKET[p.paket]}, ${p.desain}`.slice(0, 50) }], customer_details: { first_name: p.nama, email: p.email }, expiry: { unit: 'hours', duration: 24 }, callbacks: { finish: `${alamat}/pesanan/?k=${p.k}` } })
-  }).catch(e => { console.error('midtrans', e.message); throw new Galat(502, 'Pembayaran sedang tidak bisa dibuat. Coba beberapa menit lagi.'); });
+    body: JSON.stringify({ transaction_details: { order_id: p.kode, gross_amount: p.harga }, item_details: [{ id: `${p.paket}-${p.desain}`, price: p.harga, quantity: 1, name: barang }], customer_details: { first_name: p.nama, email: p.email }, expiry: { unit: 'hours', duration: 24 }, callbacks: { finish: selesai } })
+  }).catch(e => { console.error('midtrans', e.message); throw new Galat(502, tunda); });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok || !d.redirect_url) { console.error('midtrans', r.status, JSON.stringify(d).slice(0, 300)); throw new Galat(502, 'Pembayaran sedang tidak bisa dibuat. Coba beberapa menit lagi.'); }
+  if (!r.ok || !d.redirect_url) { console.error('midtrans', r.status, JSON.stringify(d).slice(0, 300)); throw new Galat(502, tunda); }
   return d.redirect_url;
 }
 /* Status selalu ditanyakan langsung ke Midtrans, bukan dipercaya dari isi kabar yang masuk */
 async function cekBayar(env, p) {
-  const r = await fetch(`https://api.${sandbox(env) ? 'sandbox.' : ''}midtrans.com/v2/${encodeURIComponent(p.kode)}/status`, { headers: { Accept: 'application/json', Authorization: midAuth(env) } }).catch(() => null);
-  if (!r) return p.status; const d = await r.json().catch(() => ({})), t = d.transaction_status; if (!t || d.order_id !== p.kode) return p.status;
+  const d = lewatGerbang(env) ? await gerbang(env, '/status', { kode: p.kode }).then(x => ({ ...x, order_id: x.kode })).catch(e => { console.error(e.message); return {}; })
+    : await fetch(`https://api.${sandbox(env) ? 'sandbox.' : ''}midtrans.com/v2/${encodeURIComponent(p.kode)}/status`, { headers: { Accept: 'application/json', Authorization: midAuth(env) } }).then(r => r.json()).catch(() => ({}));
+  const t = d.transaction_status; if (!t || d.order_id !== p.kode) return p.status;
   const lunas = (t === 'settlement' || (t === 'capture' && (!d.fraud_status || d.fraud_status === 'accept'))) && Math.round(Number(d.gross_amount)) === p.harga;
   let s = p.status;
   if (lunas) s = 'lunas'; else if (['refund', 'chargeback', 'partial_refund'].includes(t)) s = 'kembali'; else if (p.status === 'tunggu' && ['expire', 'cancel', 'deny', 'failure'].includes(t)) s = 'batal';
@@ -75,7 +88,7 @@ async function cekBayar(env, p) {
    tanda tangannya tidak selalu bisa dicocokkan di sini, jadi kabar yang tidak cocok tetap dicek tetapi dibatasi jaraknya. */
 async function kabarBayar(b, env) {
   const p = await env.DB.prepare('SELECT kode, harga, status, dicek FROM pesanan WHERE kode = ?').bind(String(b.order_id || '')).first(); if (!p) return json({ ok: true });
-  if (!sama(b.signature_key, await hash('SHA-512', `${b.order_id}${b.status_code}${b.gross_amount}${env.MIDTRANS_SERVER_KEY}`))) {
+  if (!env.MIDTRANS_SERVER_KEY || !sama(b.signature_key, await hash('SHA-512', `${b.order_id}${b.status_code}${b.gross_amount}${env.MIDTRANS_SERVER_KEY}`))) {
     const kini = Date.now(); if (kini - p.dicek < 2000) throw new Galat(429, 'Terlalu sering. Coba lagi sebentar.');
     await env.DB.prepare('UPDATE pesanan SET dicek = ? WHERE kode = ?').bind(kini, p.kode).run();
   }
@@ -93,7 +106,7 @@ async function cariLunas(env, k, paket, kolom) {
   if (!paket.includes(p.paket)) throw new Galat(403, 'Paket pesanan ini tidak mencakup bagian itu.'); return p;
 }
 async function pesananBaru(req, env) {
-  if (!env.MIDTRANS_SERVER_KEY) throw new Galat(503, 'Pembayaran belum dibuka. Coba lagi nanti.');
+  if (!bayarSiap(env)) throw new Galat(503, 'Pembayaran belum dibuka. Coba lagi nanti.');
   const b = await badan(req), nama = String(b.nama || '').trim().slice(0, 60), email = String(b.email || '').trim().toLowerCase().slice(0, 120);
   if (!Object.hasOwn(DESAIN, String(b.desain)) || !Object.hasOwn(HARGA, String(b.paket))) throw new Galat(400, 'Desain atau paket tidak dikenal.');
   const { harga, sembunyi } = await info(env); if (sembunyi.includes(b.desain)) throw new Galat(400, 'Desain ini sedang tidak dijual. Pilih desain lain.');
@@ -119,14 +132,14 @@ async function lihatPesanan(url, env) {
   const k = url.searchParams.get('k');
   if (url.searchParams.has('isi')) { const p = await cariLunas(env, k, ['siap', 'template', 'prompt'], 'desain, paket, status, isi'); return json(`{"desain":${JSON.stringify(p.desain)},"isi":${p.isi}}`); }
   const p = await cari(env, k), kini = Date.now();
-  if (p.status === 'tunggu' && env.MIDTRANS_SERVER_KEY && kini - p.dicek > 4000) { await env.DB.prepare('UPDATE pesanan SET dicek = ? WHERE kode = ?').bind(kini, p.kode).run(); p.status = await cekBayar(env, p); }
+  if (p.status === 'tunggu' && bayarSiap(env) && kini - p.dicek > 4000) { await env.DB.prepare('UPDATE pesanan SET dicek = ? WHERE kode = ?').bind(kini, p.kode).run(); p.status = await cekBayar(env, p); }
   return json({ kode: p.kode, desain: p.desain, paket: p.paket, harga: p.harga, nama: p.nama, status: p.status, bayar: p.status === 'tunggu' ? p.bayar : '', alamat: p.alamat || '', tombolIzin: !!env.CF_CLIENT_ID, dasbor: p.status === 'lunas' && p.alamat && p.basis ? `${p.alamat}/kelola/#kunci=${await kunciDasbor(p.k)}` : '' });
 }
 
 /* ---------- Penerbitan ke Cloudflare pembeli ----------
    Izin pembeli hanya disimpan di cookie browsernya sendiri selama 15 menit, tidak di database. */
 const COOKIE = 'wf_izin';
-const kunciAes = async env => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode('wf-izin:' + env.MIDTRANS_SERVER_KEY)), 'AES-GCM', false, ['encrypt', 'decrypt']);
+const kunciAes = async env => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode('wf-izin:' + (env.KUNCI_BAYAR || env.MIDTRANS_SERVER_KEY))), 'AES-GCM', false, ['encrypt', 'decrypt']);
 const b64 = u => btoa(String.fromCharCode(...u)).replace(/\+/g, '-').replace(/\//g, '_'), dariB64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 async function kunciCookie(env, k, token) { const iv = crypto.getRandomValues(new Uint8Array(12)), c = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(k) }, await kunciAes(env), new TextEncoder().encode(token)); return `${COOKIE}=${b64(iv)}.${b64(new Uint8Array(c))}; Path=/api/terbit; Max-Age=900; HttpOnly; Secure; SameSite=Lax`; }
 async function bukaCookie(req, env, k) {

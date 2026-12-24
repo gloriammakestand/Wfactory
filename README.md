@@ -18,10 +18,14 @@ Proyek Pages `wfactory` menerima unggahan langsung dan tidak tersambung ke GitHu
 | --- | --- | --- |
 | `DB` | D1 | database `wfactory` |
 | `SITUS` | teks | `https://web.fucktherules.my.id` |
-| `MIDTRANS_SERVER_KEY` | rahasia | server key Midtrans, dibuat khusus untuk toko ini di Settings, Access Keys dengan izin Write untuk Snap Checkout dan Read untuk Core API. Awalan `SB-` otomatis memakai mode uji |
-| `MIDTRANS_MODE` | teks | isi `sandbox` selama memakai server key mode uji. Hapus saat pindah ke Production |
+| `GERBANG_BAYAR` | teks | `https://fvck-pay.gooletok.workers.dev/wfactory`, API pembayaran toko baju (repo `fcktherules`, `payment-worker/wfactory.js`). Kunci Midtrans hanya disimpan di sana |
+| `KUNCI_BAYAR` | rahasia | kunci ECDSA P-256 (PKCS8, base64) untuk menandatangani permintaan ke `GERBANG_BAYAR`. Pasangan umumnya `WFACTORY_KUNCI` di `payment-worker/wrangler.toml` |
+| `MIDTRANS_SERVER_KEY` | rahasia | pilihan lain kalau `GERBANG_BAYAR` atau `KUNCI_BAYAR` kosong: server key dengan izin Write untuk Snap Checkout dan Read untuk Core API. Awalan `SB-` otomatis memakai mode uji |
+| `MIDTRANS_MODE` | teks | isi `sandbox` kalau `MIDTRANS_SERVER_KEY` adalah kunci mode uji tanpa awalan `SB-`. Tidak berlaku untuk `GERBANG_BAYAR` |
 | `SANDI_ADMIN` | rahasia | kata sandi untuk `/admin/`, minimal 8 huruf atau angka |
 | `CF_CLIENT_ID`, `CF_CLIENT_SECRET` | rahasia | OAuth client untuk tombol "Terbitkan lewat Cloudflare". Izin yang diminta: `account-settings.read page.read page.write d1.read d1.write`. Tanpa ini pembeli menempel token |
+
+Lewat `GERBANG_BAYAR` pembayarannya memakai mode Midtrans toko baju, yaitu Production, jadi uangnya asli.
 
 Harga, desain yang dijual, prompt, dan nomor bantuan diubah dari `/admin/`. Nomor bantuan juga tampil di halaman syarat, `/syarat/`. Semuanya tersimpan di tabel `atur`.
 
