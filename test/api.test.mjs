@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { tangani } from '../server/api.js';
 import { d1, dunia, tanda, KUNCI, GERBANG } from './palsu.mjs';
@@ -101,6 +102,29 @@ test('admin: masuk, batas percobaan, harga, dan desain yang disembunyikan', asyn
   assert.equal((await panggil('POST', '/admin/masuk', { sandi: 'salah' })).s, 401); const m = await panggil('POST', '/admin/masuk', { sandi: S }), c = { Cookie: cookie(m) }; assert.equal(m.s, 200); assert.match(m.h.get('Set-Cookie'), /HttpOnly; Secure; SameSite=Strict/);
   await lunas('siap', 'etalase'); await beli('template', 'lembar'); const d = (await panggil('GET', '/admin/data', undefined, c)).d; assert.equal(d.pesanan.length, 2); assert.deepEqual({ ...d.hitung }, { n: 1, total: 55000, bulan: 55000, nbulan: 1 }); assert.equal(d.uji, true);
   assert.equal((await panggil('PUT', '/admin/atur', { harga: { prompt: 20000 } })).s, 401); assert.equal((await panggil('PUT', '/admin/atur', { harga: { prompt: 5 } }, c)).s, 400); assert.equal((await panggil('PUT', '/admin/atur', { harga: { lain: 5000 } }, c)).s, 400);
-  assert.equal((await panggil('PUT', '/admin/atur', { harga: { prompt: 20000 }, sembunyi: ['rilis', 'ngawur'], bantuan: '0812-3456-789' }, c)).s, 200); assert.deepEqual((await panggil('GET', '/info')).d, { harga: { siap: 55000, template: 49000, prompt: 20000 }, sembunyi: ['rilis'], bantuan: '628123456789' }); assert.equal((await beli('siap', 'rilis')).s, 400);
+  assert.equal((await panggil('PUT', '/admin/atur', { harga: { prompt: 20000 }, sembunyi: ['rilis', 'ngawur'], bantuan: '0812-3456-789' }, c)).s, 200); assert.deepEqual((await panggil('GET', '/info')).d, { harga: { siap: 55000, ongkir: 80000, template: 49000, prompt: 20000, langganan: 200000 }, sembunyi: ['rilis'], bantuan: '628123456789', langganan: false }); assert.equal((await beli('siap', 'rilis')).s, 400);
   assert.equal((await panggil('GET', '/admin/data', undefined, { Cookie: cookie(m).slice(0, -1) + (cookie(m).endsWith('0') ? '1' : '0') })).s, 401); for (let i = 0; i < 7; i++) await panggil('POST', '/admin/masuk', { sandi: 'x' }); assert.equal((await panggil('POST', '/admin/masuk', { sandi: S })).s, 429);
+});
+
+/* ---------- Naik paket dan langganan ongkir ---------- */
+async function bayarNaik(x, p, ke) {
+  const r = await x.panggil('POST', '/naik?k=' + p.k, { ke }); if (r.s !== 201) return r; const t = x.e.DB.asli.prepare('SELECT * FROM tambahan ORDER BY rowid DESC').get(); x.w.status[t.kode] = { transaction_status: 'settlement', gross_amount: t.harga + '.00' };
+  await x.panggil('POST', '/notif', tanda({ order_id: t.kode, status_code: '200', gross_amount: t.harga + '.00' })); return { ...r, t };
+}
+test('naik paket membayar selisih, berlaku setelah lunas, dan tidak bisa turun', async () => {
+  const x = siapkan(), p = await x.lunas('template', 'lembar'), lihat = async () => (await x.panggil('GET', '/pesanan?k=' + p.k)).d; assert.deepEqual((await lihat()).naik, [{ ke: 'siap', harga: 6000 }, { ke: 'ongkir', harga: 31000 }]);
+  const a = await x.panggil('POST', '/naik?k=' + p.k, { ke: 'siap' }); assert.equal(a.s, 201); assert.equal((await x.panggil('POST', '/naik?k=' + p.k, { ke: 'siap' })).d.bayar, a.d.bayar); assert.equal(x.w.transaksi.at(-1).b.transaction_details.gross_amount, 6000); assert.equal((await lihat()).paket, 'template'); assert.equal((await lihat()).tunggu.ke, 'siap'); assert.equal((await x.panggil('GET', '/terbit/mulai?k=' + p.k)).s, 403);
+  const no = x.e.DB.asli.prepare('SELECT kode FROM tambahan').get().kode; x.w.status[no] = { transaction_status: 'settlement', gross_amount: '6000.00' }; x.e.DB.asli.exec('UPDATE tambahan SET dicek = 0'); const d = await lihat(); assert.equal(d.paket, 'siap'); assert.equal(d.tunggu, null); assert.deepEqual(d.naik, [{ ke: 'ongkir', harga: 25000 }]);
+  assert.equal((await bayarNaik(x, p, 'ongkir')).t.harga, 25000); assert.equal((await lihat()).paket, 'ongkir'); for (const ke of ['siap', 'ongkir', 'lain', '']) assert.equal((await x.panggil('POST', '/naik?k=' + p.k, { ke })).s, 400);
+  assert.equal((await x.panggil('POST', '/naik?k=' + (await x.beli('siap')).d.k, { ke: 'ongkir' })).s, 402); assert.ok(Object.keys((await x.panggil('GET', '/berkas?k=' + p.k)).d.dasbor).length > 0);
+});
+test('naik paket yang dikembalikan uangnya kembali ke paket lama', async () => { const x = siapkan(), p = await x.lunas('siap', 'lembar'), { t } = await bayarNaik(x, p, 'ongkir'); x.w.status[t.kode].transaction_status = 'refund'; await x.panggil('POST', '/notif', tanda({ order_id: t.kode, status_code: '200', gross_amount: '25000.00' })); assert.equal((await x.panggil('GET', '/pesanan?k=' + p.k)).d.paket, 'siap'); });
+test('langganan ongkir: dibuka admin, tidak terhitung dua kali, diperpanjang, dan dibatasi', async () => {
+  const x = siapkan({ ...GERBANG, MIDTRANS_SERVER_KEY: undefined }), p = (await x.beli('ongkir', 'lembar')).d, DB = x.e.DB.asli, sampai = () => DB.prepare('SELECT langganan FROM pesanan').get().langganan || 0; assert.equal(x.w.gerbang[0].jumlah, 80000); x.w.status[p.kode] = { transaction_status: 'settlement', gross_amount: '80000.00' }; await x.panggil('POST', '/notif', { order_id: p.kode });
+  assert.equal((await x.panggil('POST', '/naik?k=' + p.k, { ke: 'langganan' })).s, 409); DB.exec("INSERT INTO atur VALUES ('langganan', '1')");
+  const { t } = await bayarNaik(x, p, 'langganan'), h = 30 * 864e5, a = sampai(); assert.equal(t.harga, 200000); assert.ok(Math.abs(a - Date.now() - h) < 5000); DB.exec('UPDATE tambahan SET dicek = 0'); await x.panggil('POST', '/notif', { order_id: t.kode }); assert.equal(sampai(), a); await bayarNaik(x, p, 'langganan'); assert.equal(sampai(), a + h);
+  const kunci = createHash('sha256').update('wf-dasbor:' + p.k).digest('hex'), T = { 'X-Toko': `${p.kode}.${kunci}` }, B = { asal: '340411', tujuan: '327302', gram: 500 }; for (const s of ['', p.kode, `${p.kode}.${'0'.repeat(64)}`, `WF-0000000000.${kunci}`]) assert.equal((await x.panggil('GET', '/toko/hak', undefined, { 'X-Toko': s })).s, 403);
+  const hak = (await x.panggil('GET', '/toko/hak', undefined, T)).d; assert.equal(hak.ongkir, true); assert.equal(hak.sampai, a + h); assert.equal(hak.harga.ongkir, 25000);
+  const r = await x.panggil('POST', '/toko/tarif', B, T); assert.equal(r.s, 200); assert.equal(r.d.rates[0].normal_price, 11000); assert.deepEqual(x.w.ongkir[0], { kode: p.kode, ...B }); assert.equal((await x.panggil('POST', '/toko/tarif', { ...B, tujuan: '1' }, T)).s, 400); assert.equal((await x.panggil('GET', '/toko/hak', undefined, T)).d.terpakai, 1);
+  DB.exec('UPDATE pakai SET n = 10000'); assert.equal((await x.panggil('POST', '/toko/tarif', B, T)).s, 429); DB.exec('UPDATE pakai SET n = 0; UPDATE pesanan SET langganan = 1'); assert.equal((await x.panggil('POST', '/toko/tarif', B, T)).s, 402); assert.equal(x.w.ongkir.length, 1);
 });

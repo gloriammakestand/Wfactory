@@ -1,5 +1,6 @@
 /* Server kecil milik satu toko. Menyajikan isi toko dari database dan melayani dasbor di /kelola/.
-   Berjalan di akun Cloudflare pemilik toko. DB = database D1, KUNCI = rahasia dari halaman pesanan Wfactory. */
+   Berjalan di akun Cloudflare pemilik toko. DB = database D1, KUNCI = rahasia dari halaman pesanan Wfactory.
+   KODE = kode pesanan, WFACTORY = alamat Wfactory, ONGKIR = 1 kalau paketnya mencakup cek ongkir. */
 const JAM = 36e5, LAMA_MASUK = 30 * 24 * JAM, BATAS_ISI = 500000, BATAS_FOTO = 1300000, BATAS_BUKTI = 900000, MAKS_PRODUK = 100, HARI = 24 * JAM;
 const TIPE = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png' };
 
@@ -107,28 +108,104 @@ async function lihatFoto(req, url, env, ctx) {
    Status: baru, cek (pembeli bilang sudah bayar), lunas, kirim, batal. */
 const STATUS = ['baru', 'cek', 'lunas', 'kirim', 'batal'], KOLOM = 'id, kunci, status, cara, subtotal, ongkir, unik, total, bayar, dicek, dibuat';
 const tulisan = (v, n) => String(v ?? '').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim().slice(0, n), uang = v => Math.max(0, Math.round(Number(v) || 0));
+/* ---------- Ongkir otomatis ----------
+   Tarif diambil dari api.co.id memakai API key milik pemilik toko, yang jatah gratisnya terbatas per bulan, atau lewat Wfactory selama ia berlangganan.
+   Supaya hemat, tarif disimpan sehari. Kalau layanannya gangguan, dipakai tarif lama yang tersimpan, lalu ongkir rata, dan terakhir pembeli diarahkan ke WhatsApp. */
+const APICOID = 'https://use.api.co.id/courier', BERAT = 250;
+const KURIR = { jne: 'JNE', jnt: 'J&T Express', jntcargo: 'J&T Cargo', sicepat: 'SiCepat', anteraja: 'AnterAja', ninja: 'Ninja Xpress', idexpress: 'ID Express', lion: 'Lion Parcel', sap: 'SAP Express', paxel: 'Paxel' };
+// Nama kurir dari layanan ditulis bermacam-macam, misalnya "JNT Express" atau "J&T Express"
+const kenali = n => { const s = String(n || '').toLowerCase().replace(/[^a-z]/g, ''); return /^jn?t/.test(s) ? (s.includes('cargo') ? 'jntcargo' : 'jnt') : s.startsWith('idx') ? 'idexpress' : Object.keys(KURIR).find(k => s.startsWith(k)) || ''; };
+/* Hak toko. Naik paket atau berlangganan sesudah terbit cukup dibaca dari Wfactory dan diingat di sini, jadi situsnya tidak perlu diterbitkan ulang.
+   Kalau Wfactory tidak bisa dihubungi, dipakai hak yang terakhir diketahui. */
+async function hak(env, umur = 6 * JAM) {
+  const kini = Date.now(), lama = await bacaRahasia(env, 'hak') || {}; let h = lama;
+  if (lama.sampai < kini && kini - lama.sampai < 3 * HARI) umur = Math.min(umur, JAM / 6); // baru habis, mungkin sedang diperpanjang
+  if (env.WFACTORY && env.KODE && kini - (lama.dicek || 0) > umur) {
+    const r = await fetch(env.WFACTORY + '/api/toko/hak', { headers: { 'X-Toko': `${env.KODE}.${env.KUNCI}` }, signal: AbortSignal.timeout(5000) }).catch(() => null), d = r && r.ok ? await r.json().catch(() => null) : null;
+    h = d ? { ...d, dicek: kini } : { ...lama, dicek: kini - umur + JAM / 6 }; await simpanRahasia(env, 'hak', h);
+  }
+  return { ...h, ongkir: env.ONGKIR === '1' || !!h.ongkir, langgan: (h.sampai || 0) > kini };
+}
+const pakaiOngkir = async (env, C) => { if (!(C.bayar && C.bayar.otomatis && C.bayar.asal && kodeKec(C.bayar.asal.kode))) return null; const h = await hak(env); return h.ongkir ? h : null; };
+const bulanIni = () => new Date(Date.now() + 252e5).toISOString().slice(0, 7), kodeKec = v => { const s = String(v || '').replace(/\D/g, ''); return s.length === 6 ? s : ''; };
+let WILAYAH = null;
+async function namaWilayah(url, env, kode) {
+  if (!WILAYAH) WILAYAH = await (await env.ASSETS.fetch(new URL('/wilayah.json', url))).json(); const cari = (l, id) => ((l || []).find(x => x[0].replace(/\D/g, '') === id) || [])[1], p = kode.slice(0, 2), t = kode.slice(0, 4);
+  const kec = cari(WILAYAH.districts[`${p}.${t.slice(2)}`], kode); return kec ? `Kec. ${kec}, ${cari(WILAYAH.regencies[p], t)}, ${cari(WILAYAH.provinces[''], p)}` : '';
+}
+async function mintaTarif(env, h, asal, tujuan, gram) {
+  if (h.langgan) {
+    const r = await fetch(env.WFACTORY + '/api/toko/tarif', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Toko': `${env.KODE}.${env.KUNCI}` }, body: JSON.stringify({ asal, tujuan, gram }), signal: AbortSignal.timeout(9000) }).catch(() => null), d = r && r.ok ? await r.json().catch(() => null) : null;
+    if (d) return rapikanTarif(d.rates); console.error('langganan ongkir', r && r.status);
+  }
+  const r = await bacaRahasia(env, 'ongkir'); if (!r) throw new Error('API key ongkir belum dipasang');
+  const j = await fetch(`${APICOID}/v2/rates?origin_district_code=${asal}&destination_district_code=${tujuan}&weight=${gram / 1000}`, { headers: { 'x-api-co-id': r.kunci, Accept: 'application/json' }, signal: AbortSignal.timeout(8000) }), d = await j.json().catch(() => ({}));
+  if (!j.ok || d.is_success === false) throw new Error(`api.co.id ${j.status} ${String(d.error || d.message || '').slice(0, 120)}`);
+  await env.DB.prepare('INSERT INTO pakai (bulan, n) VALUES (?, 1) ON CONFLICT (bulan) DO UPDATE SET n = n + 1').bind(bulanIni()).run(); return rapikanTarif(d.data && d.data.rates);
+}
+// normal_price adalah tarif resmi kurir. price bisa berupa harga potongan mitra, jadi hanya cadangan
+const rapikanTarif = l => (Array.isArray(l) ? l : []).map(x => ({ kurir: kenali(x.courier_name || x.courier_code), layanan: tulisan(x.service_code || x.service_name, 20), lama: String(x.etd || '').match(/\d+/g)?.slice(0, 2).join(' sampai ') || '', harga: uang(x.normal_price) || uang(x.price) })).filter(x => x.kurir && x.layanan && x.harga);
+async function daftarTarif(req, env, h, C, barang, tujuan) {
+  const asal = kodeKec(C.bayar.asal.kode), kini = Date.now(), pilih = Array.isArray(C.bayar.kurir) && C.bayar.kurir.length ? C.bayar.kurir : Object.keys(KURIR).filter(k => k !== 'jntcargo');
+  const gram = Math.min(50000, Math.max(1, Math.ceil(barang.reduce((a, x) => a + (uang((C.produk.find(p => p.nama === x.nama) || {}).berat) || BERAT) * x.jumlah, 0) / 100)) * 100), id = `${asal}.${tujuan}.${gram}`;
+  const ada = await env.DB.prepare('SELECT isi, dibuat FROM tarif WHERE id = ?').bind(id).first(); let l = ada && kini - ada.dibuat < HARI ? JSON.parse(ada.isi) : null;
+  if (!l) {
+    const ip = (await hash('ongkir' + (req.headers.get('CF-Connecting-IP') || ''))).slice(0, 24); if ((await env.DB.prepare('SELECT COUNT(*) AS n FROM coba WHERE ip = ? AND waktu > ?').bind(ip, kini - JAM).first()).n >= 30) throw new Galat(429, 'Terlalu sering mengecek ongkir. Coba lagi satu jam lagi.');
+    await env.DB.prepare('INSERT INTO coba (ip, waktu) VALUES (?, ?)').bind(ip, kini).run();
+    try { l = await mintaTarif(env, h, asal, tujuan, gram); if (!l.length) throw new Error('tidak ada kurir ke ' + tujuan); await env.DB.batch([env.DB.prepare('INSERT INTO tarif (id, isi, dibuat) VALUES (?1, ?2, ?3) ON CONFLICT (id) DO UPDATE SET isi = ?2, dibuat = ?3').bind(id, JSON.stringify(l), kini), env.DB.prepare('DELETE FROM tarif WHERE dibuat < ?').bind(kini - 30 * HARI), env.DB.prepare('DELETE FROM coba WHERE waktu < ?').bind(kini - JAM)]); }
+    catch (e) { console.error('ongkir', e.message); l = ada ? JSON.parse(ada.isi) : []; }
+  }
+  const t = l.filter(x => pilih.includes(x.kurir)).map(x => ({ id: `${x.kurir}.${x.layanan}`, nama: `${KURIR[x.kurir]} ${x.layanan}`, lama: x.lama, harga: x.harga })).sort((a, b) => a.harga - b.harga), rata = uang(C.bayar.ongkir);
+  return t.length ? t : rata ? [{ id: 'rata', nama: 'Ongkir toko', lama: '', harga: rata }] : [];
+}
+async function cekOngkir(req, env) {
+  const b = await badan(req, 12000), { isi: C } = await isiToko(req, env), tujuan = kodeKec(b.tujuan), h = await pakaiOngkir(env, C); if (!h) throw new Galat(409, 'Cek ongkir belum dibuka toko ini. Muat ulang halaman.');
+  if (!tujuan) throw new Galat(400, 'Kecamatan tujuan belum dipilih.'); const l = await daftarTarif(req, env, h, C, bacaBarang(b, C), tujuan);
+  if (!l.length) throw new Galat(503, 'Ongkir ke kecamatan ini belum bisa dihitung.'); return json({ layanan: l });
+}
+async function lihatOngkir(env) {
+  const h = await hak(env, 30000), punya = !!await bacaRahasia(env, 'ongkir'), n = h.langgan ? h.terpakai || 0 : ((await env.DB.prepare('SELECT n FROM pakai WHERE bulan = ?').bind(bulanIni()).first()) || { n: 0 }).n;
+  return { tersedia: h.ongkir, aktif: h.ongkir && (h.langgan || punya), punya, langgan: h.langgan, sampai: h.sampai || 0, terpakai: n, batas: h.langgan ? h.batas : 1000, bantuan: h.bantuan || '', harga: h.harga || {}, jual: !!h.langganan, pesanan: /^https:\/\//.test(h.pesanan || '') ? h.pesanan : '' };
+}
+async function aturOngkir(req, env) {
+  if (!(await hak(env, 30000)).ongkir) throw new Galat(403, 'Cek ongkir otomatis tidak termasuk paket toko ini.');
+  const kunci = String((await badan(req)).kunci || '').trim(); if (!kunci) { await env.DB.prepare("DELETE FROM rahasia WHERE id = 'ongkir'").run(); return json(await lihatOngkir(env)); }
+  if (!/^[\w.-]{12,200}$/.test(kunci)) throw new Galat(400, 'Itu bukan API key api.co.id. Salin lagi seluruhnya dari dasbornya.');
+  // Daftar provinsi tidak memotong jatah, jadi dipakai untuk memeriksa kuncinya
+  const r = await fetch(APICOID + '/v1/locations/provinces', { headers: { 'x-api-co-id': kunci, Accept: 'application/json' }, signal: AbortSignal.timeout(8000) }).catch(() => null);
+  if (!r || r.status >= 500) throw new Galat(502, 'api.co.id tidak menjawab. Coba lagi sebentar.'); if (!r.ok) throw new Galat(400, 'api.co.id menolak API key itu. Periksa lagi atau buat yang baru.');
+  await simpanRahasia(env, 'ongkir', { kunci }); return json(await lihatOngkir(env));
+}
 const bolehTransfer = b => !!(b && (b.qris || (Array.isArray(b.rekening) && b.rekening.some(r => r && r.nomor))));
 const ringkas = p => ({ id: p.id, status: p.status, cara: p.cara, subtotal: p.subtotal, ongkir: p.ongkir, unik: p.unik, total: p.total, bayar: p.status === 'baru' ? p.bayar || '' : '' });
-async function buatPesanan(req, url, env, ctx) {
-  const b = await badan(req, 12000), { isi: C } = await isiToko(req, env), kini = Date.now(), cara = b.cara === 'midtrans' ? 'midtrans' : 'transfer', mid = cara === 'midtrans' ? await kunciMidtrans(env) : null;
-  if (cara === 'midtrans' ? !mid : !bolehTransfer(C.bayar)) throw new Galat(409, 'Cara bayar itu belum dibuka toko ini. Muat ulang halaman lalu coba lagi.');
-  const nama = tulisan(b.nama, 80), wa = tulisan(b.wa, 24).replace(/\D/g, '').replace(/^0/, '62'), alamat = tulisan(b.alamat, 400);
-  if (!nama || !alamat) throw new Galat(400, 'Nama dan alamat belum diisi.'); if (wa.length < 9 || wa.length > 15) throw new Galat(400, 'Nomor WhatsApp belum benar.');
+// Harga selalu diambil dari isi toko, bukan dari kiriman pembeli
+function bacaBarang(b, C) {
   if (!Array.isArray(b.barang) || !b.barang.length || b.barang.length > 40) throw new Galat(400, 'Keranjang masih kosong.');
-  // Harga selalu diambil dari isi toko, bukan dari kiriman pembeli
-  const barang = b.barang.map(x => {
+  return b.barang.map(x => {
     const p = C.produk.find(p => p.nama === (x && x.nama) && !p.sembunyi), n = Math.round(Number(x && x.jumlah)); if (!p || p.habis) throw new Galat(409, `${tulisan(x && x.nama, 60) || 'Barang itu'} sudah tidak tersedia. Muat ulang halaman toko.`);
     if (!(n >= 1 && n <= 99)) throw new Galat(400, 'Jumlah barang belum benar.'); return { nama: p.nama, ukuran: tulisan(x.ukuran, 20), jumlah: n, harga: uang(p.harga) };
   });
+}
+async function buatPesanan(req, url, env, ctx) {
+  const b = await badan(req, 12000), { isi: C } = await isiToko(req, env), kini = Date.now(), cara = b.cara === 'midtrans' ? 'midtrans' : 'transfer', mid = cara === 'midtrans' ? await kunciMidtrans(env) : null;
+  if (cara === 'midtrans' ? !mid : !bolehTransfer(C.bayar)) throw new Galat(409, 'Cara bayar itu belum dibuka toko ini. Muat ulang halaman lalu coba lagi.');
+  const nama = tulisan(b.nama, 80), wa = tulisan(b.wa, 24).replace(/\D/g, '').replace(/^0/, '62'); let alamat = tulisan(b.alamat, 400), ongkir = uang(C.bayar.ongkir), kurir = '';
+  if (!nama || !alamat) throw new Galat(400, 'Nama dan alamat belum diisi.'); if (wa.length < 9 || wa.length > 15) throw new Galat(400, 'Nomor WhatsApp belum benar.');
+  const barang = bacaBarang(b, C);
   const ip = (await hash('pesan' + (req.headers.get('CF-Connecting-IP') || ''))).slice(0, 24); if ((await env.DB.prepare('SELECT COUNT(*) AS n FROM pesanan WHERE ip = ? AND dibuat > ?').bind(ip, kini - JAM).first()).n >= 12) throw new Galat(429, 'Terlalu banyak pesanan dari perangkat ini. Coba lagi satu jam lagi.');
-  const subtotal = barang.reduce((a, x) => a + x.harga * x.jumlah, 0), ongkir = uang(C.bayar.ongkir), dasar = subtotal + ongkir; if (!subtotal) throw new Galat(409, 'Harga barang ini belum diisi toko.');
+  const h = await pakaiOngkir(env, C); if (h) {
+    const tujuan = kodeKec(b.tujuan), daerah = tujuan && await namaWilayah(url, env, tujuan); if (!daerah) throw new Galat(400, 'Kecamatan tujuan belum dipilih.');
+    const t = (await daftarTarif(req, env, h, C, barang, tujuan)).find(x => x.id === b.layanan); if (!t) throw new Galat(409, 'Pilihan pengirimannya berubah. Pilih lagi pengirimannya.');
+    ongkir = t.harga; kurir = t.nama; alamat += '\n' + daerah;
+  }
+  const subtotal = barang.reduce((a, x) => a + x.harga * x.jumlah, 0), dasar = subtotal + ongkir; if (!subtotal) throw new Galat(409, 'Harga barang ini belum diisi toko.');
   const acak = n => crypto.getRandomValues(new Uint32Array(1))[0] % n; let unik = 0;
   if (!mid) { // Jumlah tiap pesanan yang belum lunas dibuat berbeda supaya mudah dicocokkan
     const pakai = new Set((await env.DB.prepare("SELECT total FROM pesanan WHERE status IN ('baru', 'cek') AND total > ? AND total < ?").bind(dasar, dasar + 1000).all()).results.map(x => x.total)); unik = 1 + acak(499); for (let i = 0; i < 998 && pakai.has(dasar + unik); i++) unik = unik % 999 + 1;
   }
   const p = { id: Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[acak(31)]).join(''), kunci: hex(crypto.getRandomValues(new Uint8Array(16))), status: 'baru', cara, subtotal, ongkir, unik, total: dasar + unik, bayar: '', dibuat: kini };
   if (mid) p.bayar = await buatBayar(mid, url, p, nama, wa);
-  await env.DB.prepare('INSERT INTO pesanan (id, kunci, status, cara, nama, wa, alamat, catatan, barang, subtotal, ongkir, unik, total, bayar, ip, dibuat, diubah) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?16)').bind(p.id, p.kunci, p.status, cara, nama, wa, alamat, tulisan(b.catatan, 300), JSON.stringify(barang), subtotal, ongkir, unik, p.total, p.bayar, ip, kini).run();
+  await env.DB.prepare('INSERT INTO pesanan (id, kunci, status, cara, nama, wa, alamat, catatan, barang, subtotal, ongkir, unik, total, bayar, ip, dibuat, diubah, kurir) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?16, ?17)').bind(p.id, p.kunci, p.status, cara, nama, wa, alamat, tulisan(b.catatan, 300), JSON.stringify(barang), subtotal, ongkir, unik, p.total, p.bayar, ip, kini, kurir).run();
   // Pesanan yang tidak pernah dibayar tidak perlu disimpan lama
   ctx.waitUntil(env.DB.prepare("DELETE FROM pesanan WHERE status = 'baru' AND dibuat < ?").bind(kini - 7 * HARI).run().catch(e => console.error(e)));
   return json({ ...ringkas(p), kunci: p.kunci }, 201);
@@ -143,7 +220,7 @@ async function kabarBayar(req, url, env) {
   if (f) l.push(env.DB.prepare('INSERT INTO bukti (id, tipe, isi) VALUES (?1, ?2, ?3) ON CONFLICT (id) DO UPDATE SET tipe = ?2, isi = ?3').bind(p.id, f.tipe, f.isi)); await env.DB.batch(l); return json(ringkas({ ...p, status: 'cek' }));
 }
 async function daftarPesanan(env) {
-  const l = (await env.DB.prepare('SELECT p.id, p.status, p.cara, p.nama, p.wa, p.alamat, p.catatan, p.barang, p.subtotal, p.ongkir, p.unik, p.total, p.dibuat, b.id AS bukti FROM pesanan p LEFT JOIN bukti b ON b.id = p.id ORDER BY p.dibuat DESC LIMIT 300').all()).results;
+  const l = (await env.DB.prepare('SELECT p.id, p.status, p.cara, p.nama, p.wa, p.alamat, p.catatan, p.barang, p.subtotal, p.ongkir, p.kurir, p.unik, p.total, p.dibuat, b.id AS bukti FROM pesanan p LEFT JOIN bukti b ON b.id = p.id ORDER BY p.dibuat DESC LIMIT 300').all()).results;
   return json({ pesanan: l.map(p => ({ ...p, barang: JSON.parse(p.barang), bukti: !!p.bukti })) });
 }
 async function ubahPesanan(req, env) {
@@ -152,13 +229,18 @@ async function ubahPesanan(req, env) {
 }
 async function lihatBukti(url, env) { const f = await env.DB.prepare('SELECT tipe, isi FROM bukti WHERE id = ?').bind(url.pathname.slice(11)).first(); if (!f) throw new Galat(404, 'Bukti bayar tidak ditemukan.'); return kirimFoto(f, 'private, no-store'); }
 
-/* ---------- Midtrans milik pemilik toko ----------
+/* ---------- Kunci milik pemilik toko: Midtrans dan ongkir ----------
    Kuncinya disimpan terenkripsi di database toko dan tidak pernah dikirim kembali ke browser. */
 const aes = async env => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', enc.encode('midtrans:' + env.KUNCI)), 'AES-GCM', false, ['encrypt', 'decrypt']);
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))), dari64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), alamatMid = (m, k) => `https://${k}${m.uji ? '.sandbox' : ''}.midtrans.com`;
 const kepalaMid = m => ({ Accept: 'application/json', 'Content-Type': 'application/json', Authorization: 'Basic ' + btoa(m.kunci + ':') }), nomorMid = p => `${p.id}-${p.dibuat.toString(36)}`;
-async function kunciMidtrans(env) {
-  const r = await env.DB.prepare("SELECT isi FROM rahasia WHERE id = 'midtrans'").first(); if (!r) return null; const [iv, c] = r.isi.split('.');
+async function simpanRahasia(env, id, d) {
+  const iv = crypto.getRandomValues(new Uint8Array(12)), c = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(env), enc.encode(JSON.stringify(d)));
+  await env.DB.prepare('INSERT INTO rahasia (id, isi) VALUES (?1, ?2) ON CONFLICT (id) DO UPDATE SET isi = ?2').bind(id, `${b64(iv)}.${b64(c)}`).run();
+}
+const kunciMidtrans = env => bacaRahasia(env, 'midtrans');
+async function bacaRahasia(env, id) {
+  const r = await env.DB.prepare('SELECT isi FROM rahasia WHERE id = ?').bind(id).first(); if (!r) return null; const [iv, c] = r.isi.split('.');
   try { return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: dari64(iv) }, await aes(env), dari64(c)))); } catch (e) { return null; }
 }
 async function pasangMidtrans(req, env) {
@@ -169,8 +251,7 @@ async function pasangMidtrans(req, env) {
     const r = await fetch(alamatMid({ uji }, 'api') + '/v2/cek-kunci/status', { headers: kepalaMid({ kunci }) }).catch(() => null), d = r && await r.json().catch(() => null); if (!d) throw new Galat(502, 'Midtrans tidak menjawab. Coba lagi sebentar.'); if (String(d.status_code) !== '401') { m = { kunci, uji }; break; }
   }
   if (!m) throw new Galat(400, 'Midtrans menolak kunci itu. Periksa lagi Server Key-nya.');
-  const iv = crypto.getRandomValues(new Uint8Array(12)), c = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(env), enc.encode(JSON.stringify(m)));
-  await env.DB.prepare("INSERT INTO rahasia (id, isi) VALUES ('midtrans', ?1) ON CONFLICT (id) DO UPDATE SET isi = ?1").bind(`${b64(iv)}.${b64(c)}`).run(); return json({ aktif: true, uji: m.uji });
+  await simpanRahasia(env, 'midtrans', m); return json({ aktif: true, uji: m.uji });
 }
 async function buatBayar(m, url, p, nama, wa) {
   const r = await fetch(alamatMid(m, 'app') + '/snap/v1/transactions', { method: 'POST', headers: { ...kepalaMid(m), 'X-Override-Notification': url.origin + '/api/midtrans' }, body: JSON.stringify({ transaction_details: { order_id: nomorMid(p), gross_amount: p.total }, customer_details: { first_name: nama.slice(0, 60), phone: wa }, expiry: { unit: 'hours', duration: 24 }, callbacks: { finish: url.origin + '/?pesanan=' + p.id } }) }).catch(() => null), d = r && await r.json().catch(() => ({}));
@@ -209,6 +290,7 @@ export default {
       if (rute === 'POST /api/sandi') return await gantiSandi(req, env);
       if (rute === 'POST /api/keluar') return json({ ok: true }, 200, kue('', 0));
       if (rute === 'POST /api/pesan') return await buatPesanan(req, url, env, ctx);
+      if (rute === 'POST /api/tarif') return await cekOngkir(req, env);
       if (rute === 'GET /api/pesan') return json(ringkas(await pesananPembeli(url, env)));
       if (rute === 'POST /api/pesan/bukti') return await kabarBayar(req, url, env);
       if (rute === 'POST /api/midtrans') return await kabarMidtrans(req, env);
@@ -222,6 +304,8 @@ export default {
       if (rute === 'POST /api/pesanan') return await ubahPesanan(req, env);
       if (rute === 'PUT /api/midtrans') return await pasangMidtrans(req, env);
       if (rute === 'GET /api/midtrans') { const m = await kunciMidtrans(env); return json({ aktif: !!m, uji: !!(m && m.uji) }); }
+      if (rute === 'PUT /api/ongkir') return await aturOngkir(req, env);
+      if (rute === 'GET /api/ongkir') return json(await lihatOngkir(env));
       if (rute.startsWith('GET /api/bukti/')) return await lihatBukti(url, env);
       throw new Galat(404, 'Tidak ditemukan.');
     } catch (e) {

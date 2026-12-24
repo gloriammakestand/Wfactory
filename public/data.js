@@ -83,9 +83,11 @@ window.WF = {
       { nama: 'Anggur', w: ['#1a1015', '#f2e8ec', '#e3ccd4', '#4d2a39'] } ] }
   ],
   paket: [
+    { id: 'ongkir', nama: 'Siap pakai + Ongkir', harga: 80000, ket: 'Semua isi Siap pakai, ditambah ongkir yang dihitung sendiri menurut alamat pembeli dan kurir pilihannya. Berlaku selamanya, sampai 1.000 cek per bulan.' },
     { id: 'siap', nama: 'Siap pakai', harga: 55000, ket: 'Situs langsung online di hosting gratis milikmu, lengkap dengan dasbor untuk mengunggah produk.' },
     { id: 'template', nama: 'Template', harga: 49000, ket: 'File ZIP berisi situs jadi sesuai pilihanmu. Pasang sendiri di hosting mana pun, tanpa dasbor.' },
     { id: 'prompt', nama: 'Prompt mentah', harga: 15000, ket: 'Teks prompt lengkap untuk membuat situs ini dengan AI pilihanmu.' }
   ],
+  langganan: { nama: 'Langganan ongkir', harga: 200000, cek: 10000 },
   rp: n => 'Rp' + Number(n).toLocaleString('id-ID')
 };

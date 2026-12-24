@@ -29,7 +29,8 @@
   $('#saring').addEventListener('click', e => { const b = e.target.closest('[data-jenis]'); if (b) { jenis = b.dataset.jenis; daftar(); } });
   $('#lagi').addEventListener('click', () => { semua = true; daftar(); const a = document.querySelectorAll('.satu')[AWAL]; if (a) a.querySelector('.layar').focus({ preventScroll: true }); });
 
-  const gambarPaket = h => { $('#tiga').innerHTML = paket.map(p => `<article><h3>${p.nama}</h3><p class="harga">${rp(h[p.id] || p.harga)}</p><p>${p.ket}</p><a class="tombol${p.id === 'siap' ? '' : ' garis'}" href="#desain">Pilih desain</a></article>`).join(''); };
+  const WA = (no, t) => `https://wa.me/${no}?text=${encodeURIComponent(t)}`, langganan = window.WF.langganan;
+  const gambarPaket = h => { $('#ramai').innerHTML = `Lebih dari 1.000 cek ongkir per bulan? Naikkan ke ${langganan.cek.toLocaleString('id-ID')} dengan <b>${rp(h.langganan || langganan.harga)} per bulan</b>, kapan saja dari halaman pesananmu.`; $('#tiga').innerHTML = paket.map(p => `<article><h3>${p.nama}</h3><p class="harga">${rp(h[p.id] || p.harga)}</p><p>${p.ket}</p><a class="tombol${p.id === 'ongkir' ? '' : ' garis'}" href="#desain">Pilih desain</a></article>`).join(''); };
   gambarPaket({}); panggung(); daftar();
-  fetch('/api/info').then(r => r.ok ? r.json() : null).then(i => { if (!i) return; gambarPaket(i.harga || {}); if (i.bantuan) { const b = $('#bantuan'); b.href = `https://wa.me/${i.bantuan}?text=${encodeURIComponent('Halo Wfactory, saya mau tanya soal template toko.')}`; b.hidden = false; } if (i.sembunyi && i.sembunyi.length) { sembunyi = i.sembunyi; panggung(); daftar(); } }).catch(() => {});
+  fetch('/api/info').then(r => r.ok ? r.json() : null).then(i => { if (!i) return; gambarPaket(i.harga || {}); if (i.bantuan) { const b = $('#bantuan'); b.href = WA(i.bantuan, 'Halo Wfactory, saya mau tanya soal template toko.'); b.hidden = false; $('#pesancustom').href = WA(i.bantuan, 'halo admin, saya mau pesan website custom'); $('#custom').hidden = false; } if (i.sembunyi && i.sembunyi.length) { sembunyi = i.sembunyi; panggung(); daftar(); } }).catch(() => {});
 })();

@@ -6,8 +6,8 @@ rmSync('dist', { recursive: true, force: true }); mkdirSync('dist/demo', { recur
 const teks = map => Object.fromEntries(readdirSync(map).filter(f => /\.(html|css|js)$/.test(f) && f !== 'config.js').map(f => [f, baca(`${map}/${f}`)])), isi = {}, TANPA_INDEKS = '<meta name="robots" content="noindex">';
 for (const id of DESAIN) {
   const D = `dist/demo/${id}`; cpSync(`desain/${id}`, D, { recursive: true }); cpSync('desain/_inti', D, { recursive: true }); cpSync('desain/_dasbor/kelola', `${D}/kelola`, { recursive: true });
-  writeFileSync(`${D}/index.html`, baca(`desain/${id}/index.html`).replace('<!--META-->', TANPA_INDEKS));
-  writeFileSync(`${D}/kelola/index.html`, baca('desain/_dasbor/kelola/index.html').replace('<!--CONTOH-->', '<script>window.CONTOH = true;</script>'));
+  writeFileSync(`${D}/index.html`, baca(`desain/${id}/index.html`).replace('<!--META-->', TANPA_INDEKS).replace('<script src="config.js"></script>', '$&<script src="/contoh-ongkir.js"></script>'));
+  writeFileSync(`${D}/kelola/index.html`, baca('desain/_dasbor/kelola/index.html').replace('<!--CONTOH-->', '<script>window.CONTOH = true; window.WILAYAH = "/wilayah.json";</script>'));
   isi[id] = teks(`desain/${id}`);
 }
 const dasbor = Object.fromEntries(Object.entries(teks('desain/_dasbor/kelola')).map(([k, v]) => ['kelola/' + k, v.replace('<!--CONTOH-->', '')]));

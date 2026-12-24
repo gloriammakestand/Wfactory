@@ -17,13 +17,14 @@ export const GERBANG = { GERBANG_BAYAR: 'https://gerbang.uji/wfactory', KUNCI_BA
 
 /* status: { kode: {transaction_status, gross_amount} }, proyek: { nama: {...} }, aset: { hash: {value, metadata} } */
 export function dunia(alamatBayar = k => 'https://app.sandbox.midtrans.com/snap/v4/' + k) {
-  const w = { status: {}, transaksi: [], gerbang: [], proyek: {}, aset: {}, rilis: [], basis: {}, token: ['token-pembeli-' + 'a'.repeat(30)], terpakai: [] }, balas = (d, s = 200) => new Response(JSON.stringify(d), { status: s }), ok = r => balas({ success: true, errors: [], result: r }), gagal = (s, kode, message) => balas({ success: false, errors: [{ code: kode, message }], result: null }, s);
+  const w = { status: {}, transaksi: [], gerbang: [], ongkir: [], proyek: {}, aset: {}, rilis: [], basis: {}, token: ['token-pembeli-' + 'a'.repeat(30)], terpakai: [] }, balas = (d, s = 200) => new Response(JSON.stringify(d), { status: s }), ok = r => balas({ success: true, errors: [], result: r }), gagal = (s, kode, message) => balas({ success: false, errors: [{ code: kode, message }], result: null }, s);
   w.fetch = async (alamat, o = {}) => {
     const u = new URL(alamat), h = new Headers(o.headers), m = o.method || 'GET', p = u.pathname.replace('/client/v4', '');
     if (u.host === 'gerbang.uji') {
       const [waktu, tt] = (h.get('X-Tanda') || '').split('.'), benar = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pasangan.publicKey, Buffer.from(tt || '', 'base64'), new TextEncoder().encode(`${waktu}.${u.pathname}.${o.body}`));
       if (!benar) return balas({ error: 'Tanda tangan tidak valid.' }, 403); const b = JSON.parse(o.body);
       if (u.pathname === '/wfactory/snap') { w.gerbang.push(b); return w.gerbangMati ? balas({ error: 'Midtrans: 500' }, 502) : balas({ url: 'https://app.midtrans.com/snap/v4/' + b.kode }); }
+      if (u.pathname === '/wfactory/ongkir') { w.ongkir.push(b); return balas({ rates: [{ courier_name: 'JNE Express', service_code: 'REG', normal_price: 11000, etd: '1-2' }] }); }
       return balas({ kode: b.kode, ...w.status[b.kode] });
     }
     if (u.host === 'app.sandbox.midtrans.com') { const b = JSON.parse(o.body); w.transaksi.push({ b, h }); return balas({ token: 't', redirect_url: alamatBayar(b.transaction_details.order_id, b) }, 201); }

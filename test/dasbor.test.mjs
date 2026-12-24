@@ -79,3 +79,35 @@ test('Midtrans milik toko: kunci diperiksa, disimpan terenkripsi, dan lunas hany
   assert.equal((await kabar()).s, 200); assert.equal(await lihat(), 'baru'); status[no] = { transaction_status: 'settlement', gross_amount: '1.00' }; await kabar(); assert.equal(await lihat(), 'baru'); status[no] = { transaction_status: 'settlement', gross_amount: '215000.00' }; await kabar(); assert.equal(await lihat(), 'lunas');
   assert.equal((await panggil('POST', '/api/pesan/bukti' + q, WEBP(1))).d.status, 'lunas'); assert.deepEqual((await panggil('PUT', '/api/midtrans', { kunci: '' }, c)).d, { aktif: false }); assert.equal((await panggil('POST', '/api/pesan', { ...BELI, cara: 'midtrans' })).s, 409);
 });
+
+/* ---------- Ongkir otomatis ---------- */
+const DAERAH = { provinces: { '': [['34', 'DI Yogyakarta'], ['32', 'Jawa Barat']] }, regencies: { 32: [['32.73', 'Kota Bandung']], 34: [['34.04', 'Kabupaten Sleman']] }, districts: { '32.73': [['32.73.02', 'Coblong']], '34.04': [['34.04.11', 'Ngaglik']] } };
+const RATES = [{ courier_name: 'JNT Cargo', service_code: 'EZ', normal_price: 1000 }, { courier_name: 'JNT Express', service_code: 'EZ', price: 9000, normal_price: 12000, etd: '2-3 days' }, { courier_name: 'JNE Express', service_code: 'REG', price: 10000, etd: '1-2' }, { courier_name: 'Kurir Baru', service_code: 'X', price: 5 }];
+async function bukaOngkir(t, env = { ONGKIR: '1' }, isi = {}) {
+  const asli = globalThis.fetch, L = { api: [], wf: [], status: 200, hak: null, rates: RATES }; t.after(() => { globalThis.fetch = asli; });
+  globalThis.fetch = async (u, o = {}) => {
+    u = new URL(u); const h = new Headers(o.headers), j = (d, s = 200) => new Response(JSON.stringify(d), { status: s });
+    if (u.host === 'wf.uji') { L.wf.push(u.pathname); if (!L.hak || h.get('X-Toko') !== `WF-1.${KUNCI}`) return j({}, 403); return u.pathname.endsWith('/hak') ? j(L.hak) : j({ rates: [{ courier_name: 'SiCepat', service_code: 'REG', normal_price: 7000 }] }); }
+    if (u.pathname.includes('/locations/')) return j({}, h.get('x-api-co-id') === 'kunci-ongkir-uji' ? 200 : 401); L.api.push(u.search); return j({ is_success: L.status === 200, data: { rates: L.rates } }, L.status);
+  };
+  const x = siapkan(env), dasar = x.e.ASSETS.fetch; x.e.ASSETS = { fetch: async u => new URL(u.url || u).pathname === '/wilayah.json' ? new Response(JSON.stringify(DAERAH)) : dasar(u) }; const c = await x.masuk();
+  const bayar = { ...JUAL.bayar, ongkir: 0, otomatis: true, asal: { kode: '340411', nama: 'Kec. Ngaglik' }, ...isi }; await x.panggil('PUT', '/api/isi', { isi: { ...JUAL, produk: [{ nama: 'Kaos', harga: 100000, berat: 300 }], bayar }, versi: 0 }, c);
+  return { ...x, c, L, tarif: (b = {}) => x.panggil('POST', '/api/tarif', { tujuan: '32.73.02', barang: BELI.barang, ...b }), pesan: (b = {}) => x.panggil('POST', '/api/pesan', { ...BELI, tujuan: '327302', layanan: 'jne.REG', ...b }) };
+}
+test('ongkir otomatis: kunci diperiksa, tarif resmi dipakai, disimpan sehari, dan dicatat di pesanan', async t => {
+  const { panggil, c, L, tarif, pesan, db } = await bukaOngkir(t); assert.equal((await panggil('PUT', '/api/ongkir', { kunci: 'kunci-ongkir-uji' })).s, 401); for (const kunci of ['x', 'kunci-salah-uji-1']) assert.equal((await panggil('PUT', '/api/ongkir', { kunci }, c)).s, 400);
+  assert.equal((await tarif()).s, 503); assert.equal((await panggil('PUT', '/api/ongkir', { kunci: 'kunci-ongkir-uji' }, c)).d.aktif, true); assert.ok(!JSON.stringify(db.prepare('SELECT isi FROM rahasia').all()).includes('kunci-ongkir'));
+  const r = await tarif(); assert.deepEqual(r.d.layanan, [{ id: 'jne.REG', nama: 'JNE REG', lama: '1 sampai 2', harga: 10000 }, { id: 'jnt.EZ', nama: 'J&T Express EZ', lama: '2 sampai 3', harga: 12000 }]); assert.match(L.api[0], /origin_district_code=340411&destination_district_code=327302&weight=0\.6$/);
+  const p = await pesan({ ongkir: 1 }); assert.equal(p.s, 201); assert.equal(p.d.ongkir, 10000); assert.equal(p.d.total, 210000 + p.d.unik); assert.equal(L.api.length, 1); const d = (await panggil('GET', '/api/pesanan', undefined, c)).d.pesanan[0]; assert.equal(d.kurir, 'JNE REG'); assert.equal(d.alamat, 'Jl. Mawar 1\nKec. Coblong, Kota Bandung, Jawa Barat'); assert.equal((await panggil('GET', '/api/ongkir', undefined, c)).d.terpakai, 1);
+  assert.equal((await pesan({ layanan: 'rata' })).s, 409); assert.equal((await pesan({ layanan: 'jntcargo.EZ' })).s, 409); assert.equal((await pesan({ tujuan: '' })).s, 400); assert.equal((await pesan({ tujuan: '999999' })).s, 400); assert.equal((await tarif({ tujuan: '1' })).s, 400);
+});
+test('ongkir saat layanan gangguan: tarif lama, lalu ongkir cadangan, lalu pesan yang jelas', async t => {
+  const { panggil, c, L, tarif, db } = await bukaOngkir(t), berat = n => ({ barang: [{ nama: 'Kaos', jumlah: n }] }); await panggil('PUT', '/api/ongkir', { kunci: 'kunci-ongkir-uji' }, c); await tarif(berat(1)); L.status = 429; db.exec('UPDATE tarif SET dibuat = dibuat - 172800000');
+  assert.equal((await tarif(berat(1))).d.layanan[0].harga, 10000); assert.equal((await tarif(berat(3))).s, 503); const v = (await panggil('GET', '/api/isi', undefined, c)).d; v.isi.bayar.ongkir = 20000; await panggil('PUT', '/api/isi', v, c); assert.deepEqual((await tarif(berat(3))).d.layanan, [{ id: 'rata', nama: 'Ongkir toko', lama: '', harga: 20000 }]);
+  L.status = 200; L.rates = []; assert.equal((await tarif(berat(4))).d.layanan[0].id, 'rata'); L.rates = RATES; assert.equal((await tarif(berat(4))).d.layanan[0].id, 'jne.REG'); assert.equal((await panggil('GET', '/api/ongkir', undefined, c)).d.terpakai, 3);
+});
+test('paket tanpa ongkir memakai ongkir rata, lalu naik paket tanpa menerbitkan ulang', async t => {
+  const { panggil, c, L, tarif, pesan, db } = await bukaOngkir(t, { ONGKIR: '', KODE: 'WF-1', WFACTORY: 'https://wf.uji' }, { ongkir: 15000 }); assert.equal((await tarif()).s, 409); assert.equal((await pesan()).d.ongkir, 15000); assert.equal((await panggil('PUT', '/api/ongkir', { kunci: 'kunci-ongkir-uji' }, c)).s, 403); const n = L.wf.length; await tarif(); assert.equal(L.wf.length, n);
+  L.hak = { ongkir: true, sampai: Date.now() + 9e5, terpakai: 7, batas: 10000, harga: {}, pesanan: 'https://wf.uji/pesanan/?k=1' }; db.exec("DELETE FROM rahasia WHERE id = 'hak'"); const o = (await panggil('GET', '/api/ongkir', undefined, c)).d; assert.deepEqual([o.tersedia, o.aktif, o.langgan, o.terpakai], [true, true, true, 7]);
+  assert.deepEqual((await tarif()).d.layanan, [{ id: 'sicepat.REG', nama: 'SiCepat REG', lama: '', harga: 7000 }]); assert.equal(L.api.length, 0); L.hak = null; assert.equal((await pesan({ layanan: 'sicepat.REG' })).d.ongkir, 7000);
+});
