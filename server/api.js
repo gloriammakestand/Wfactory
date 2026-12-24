@@ -71,6 +71,17 @@ async function cekBayar(env, p) {
   return s;
 }
 
+/* Kabar dari Midtrans hanya pemicu untuk mengecek ulang. Sejak Midtrans memisahkan Signature Secret Key dari server key,
+   tanda tangannya tidak selalu bisa dicocokkan di sini, jadi kabar yang tidak cocok tetap dicek tetapi dibatasi jaraknya. */
+async function kabarBayar(b, env) {
+  const p = await env.DB.prepare('SELECT kode, harga, status, dicek FROM pesanan WHERE kode = ?').bind(String(b.order_id || '')).first(); if (!p) return json({ ok: true });
+  if (!sama(b.signature_key, await hash('SHA-512', `${b.order_id}${b.status_code}${b.gross_amount}${env.MIDTRANS_SERVER_KEY}`))) {
+    const kini = Date.now(); if (kini - p.dicek < 2000) throw new Galat(429, 'Terlalu sering. Coba lagi sebentar.');
+    await env.DB.prepare('UPDATE pesanan SET dicek = ? WHERE kode = ?').bind(kini, p.kode).run();
+  }
+  await cekBayar(env, p); return json({ ok: true });
+}
+
 /* ---------- Pesanan ---------- */
 async function cari(env, k, kolom = 'kode, k, desain, paket, harga, nama, status, bayar, dicek, dibuat, akun, proyek, alamat, basis') {
   if (!/^[0-9a-f]{40}$/.test(k || '')) throw new Galat(404, 'Pesanan tidak ditemukan. Periksa lagi tautannya.');
@@ -201,7 +212,7 @@ export async function tangani(req, env) {
       case 'GET /pesanan': return await lihatPesanan(url, env);
       case 'PUT /pesanan': { const p = await cariLunas(env, k, ['siap', 'template', 'prompt'], 'kode, paket, status, alamat, basis'); if (p.basis && p.alamat) throw new Galat(409, 'Toko ini sudah online. Ubah isinya dari dasbor tokomu.'); await env.DB.prepare('UPDATE pesanan SET isi = ? WHERE kode = ?').bind(periksaIsi((await badan(req)).isi), p.kode).run(); return json({ ok: true }); }
       case 'POST /cari': { const b = await badan(req, 2000), p = await env.DB.prepare('SELECT k FROM pesanan WHERE kode = ? AND email = ?').bind(String(b.kode || '').trim().toUpperCase(), String(b.email || '').trim().toLowerCase()).first(); if (!p) throw new Galat(404, 'Tidak ada pesanan dengan kode dan email itu.'); return json({ k: p.k }); }
-      case 'POST /notif': { const b = await badan(req, 20000); if (!sama(b.signature_key, await hash('SHA-512', `${b.order_id}${b.status_code}${b.gross_amount}${env.MIDTRANS_SERVER_KEY}`))) throw new Galat(403, 'Tanda tangan tidak cocok.'); const p = await env.DB.prepare('SELECT kode, harga, status FROM pesanan WHERE kode = ?').bind(String(b.order_id)).first(); if (p) await cekBayar(env, p); return json({ ok: true }); }
+      case 'POST /notif': return await kabarBayar(await badan(req, 20000), env);
       case 'GET /berkas': { const p = await cariLunas(env, k, ['siap', 'template'], 'desain, paket, status, isi'); return json(`{"desain":${JSON.stringify(p.desain)},"berkas":${JSON.stringify({ ...INTI, ...DESAIN[p.desain] })},"dasbor":${JSON.stringify(p.paket === 'siap' ? DASBOR.berkas : {})},"isi":${p.isi}}`); }
       case 'GET /prompt': return await lihatPrompt(k, env);
       case 'GET /terbit/mulai': return await izinMulai(req, url, env);

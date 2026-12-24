@@ -34,13 +34,18 @@ test('isi paket tertutup sebelum lunas', async () => {
 });
 test('kabar palsu dan jumlah yang tidak cocok tidak membuat lunas', async () => {
   const { w, beli, panggil } = siapkan(), p = (await beli('siap')).d, status = async () => (await panggil('GET', '/pesanan?k=' + p.k)).d.status, kabar = { order_id: p.kode, status_code: '200', gross_amount: '55000.00', transaction_status: 'settlement' };
-  assert.equal((await panggil('POST', '/notif', { ...kabar, signature_key: 'x'.repeat(128) })).s, 403); assert.equal((await panggil('POST', '/notif', kabar)).s, 403);
+  assert.equal((await panggil('POST', '/notif', { ...kabar, signature_key: 'x'.repeat(128) })).s, 200); assert.equal((await panggil('POST', '/notif', kabar)).s, 429); assert.equal(await status(), 'tunggu');
   assert.equal((await panggil('POST', '/notif', tanda(kabar))).s, 200); assert.equal(await status(), 'tunggu');
   w.status[p.kode] = { transaction_status: 'settlement', gross_amount: '1000.00' }; await panggil('POST', '/notif', tanda(kabar)); assert.equal(await status(), 'tunggu');
   w.status[p.kode] = { transaction_status: 'capture', fraud_status: 'challenge', gross_amount: '55000.00' }; await panggil('POST', '/notif', tanda(kabar)); assert.equal(await status(), 'tunggu');
   w.status[p.kode] = { transaction_status: 'settlement', gross_amount: '55000.00' }; await panggil('POST', '/notif', tanda(kabar)); assert.equal(await status(), 'lunas');
   w.status[p.kode].transaction_status = 'expire'; await panggil('POST', '/notif', tanda(kabar)); assert.equal(await status(), 'lunas');
   w.status[p.kode].transaction_status = 'refund'; await panggil('POST', '/notif', tanda(kabar)); assert.equal(await status(), 'kembali'); assert.equal((await panggil('GET', '/berkas?k=' + p.k)).s, 402);
+});
+test('kabar yang ditandatangani dengan Signature Secret Key lain tetap dicek ke Midtrans', async () => {
+  const { e, w, beli, panggil } = siapkan(), p = (await beli('siap')).d; w.status[p.kode] = { transaction_status: 'settlement', gross_amount: '55000.00' };
+  assert.equal((await panggil('POST', '/notif', { order_id: p.kode, status_code: '200', gross_amount: '55000.00', signature_key: 'a'.repeat(128) })).s, 200);
+  assert.equal(e.DB.asli.prepare('SELECT status FROM pesanan').get().status, 'lunas'); assert.equal((await panggil('POST', '/notif', { order_id: 'WF-TIDAKADA' })).s, 200);
 });
 test('halaman pesanan mengecek sendiri saat kabar terlambat', async () => { const { w, beli, panggil } = siapkan(), p = (await beli('siap')).d; w.status[p.kode] = { transaction_status: 'settlement', gross_amount: '55000.00' }; const r = (await panggil('GET', '/pesanan?k=' + p.k)).d; assert.equal(r.status, 'lunas'); assert.equal(r.bayar, ''); assert.equal(r.email, undefined); });
 test('tiap paket hanya membuka bagiannya', async () => {
