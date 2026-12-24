@@ -33,14 +33,15 @@
     muat: src => new Promise((ok, gagal) => { const i = new Image(); if (/^https:/.test(src)) i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = gagal; i.src = src; }),
     // Alamat gambar sebuah produk: fotonya, atau gambar bajunya yang diubah menjadi berkas gambar
     alamat: (p, rupa) => p.foto || 'data:image/svg+xml,' + encodeURIComponent(rupa(p).replace(/<svg([^>]*)>/, (_, a) => `<svg xmlns="http://www.w3.org/2000/svg"${/ width=/.test(a) ? '' : ` width="800" height="${Math.round(800 * (([, , w, h]) => h / w)((a.match(/viewBox="([^"]+)"/) || [0, '0 0 4 5'])[1].split(/[\s,]+/).map(Number)))}"`}${a}>`)),
-    /* Baca foto kecil-kecilan: apakah latarnya tembus pandang, seberapa jauh barangnya dari tepi atas, dan warna yang paling menonjol */
+    /* Baca foto kecil-kecilan: apakah latarnya tembus pandang, seberapa jauh barangnya dari tepi atas, dan warna yang paling menonjol.
+       Kalau index.html dibuka langsung dari folder, browser melarang foto dibaca. Pakai catatan yang ikut di config.js */
     periksa(src) {
       if (!ingat.has(src)) ingat.set(src, G.muat(src).then(img => {
-        const L = 36, T = 45, k = document.createElement('canvas'), x = k.getContext('2d', { willReadFrequently: true }); k.width = L; k.height = T; x.drawImage(img, 0, 0, L, T); const d = x.getImageData(0, 0, L, T).data, a = (i, j) => d[(j * L + i) * 4 + 3];
+        const L = 36, T = 45, k = document.createElement('canvas'), x = k.getContext('2d', { willReadFrequently: true }); k.width = L; k.height = T; x.drawImage(img, 0, 0, L, T); let d; try { d = x.getImageData(0, 0, L, T).data; } catch (e) { return { img, ...catatan(src) }; } const a = (i, j) => d[(j * L + i) * 4 + 3];
         const tembus = [a(0, 0), a(L - 1, 0), a(0, T - 1), a(L - 1, T - 1), a(0, T >> 1), a(L - 1, T >> 1)].filter(v => v < 30).length > 2, H = Array.from({ length: 24 }, () => [0, 0, 0, 0]), R = [0, 0, 0, 0]; let atas = 0; while (tembus && atas < T >> 1 && ![...Array(L).keys()].some(i => a(i, atas) > 14)) atas++;
         for (let j = 0; j < T; j++) for (let i = 0; i < L; i++) { const n = (j * L + i) * 4; if (d[n + 3] < 160) continue; const [r, g, b] = [d[n], d[n + 1], d[n + 2]], mx = Math.max(r, g, b), c = mx - Math.min(r, g, b), pusat = tembus ? 1 : Math.exp(-(((i / L - .5) * 3.4) ** 2 + ((j / T - .5) * 2.6) ** 2)); R[0] += r * pusat; R[1] += g * pusat; R[2] += b * pusat; R[3] += pusat; if (c < 22) continue; const h = (mx === r ? ((g - b) / c + 6) % 6 : mx === g ? (b - r) / c + 2 : (r - g) / c + 4) * 4 | 0, w = pusat * c / 255; const o = H[h % 24]; o[0] += r * w; o[1] += g * w; o[2] += b * w; o[3] += w; }
         const P = H.reduce((p, o) => o[3] > p[3] ? o : p), pilih = P[3] > R[3] * .035 ? P : R, z = pilih[3] || 1; return { img, tembus, atas: atas / T, rgb: [pilih[0] / z, pilih[1] / z, pilih[2] / z], netral: pilih === R };
-      }).catch(() => ({ img: null, tembus: false, atas: 0, rgb: [120, 120, 120], netral: true }))); return ingat.get(src);
+      }).catch(() => ({ img: null, ...catatan() }))); return ingat.get(src);
     },
     // Warna penuh dari barangnya: { tembus, latar, teks, balik }. Rona mengikuti barang, terangnya dijaga supaya tulisan di atasnya terbaca
     async nada(p) {
@@ -57,7 +58,7 @@
         ukuran(maks = 1.75) { const d = Math.min(maks, devicePixelRatio || 1), w = Math.round(kanvas.clientWidth * d), h = Math.round(kanvas.clientHeight * d); if (kanvas.width !== w || kanvas.height !== h) { kanvas.width = w; kanvas.height = h; } gl.viewport(0, 0, w, h); return [w, h]; } };
     }
   };
-  const ingat = new Map();
+  const ingat = new Map(), catatan = src => { const c = String(((window.TOKO || {}).catatanFoto || {})[src] || '0 0 120 120 120 1').split(' ').map(Number); return { tembus: !!c[0], atas: c[1], rgb: c.slice(2, 5), netral: !!c[5] }; };
   function jalan() { if (!nomor && !document.hidden && !G.mati()) { lalu = performance.now(); tadi = scrollY; nomor = requestAnimationFrame(bingkai); } }
   function bingkai(t) {
     if (document.hidden || G.mati()) { nomor = 0; return; } nomor = requestAnimationFrame(bingkai); const dt = jepit(t - lalu, 1, 60), T = innerHeight; lalu = t;
