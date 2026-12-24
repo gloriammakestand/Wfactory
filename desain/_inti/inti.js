@@ -27,7 +27,9 @@
     motif: ['Marcellus', 'Karla:wght@400;500;600'],
     mungil: ['Quicksand:wght@400;500;600', 'Quicksand:wght@400;500;600', 500],
     dahan: ['Buda:wght@300', 'Mulish:wght@400;500;600', 300],
-    majalah: ['Rufina:wght@400;700', 'Hanken Grotesk:wght@400;500;600']
+    majalah: ['Rufina:wght@400;700', 'Hanken Grotesk:wght@400;500;600'],
+    putar: ['Unbounded:wght@300;400;500', 'Onest:wght@400;500;600', 300],
+    tirai: ['Inter Tight:wght@400;500;600', 'Inter Tight:wght@400;500;600', 500]
   };
   const DASAR = {
     nama: 'Nama Toko', tagline: '', logo: '', huruf: 'etalase', animasi: 'penuh',

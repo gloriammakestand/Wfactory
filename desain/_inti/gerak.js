@@ -1,0 +1,70 @@
+/* Mesin gerak untuk desain beranimasi penuh: satu putaran bingkai untuk seluruh halaman, bagian yang melekat saat digulir,
+   pemecah kata, seret berkelembaman, dan pembaca warna foto. Berhenti sendiri saat tab ditutup atau pengunjung meminta gerak dikurangi. */
+(function () {
+  'use strict';
+  const akar = document.documentElement, jepit = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, campur = (a, b, t) => a + (b - a) * t;
+  const tiap = new Map(), bagian = new Map(), lihat = new WeakMap(); let lalu = 0, nomor = 0, tadi = 0;
+  const amat = new IntersectionObserver(l => l.forEach(x => lihat.set(x.target, x.isIntersecting)), { rootMargin: '20% 0px' });
+  const aman = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const G = window.Gerak = {
+    jepit, campur, laju: 0, mati: () => akar.dataset.gerak === 'mati', penuh: () => akar.dataset.gerak === 'penuh',
+    // Maju 0 sampai 1 di antara a dan b, pelan di kedua ujungnya
+    antara: (p, a, b) => { const t = jepit((p - a) / (b - a)); return t * t * (3 - 2 * t); },
+    kejar: (kini, tuju, dt, lama = 110) => campur(kini, tuju, 1 - Math.exp(-dt / lama)),
+    tampak: e => { if (!lihat.has(e)) { const r = e.getBoundingClientRect(); lihat.set(e, r.bottom > 0 && r.top < innerHeight); amat.observe(e); } return lihat.get(e); },
+    // fn(dt, t) dipanggil tiap bingkai. Kunci yang sama menggantikan yang lama, karena editor memasang isi berulang kali
+    tiap(kunci, fn) { tiap.set(kunci, fn); jalan(); },
+    /* fn(p, el) menerima maju gulirannya. jenis 'lekat' untuk bagian tinggi berisi panggung yang melekat, 'lewat' untuk benda yang melintasi layar */
+    babak(kunci, el, fn, { jenis = 'lekat', diam = 1, lama = 120 } = {}) { if (!el) return; bagian.set(kunci, { el, fn, jenis, lama, p: -1 }); if (G.mati()) fn(diam, el); else jalan(); },
+    pecah(el, teks) { el.innerHTML = String(teks || '').split(/\s+/).filter(Boolean).map((k, i) => `<span class="kt" style="--i:${i}"><span>${aman(k)}</span></span>`).join(' '); return [...el.children]; },
+    huruf(el, teks) { el.setAttribute('aria-label', teks); el.innerHTML = [...String(teks || '')].map((h, i) => `<span aria-hidden="true" class="hr" style="--i:${i}">${h === ' ' ? '&nbsp;' : aman(h)}</span>`).join(''); return [...el.children]; },
+    // Kalimat yang menjadi jelas kata demi kata saat digulir
+    terbaca(kunci, el, teks) { const k = G.pecah(el, teks), n = k.length; el.classList.add('terbaca'); G.babak(kunci, el, p => { const m = jepit((p - .16) / .42) * (n + 5); k.forEach((e, i) => e.style.setProperty('--k', jepit((m - i) / 5).toFixed(3))); }, { jenis: 'lewat', diam: 1 }); },
+    // Besarkan huruf sampai tulisannya selebar wadahnya, dengan tepi kanan sama dengan tepi kirinya
+    pas(el, bagian = 1, maks = 1e4) { const ukur = () => { if (!el.isConnected) return; el.style.fontSize = '100px'; const r = document.createRange(); r.selectNodeContents(el); const l = r.getBoundingClientRect().width || 1; el.style.fontSize = Math.min(maks, 100 * (el.parentElement.clientWidth - 2 * Math.max(0, el.offsetLeft)) * bagian / l) + 'px'; }; ukur(); if (!el.dataset.pas) { el.dataset.pas = '1'; addEventListener('resize', ukur); addEventListener('huruf-siap', ukur); } },
+    /* Seret dengan jari atau tetikus. gerak(dx, dy), lepas(vx, vy) dalam piksel per milidetik. Klik sesudah menyeret dibatalkan */
+    seret(el, { mulai = () => {}, gerak = () => {}, lepas = () => {}, sumbu = 'x' }) {
+      if (el.dataset.seret) return; el.dataset.seret = '1'; el.style.touchAction = sumbu === 'x' ? 'pan-y' : 'none'; let a = null, jauh = 0;
+      el.addEventListener('pointerdown', e => { if (e.button) return; a = { x: e.clientX, y: e.clientY, t: e.timeStamp, vx: 0, vy: 0, id: e.pointerId }; jauh = 0; mulai(e); });
+      el.addEventListener('pointermove', e => { if (!a || e.pointerId !== a.id) return; const dx = e.clientX - a.x, dy = e.clientY - a.y, dt = Math.max(1, e.timeStamp - a.t); jauh += Math.abs(dx) + Math.abs(dy); if (jauh > 6 && !el.hasPointerCapture(a.id)) { el.setPointerCapture(a.id); el.classList.add('diseret'); } a.vx = campur(a.vx, dx / dt, .4); a.vy = campur(a.vy, dy / dt, .4); a.x = e.clientX; a.y = e.clientY; a.t = e.timeStamp; gerak(dx, dy, e); });
+      const usai = e => { if (!a || e.pointerId !== a.id) return; const d = a; a = null; el.classList.remove('diseret'); const basi = e.timeStamp - d.t > 80; lepas(basi ? 0 : d.vx, basi ? 0 : d.vy, e); }; el.addEventListener('pointerup', usai); el.addEventListener('pointercancel', usai);
+      el.addEventListener('click', e => { if (jauh > 6) { e.preventDefault(); e.stopPropagation(); jauh = 0; } }, true); el.addEventListener('dragstart', e => e.preventDefault());
+    },
+    muat: src => new Promise((ok, gagal) => { const i = new Image(); if (/^https:/.test(src)) i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = gagal; i.src = src; }),
+    /* Baca foto kecil-kecilan: apakah latarnya tembus pandang, dan warna yang paling menonjol */
+    periksa(src) {
+      if (!ingat.has(src)) ingat.set(src, G.muat(src).then(img => {
+        const L = 36, T = 45, k = document.createElement('canvas'), x = k.getContext('2d', { willReadFrequently: true }); k.width = L; k.height = T; x.drawImage(img, 0, 0, L, T); const d = x.getImageData(0, 0, L, T).data, a = (i, j) => d[(j * L + i) * 4 + 3];
+        const tembus = [a(0, 0), a(L - 1, 0), a(0, T - 1), a(L - 1, T - 1), a(0, T >> 1), a(L - 1, T >> 1)].filter(v => v < 30).length > 2, H = Array.from({ length: 24 }, () => [0, 0, 0, 0]), R = [0, 0, 0, 0];
+        for (let j = 0; j < T; j++) for (let i = 0; i < L; i++) { const n = (j * L + i) * 4; if (d[n + 3] < 160) continue; const [r, g, b] = [d[n], d[n + 1], d[n + 2]], mx = Math.max(r, g, b), c = mx - Math.min(r, g, b), pusat = tembus ? 1 : Math.exp(-(((i / L - .5) * 3.4) ** 2 + ((j / T - .5) * 2.6) ** 2)); R[0] += r * pusat; R[1] += g * pusat; R[2] += b * pusat; R[3] += pusat; if (c < 22) continue; const h = (mx === r ? ((g - b) / c + 6) % 6 : mx === g ? (b - r) / c + 2 : (r - g) / c + 4) * 4 | 0, w = pusat * c / 255; const o = H[h % 24]; o[0] += r * w; o[1] += g * w; o[2] += b * w; o[3] += w; }
+        const P = H.reduce((p, o) => o[3] > p[3] ? o : p), pilih = P[3] > R[3] * .035 ? P : R, z = pilih[3] || 1; return { img, tembus, rgb: [pilih[0] / z, pilih[1] / z, pilih[2] / z], netral: pilih === R };
+      }).catch(() => ({ img: null, tembus: false, rgb: [120, 120, 120], netral: true }))); return ingat.get(src);
+    },
+    // Warna penuh dari barangnya: { tembus, latar, teks }. Rona mengikuti barang, terangnya dijaga supaya tulisan di atasnya terbaca
+    async nada(p) {
+      const h = /^#[0-9a-f]{6}$/i.test(p.warna || '') ? parseInt(p.warna.slice(1), 16) : 0xd9d5cd, x = p.foto ? await G.periksa(p.foto) : { tembus: true, rgb: [h >> 16, h >> 8 & 255, h & 255] };
+      const [r, g, b] = x.rgb.map(v => v / 255), M = Math.max(r, g, b), c = M - Math.min(r, g, b), l = M - c / 2, polos = c < .09, rona = c ? (M === r ? ((g - b) / c + 6) % 6 : M === g ? (b - r) / c + 2 : (r - g) / c + 4) * 60 : 40;
+      const s = polos ? Math.min(.14, c * 2) : jepit(c / (1 - Math.abs(2 * l - 1)) * 1.05, .22, .66), t = polos ? jepit(l * .92, .2, .8) : jepit(l * 1.15, .34, .64), q = s * Math.min(t, 1 - t), k = n => { const m = (n + rona / 30) % 12; return t - q * Math.max(-1, Math.min(m - 3, 9 - m, 1)); }, terang = .2126 * k(0) ** 2.2 + .7152 * k(8) ** 2.2 + .0722 * k(4) ** 2.2;
+      return { tembus: x.tembus, latar: `rgb(${[0, 8, 4].map(n => Math.round(k(n) * 255)).join(' ')})`, teks: terang > .3 ? '#15161a' : '#ffffff' };
+    },
+    /* WebGL seperlunya. Mengembalikan null kalau HP-nya tidak mendukung, supaya desain memakai foto biasa */
+    gl(kanvas, verteks, warna) {
+      const gl = kanvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true }); if (!gl) return null; const P = gl.createProgram();
+      for (const [j, s] of [[gl.VERTEX_SHADER, verteks], [gl.FRAGMENT_SHADER, warna]]) { const o = gl.createShader(j); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(o)); return null; } gl.attachShader(P, o); } gl.linkProgram(P); gl.useProgram(P); const U = {};
+      return { gl, P, u: n => n in U ? U[n] : (U[n] = gl.getUniformLocation(P, n)), tekstur(img) { const t = gl.createTexture(), m = 1024, s = Math.min(1, m / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height)), k = document.createElement('canvas'); k.width = Math.max(1, Math.round((img.naturalWidth || img.width) * s)); k.height = Math.max(1, Math.round((img.naturalHeight || img.height) * s)); k.getContext('2d').drawImage(img, 0, 0, k.width, k.height); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, k); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, a, b); t.rasio = k.width / k.height; return t; },
+        ukuran(maks = 1.75) { const d = Math.min(maks, devicePixelRatio || 1), w = Math.round(kanvas.clientWidth * d), h = Math.round(kanvas.clientHeight * d); if (kanvas.width !== w || kanvas.height !== h) { kanvas.width = w; kanvas.height = h; } gl.viewport(0, 0, w, h); return [w, h]; } };
+    }
+  };
+  const ingat = new Map();
+  function jalan() { if (!nomor && !document.hidden && !G.mati()) { lalu = performance.now(); tadi = scrollY; nomor = requestAnimationFrame(bingkai); } }
+  function bingkai(t) {
+    if (document.hidden || G.mati()) { nomor = 0; return; } nomor = requestAnimationFrame(bingkai); const dt = jepit(t - lalu, 1, 60), T = innerHeight; lalu = t;
+    G.laju = G.kejar(G.laju, jepit((scrollY - tadi) / dt / 3, -1, 1), dt, 140); tadi = scrollY;
+    for (const b of bagian.values()) {
+      const r = b.el.getBoundingClientRect(); if ((r.bottom < -T * .6 || r.top > T * 1.6) && b.p >= 0) continue;
+      const tuju = jepit(b.jenis === 'lekat' ? -r.top / Math.max(1, r.height - T) : (T - r.top) / (T + r.height)), p = b.p < 0 ? tuju : Math.abs(tuju - b.p) < .0004 ? tuju : G.kejar(b.p, tuju, dt, b.lama); if (p !== b.p) { b.p = p; b.fn(p, b.el); }
+    }
+    for (const f of tiap.values()) f(dt, t);
+  }
+  document.addEventListener('visibilitychange', jalan);
+})();

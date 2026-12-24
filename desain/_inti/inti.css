@@ -137,3 +137,9 @@ html:not([data-gerak=mati]) #keranjang[open]{animation:geser .6s var(--halus)}ht
 @media(max-width:700px){#rincian{width:100vw;max-height:94dvh;margin:auto 0 0}#rincian[open]{display:block}.r-gambar{min-height:0;height:40dvh}.r-gambar:has(>.foto){aspect-ratio:auto;height:48dvh}.r-gambar .baju{width:auto;height:33dvh}.r-isi{padding:26px 22px 30px;gap:18px}}
 html.ulang .masuk-sekali,html.ulang .masuk-sekali *,html.ulang .masuk-sekali::after{animation:none!important}
 html[data-gerak=mati] *,html[data-gerak=mati] *::before,html[data-gerak=mati] *::after{animation:none!important;transition:none!important}
+
+/* Desain beranimasi penuh, dipasangkan dengan gerak.js */
+.babak{position:relative;height:calc(var(--layar,3)*100svh)}.lekat{position:sticky;top:0;height:100svh;overflow:hidden}
+.kt{display:inline-block}.kt>span{display:inline-block}.terbaca .kt{opacity:calc(.14 + var(--k,1)*.86);filter:blur(calc((1 - var(--k,1))*6px))}.hr{display:inline-block}
+.diseret{cursor:grabbing!important}.diseret *{pointer-events:none}
+html[data-gerak=mati] .babak{height:auto}html[data-gerak=mati] .lekat{position:relative}
