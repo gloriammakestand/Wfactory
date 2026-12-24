@@ -1,18 +1,14 @@
 // Daftar desain, palet, dan paket. Harga yang dipakai saat membayar tetap dihitung di server.
 window.WF = {
   desain: [
-    { id: 'kaca', nama: 'Kaca', untuk: 'Atasan, luaran, dan kemeja', jenis: 'butik', gerak: true, foto: true, ket: 'Foto selebar layar di balik kaca bergaris. Kursor atau jari membeningkannya.', palet: [
-      { nama: 'Asli', w: ['#eef1f2', '#12181b', '#33525f', '#bccad0'] },
-      { nama: 'Malam', w: ['#111518', '#eaeff1', '#9fc0cc', '#2b363b'] },
-      { nama: 'Tembaga', w: ['#f4eeea', '#241a16', '#8a4b2f', '#dcc6ba'] } ] },
-    { id: 'selam', nama: 'Selam', untuk: 'Linen, rajut, dan tenun', jenis: 'butik', gerak: true, foto: true, ket: 'Di dalam setiap foto tergantung foto berikutnya. Guliran menyelam terus ke dalamnya.', palet: [
-      { nama: 'Asli', w: ['#e1e8de', '#1e2a22', '#3d6a4e', '#b4c6b1'] },
-      { nama: 'Kertas', w: ['#f3efe7', '#241f1a', '#7a4a2b', '#d8cbb6'] },
-      { nama: 'Laut malam', w: ['#131b24', '#e8eef3', '#8fb7d6', '#2a3947'] } ] },
     { id: 'sehari', nama: 'Sehari', untuk: 'Pakaian harian dan kasual', jenis: 'banyak', gerak: true, foto: true, ket: 'Satu hari penuh dalam satu guliran. Matahari melintas dan bayangannya memanjang.', palet: [
       { nama: 'Asli', w: ['#fdf2e2', '#1d2342', '#e8703a', '#a6cde2'] },
       { nama: 'Hutan', w: ['#f3f3e6', '#17271f', '#d98a3d', '#b3d3c0'] },
       { nama: 'Mawar', w: ['#fbeeee', '#2f1b33', '#d8566f', '#c9c6e6'] } ] },
+    { id: 'selam', nama: 'Selam', untuk: 'Linen, rajut, dan tenun', jenis: 'butik', gerak: true, foto: true, ket: 'Di dalam setiap foto tergantung foto berikutnya. Guliran menyelam terus ke dalamnya.', palet: [
+      { nama: 'Asli', w: ['#e1e8de', '#1e2a22', '#3d6a4e', '#b4c6b1'] },
+      { nama: 'Kertas', w: ['#f3efe7', '#241f1a', '#7a4a2b', '#d8cbb6'] },
+      { nama: 'Laut malam', w: ['#131b24', '#e8eef3', '#8fb7d6', '#2a3947'] } ] },
     { id: 'resleting', nama: 'Resleting', untuk: 'Jaket dan perlengkapan luar', jenis: 'distro', gerak: true, foto: true, ket: 'Setiap lapisan dibuka dengan ritsleting, dan barang berikutnya sudah menunggu di dalam.', palet: [
       { nama: 'Asli', w: ['#f2f2ef', '#16181a', '#e0532b', '#c6cbcb'] },
       { nama: 'Biru kerja', w: ['#f1f3f6', '#121a26', '#2456c9', '#c4cddb'] },
@@ -21,6 +17,10 @@ window.WF = {
       { nama: 'Asli', w: ['#cfe2ee', '#1d2030', '#ee4f36', '#ffd048'] },
       { nama: 'Mangga', w: ['#ffe9b8', '#2a1a12', '#2f6fde', '#ff8f5a'] },
       { nama: 'Mint', w: ['#d6efe0', '#17251f', '#e4507a', '#ffd34e'] } ] },
+    { id: 'kaca', nama: 'Kaca', untuk: 'Atasan, luaran, dan kemeja', jenis: 'butik', gerak: true, foto: true, ket: 'Foto selebar layar di balik kaca bergaris. Kursor atau jari membeningkannya.', palet: [
+      { nama: 'Asli', w: ['#eef1f2', '#12181b', '#33525f', '#bccad0'] },
+      { nama: 'Malam', w: ['#111518', '#eaeff1', '#9fc0cc', '#2b363b'] },
+      { nama: 'Tembaga', w: ['#f4eeea', '#241a16', '#8a4b2f', '#dcc6ba'] } ] },
     { id: 'sablon', nama: 'Sablon', untuk: 'Kaos sablon dan studio cetak', jenis: 'distro', gerak: true, foto: true, ket: 'Tiga tinta ditarik satu per satu di depan mata, lalu warna aslinya menyusul.', palet: [
       { nama: 'Asli', w: ['#f6dfe2', '#201c46', '#e5402d', '#ffc640'] },
       { nama: 'Biru merah', w: ['#eef1f6', '#16204a', '#e2402f', '#8ec5f2'] },
