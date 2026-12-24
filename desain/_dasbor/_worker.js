@@ -104,6 +104,7 @@ async function lihatFoto(req, url, env, ctx) {
 
 /* ---------- Pesanan ----------
    Transfer: pembeli membayar ke QRIS atau rekening milik toko dengan jumlah berkode unik. Pemilik mencocokkannya dengan uang masuk, lalu menandai lunas.
+   WhatsApp: toko yang belum memasang cara bayar tetap mencatat pesanannya, lalu cara bayarnya dibicarakan di WhatsApp.
    Midtrans: hanya kalau pemilik toko memasang kunci Midtrans miliknya. Lunasnya dicatat sendiri.
    Status: baru, cek (pembeli bilang sudah bayar), lunas, kirim, batal. */
 const STATUS = ['baru', 'cek', 'lunas', 'kirim', 'batal'], KOLOM = 'id, kunci, status, cara, subtotal, ongkir, unik, total, bayar, dicek, dibuat';
@@ -187,27 +188,28 @@ function bacaBarang(b, C) {
   });
 }
 async function buatPesanan(req, url, env, ctx) {
-  const b = await badan(req, 12000), { isi: C } = await isiToko(req, env), kini = Date.now(), cara = b.cara === 'midtrans' ? 'midtrans' : 'transfer', mid = cara === 'midtrans' ? await kunciMidtrans(env) : null;
-  if (cara === 'midtrans' ? !mid : !bolehTransfer(C.bayar)) throw new Galat(409, 'Cara bayar itu belum dibuka toko ini. Muat ulang halaman lalu coba lagi.');
+  const b = await badan(req, 12000), { isi: C } = await isiToko(req, env), kini = Date.now(), cara = ['midtrans', 'wa'].includes(b.cara) ? b.cara : 'transfer', mid = cara === 'midtrans' ? await kunciMidtrans(env) : null;
+  if (cara === 'midtrans' ? !mid : cara === 'transfer' && !bolehTransfer(C.bayar)) throw new Galat(409, 'Cara bayar itu belum dibuka toko ini. Muat ulang halaman lalu coba lagi.');
   const nama = tulisan(b.nama, 80), wa = tulisan(b.wa, 24).replace(/\D/g, '').replace(/^0/, '62'); let alamat = tulisan(b.alamat, 400), ongkir = uang(C.bayar.ongkir), kurir = '';
   if (!nama || !alamat) throw new Galat(400, 'Nama dan alamat belum diisi.'); if (wa.length < 9 || wa.length > 15) throw new Galat(400, 'Nomor WhatsApp belum benar.');
   const barang = bacaBarang(b, C);
   const ip = (await hash('pesan' + (req.headers.get('CF-Connecting-IP') || ''))).slice(0, 24); if ((await env.DB.prepare('SELECT COUNT(*) AS n FROM pesanan WHERE ip = ? AND dibuat > ?').bind(ip, kini - JAM).first()).n >= 12) throw new Galat(429, 'Terlalu banyak pesanan dari perangkat ini. Coba lagi satu jam lagi.');
-  const h = await pakaiOngkir(env, C); if (h) {
-    const tujuan = kodeKec(b.tujuan), daerah = tujuan && await namaWilayah(url, env, tujuan); if (!daerah) throw new Galat(400, 'Kecamatan tujuan belum dipilih.');
+  const tujuan = kodeKec(b.tujuan), daerah = tujuan && await namaWilayah(url, env, tujuan).catch(() => ''), h = await pakaiOngkir(env, C); if (daerah) alamat += '\n' + daerah;
+  if (h) {
+    if (!daerah) throw new Galat(400, 'Kecamatan tujuan belum dipilih.');
     const t = (await daftarTarif(req, env, h, C, barang, tujuan)).find(x => x.id === b.layanan); if (!t) throw new Galat(409, 'Pilihan pengirimannya berubah. Pilih lagi pengirimannya.');
-    ongkir = t.harga; kurir = t.nama; alamat += '\n' + daerah;
+    ongkir = t.harga; kurir = t.nama;
   }
   const subtotal = barang.reduce((a, x) => a + x.harga * x.jumlah, 0), dasar = subtotal + ongkir; if (!subtotal) throw new Galat(409, 'Harga barang ini belum diisi toko.');
   const acak = n => crypto.getRandomValues(new Uint32Array(1))[0] % n; let unik = 0;
-  if (!mid) { // Jumlah tiap pesanan yang belum lunas dibuat berbeda supaya mudah dicocokkan
+  if (cara === 'transfer') { // Jumlah tiap pesanan yang belum lunas dibuat berbeda supaya mudah dicocokkan
     const pakai = new Set((await env.DB.prepare("SELECT total FROM pesanan WHERE status IN ('baru', 'cek') AND total > ? AND total < ?").bind(dasar, dasar + 1000).all()).results.map(x => x.total)); unik = 1 + acak(499); for (let i = 0; i < 998 && pakai.has(dasar + unik); i++) unik = unik % 999 + 1;
   }
   const p = { id: Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[acak(31)]).join(''), kunci: hex(crypto.getRandomValues(new Uint8Array(16))), status: 'baru', cara, subtotal, ongkir, unik, total: dasar + unik, bayar: '', dibuat: kini };
   if (mid) p.bayar = await buatBayar(mid, url, p, nama, wa);
-  await env.DB.prepare('INSERT INTO pesanan (id, kunci, status, cara, nama, wa, alamat, catatan, barang, subtotal, ongkir, unik, total, bayar, ip, dibuat, diubah, kurir) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?16, ?17)').bind(p.id, p.kunci, p.status, cara, nama, wa, alamat, tulisan(b.catatan, 300), JSON.stringify(barang), subtotal, ongkir, unik, p.total, p.bayar, ip, kini, kurir).run();
+  await env.DB.prepare('INSERT INTO pesanan (id, kunci, status, cara, nama, wa, alamat, catatan, barang, subtotal, ongkir, unik, total, bayar, ip, dibuat, diubah, kurir, lewat) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?16, ?17, ?18)').bind(p.id, p.kunci, p.status, cara, nama, wa, alamat, tulisan(b.catatan, 300), JSON.stringify(barang), subtotal, ongkir, unik, p.total, p.bayar, ip, kini, kurir, cara === 'transfer' ? tulisan(b.lewat, 40) : '').run();
   // Pesanan yang tidak pernah dibayar tidak perlu disimpan lama
-  ctx.waitUntil(env.DB.prepare("DELETE FROM pesanan WHERE status = 'baru' AND dibuat < ?").bind(kini - 7 * HARI).run().catch(e => console.error(e)));
+  ctx.waitUntil(env.DB.prepare("DELETE FROM pesanan WHERE status = 'baru' AND dibuat < CASE cara WHEN 'wa' THEN ?1 ELSE ?2 END").bind(kini - 60 * HARI, kini - 7 * HARI).run().catch(e => console.error(e)));
   return json({ ...ringkas(p), kunci: p.kunci }, 201);
 }
 async function pesananPembeli(url, env) {
@@ -220,7 +222,7 @@ async function kabarBayar(req, url, env) {
   if (f) l.push(env.DB.prepare('INSERT INTO bukti (id, tipe, isi) VALUES (?1, ?2, ?3) ON CONFLICT (id) DO UPDATE SET tipe = ?2, isi = ?3').bind(p.id, f.tipe, f.isi)); await env.DB.batch(l); return json(ringkas({ ...p, status: 'cek' }));
 }
 async function daftarPesanan(env) {
-  const l = (await env.DB.prepare('SELECT p.id, p.status, p.cara, p.nama, p.wa, p.alamat, p.catatan, p.barang, p.subtotal, p.ongkir, p.kurir, p.unik, p.total, p.dibuat, b.id AS bukti FROM pesanan p LEFT JOIN bukti b ON b.id = p.id ORDER BY p.dibuat DESC LIMIT 300').all()).results;
+  const l = (await env.DB.prepare('SELECT p.id, p.status, p.cara, p.nama, p.wa, p.alamat, p.catatan, p.barang, p.subtotal, p.ongkir, p.kurir, p.lewat, p.unik, p.total, p.dibuat, b.id AS bukti FROM pesanan p LEFT JOIN bukti b ON b.id = p.id ORDER BY p.dibuat DESC LIMIT 300').all()).results;
   return json({ pesanan: l.map(p => ({ ...p, barang: JSON.parse(p.barang), bukti: !!p.bukti })) });
 }
 async function ubahPesanan(req, env) {

@@ -1,4 +1,4 @@
-/* Inti toko: tema, katalog, keranjang, pembayaran QRIS atau transfer, dan pemesanan lewat WhatsApp.
+/* Inti toko: tema, katalog, dan pemesanan bertahap dari keranjang, data penerima, ringkasan, sampai pembayaran.
    Isi toko ada di config.js. File ini tidak perlu diubah. */
 (function () {
   'use strict';
@@ -195,116 +195,145 @@ ${uk.length ? `<fieldset><legend>Ukuran</legend><div class="ukuran">${uk.map(u =
      Ongkir dihitung server toko menurut kecamatan pembeli dan berat barang. Daftar daerah ada di wilayah.json, baru diunduh saat dibutuhkan. */
   let wilayah = null; const muatWilayah = () => wilayah || (wilayah = fetch(window.WILAYAH || 'wilayah.json').then(r => { if (!r.ok) throw new Error('daerah'); return r.json(); }).catch(e => { wilayah = null; throw e; }));
   const DAERAH = [['prov', 'Provinsi'], ['kota', 'Kota atau kabupaten'], ['kec', 'Kecamatan']], kolomDaerah = () => DAERAH.map(d => `<label>${d[1]}<select name="${d[0]}" required disabled><option value="">Pilih</option></select></label>`).join('');
-  // ganti dipanggil dengan { kode, nama } begitu kecamatan dipilih, atau null selama belum lengkap
-  async function pasangDaerah(kotak, ganti) {
+  // ganti dipanggil dengan { kode, nama, pilih } begitu kecamatan dipilih, atau null selama belum lengkap. awal berisi kode pilihan sebelumnya
+  async function pasangDaerah(kotak, ganti, awal) {
     const [P, K, D] = $$('select', kotak), isi = (s, l) => { s.innerHTML = '<option value="">Pilih</option>' + (l || []).map(x => `<option value="${aman(x[0])}">${aman(x[1])}</option>`).join(''); s.disabled = !l; }, nm = s => s.options[s.selectedIndex].text;
-    if (P.options.length > 1) return; const W = await muatWilayah(); isi(P, W.provinces['']);
-    kotak.addEventListener('change', e => {
-      if (e.target === P) { isi(K, W.regencies[P.value]); isi(D); } if (e.target === K) isi(D, W.districts[K.value]); if (![P, K, D].includes(e.target)) return;
-      ganti(D.value ? { kode: D.value.replace(/\D/g, ''), nama: `Kec. ${nm(D)}, ${nm(K)}, ${nm(P)}` } : null);
-    });
+    if (P.options.length > 1) return; const W = await muatWilayah(); if (P.options.length > 1) return; isi(P, W.provinces['']);
+    const pilih = t => {
+      if (t === P) { isi(K, W.regencies[P.value]); isi(D); } if (t === K) isi(D, W.districts[K.value]); if (![P, K, D].includes(t)) return;
+      ganti(D.value ? { kode: D.value.replace(/\D/g, ''), nama: `Kec. ${nm(D)}, ${nm(K)}, ${nm(P)}`, pilih: [P.value, K.value, D.value] } : null);
+    };
+    kotak.addEventListener('change', e => pilih(e.target)); if (awal) [P, K, D].forEach((x, n) => { x.value = awal[n] || ''; if (x.value) pilih(x); });
   }
   let kirim = { ke: null, daftar: [], layanan: '', kunci: '', info: '' }, jamTarif = 0;
   const otomatis = () => !!(C.bayar.otomatis && C.bayar.asal && C.bayar.asal.kode), layananKini = () => kirim.daftar.find(x => x.id === kirim.layanan), ongkirKini = () => otomatis() ? (layananKini() || {}).harga || 0 : C.bayar.ongkir;
   const barangKirim = () => barisSah().map(k => ({ nama: k.nama, ukuran: k.ukuran, jumlah: k.jumlah }));
   function mintaTarif(paksa) {
-    const barang = barangKirim(), kunci = kirim.ke && barang.length ? kirim.ke.kode + JSON.stringify(barang) : ''; if (kunci === kirim.kunci && !paksa) return;
+    const barang = barangKirim(), kunci = otomatis() && kirim.ke && barang.length ? kirim.ke.kode + JSON.stringify(barang) : ''; if (kunci === kirim.kunci && !paksa) return;
     kirim.kunci = kunci; kirim.daftar = []; clearTimeout(jamTarif); if (!kunci) { kirim.info = ''; return gambarLayanan(); } kirim.info = 'Menghitung ongkir.'; gambarLayanan();
     jamTarif = setTimeout(async () => {
-      let l = [], info = ''; try { const d = window.TARIF_CONTOH ? window.TARIF_CONTOH(kirim.ke.kode, barang) : await kirimServer('tarif', JSON.stringify({ tujuan: kirim.ke.kode, barang })); if (!d) throw new Error('Cek ongkir hanya jalan di toko yang sudah terbit.'); l = d.layanan; }
-      catch (x) { info = x instanceof TypeError ? 'Tidak ada koneksi. Periksa internetmu lalu coba lagi.' : x.message + (nomorWA() ? ' Kamu tetap bisa memesan lewat WhatsApp.' : ''); }
+      let l = [], info = ''; try { const d = await kirimServer('tarif', JSON.stringify({ tujuan: kirim.ke.kode, barang })); if (!d) throw new Error('Cek ongkir hanya jalan di toko yang sudah terbit.'); l = d.layanan; }
+      catch (x) { info = x instanceof TypeError ? 'Tidak ada koneksi. Periksa internetmu lalu coba lagi.' : x.message; }
       if (kunci !== kirim.kunci) return; kirim.daftar = l; kirim.info = info; if (!layananKini()) kirim.layanan = l.length ? l[0].id : ''; gambarLayanan();
     }, 350);
   }
   function gambarLayanan() {
     const e = $('#keranjang .k-layanan'), l = kirim.daftar; e.hidden = !otomatis() || (!l.length && !kirim.info);
-    e.innerHTML = l.length ? `<legend>Pengiriman</legend>${l.map(x => `<label><input type="radio" name="layanan" value="${aman(x.id)}"${x.id === kirim.layanan ? ' checked' : ''}><span>${aman(x.nama)}${x.lama ? `<small>${aman(x.lama)} hari</small>` : ''}</span><b>${rp(x.harga)}</b></label>`).join('')}` : `<p>${aman(kirim.info)}</p>${/^Menghitung/.test(kirim.info) ? '' : '<button type="button" class="taut" data-ulang-tarif>Hitung lagi</button>'}`; gambarTotal();
-  }
-  function gambarTotal() {
-    const b = barisSah(), o = otomatis(), ongkir = ongkirKini(), t = layananKini(), belum = o ? !t : caraBayar().length && !ongkir;
-    $('#keranjang .k-total').innerHTML = `${o || ongkir ? `<span>Barang</span><span>${rp(jumlahkan(b))}</span><span>${t ? 'Ongkir ' + aman(t.nama) : 'Ongkir'}</span><span>${belum ? kirim.ke ? 'Belum dihitung' : 'Pilih kecamatan' : rp(ongkir)}</span>` : ''}<span>Total${belum ? ', belum ongkir' : ''}</span><b>${rp(jumlahkan(b) + ongkir)}</b>`;
+    e.innerHTML = l.length ? `<legend>Pengiriman</legend>${l.map(x => `<label><input type="radio" name="layanan" value="${aman(x.id)}"${x.id === kirim.layanan ? ' checked' : ''}><span>${aman(x.nama)}${x.lama ? `<small>${aman(x.lama)} hari</small>` : ''}</span><b>${rp(x.harga)}</b></label>`).join('')}` : `<p>${aman(kirim.info)}</p>${/^Menghitung/.test(kirim.info) ? '' : `<button type="button" class="taut" data-ulang-tarif>Hitung lagi</button>${nomorWA() ? '<button type="button" class="taut" data-wa-saja>Pesan lewat WhatsApp saja</button>' : ''}`}`;
   }
 
-  /* ---------- Keranjang ---------- */
+  /* ---------- Keranjang dan data penerima ----------
+     Satu lembar, langkah demi langkah: isi keranjang, data penerima, ringkasan dengan harga akhirnya, lalu pembayaran. */
   const kunci = () => 'keranjang:' + location.pathname.replace(/index\.html$/, '');
-  function muat() { const baca = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }; keranjang = baca(kunci()) || []; if (!pesananku) pesananku = baca(kunciPesanan()); }
+  function muat() { const baca = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }; keranjang = baca(kunci()) || []; if (!pesananku) pesananku = baca(kunciPesanan()); if (!penerima) penerima = baca(kunciPenerima()); }
   function simpan() { try { localStorage.setItem(kunci(), JSON.stringify(keranjang)); } catch (e) { /* mode privat */ } hitung(); }
   const barisSah = () => keranjang.map(k => ({ ...k, p: C.produk.find(p => p.nama === k.nama) })).filter(k => k.p && !k.p.habis);
   function hitung() { const n = barisSah().reduce((a, k) => a + k.jumlah, 0); $$('[data-jumlah]').forEach(e => { e.textContent = n; e.classList.toggle('ada', n > 0); }); }
   const jumlahkan = b => b.reduce((a, k) => a + k.p.harga * k.jumlah, 0);
-  function bukaKeranjang() { gambarKeranjang(); layarBayar(!!pesananku && !barisSah().length); const d = $('#keranjang'); if (!d.open) d.showModal(); rapikan(); }
+  let langkah = 'isi', penerima = null, caraku = '', macet = false, lewatWA = false; const kunciPenerima = () => kunci().replace('keranjang', 'penerima');
+  const JUDUL = { isi: 'Keranjang', alamat: 'Data pengiriman', ringkas: 'Ringkasan', bayar: 'Pembayaran' };
+  function menuju(l) {
+    const d = $('#keranjang'), n = barisSah().length; if (l === 'bayar' ? !pesananku : l !== 'isi' && !n) l = 'isi'; if (l === 'ringkas' && (!penerima || (otomatis() && !layananKini()))) l = 'alamat';
+    const pindah = l !== langkah; langkah = l; $('h2', d).textContent = JUDUL[l]; $('.k-balik', d).hidden = l !== 'alamat' && l !== 'ringkas'; $('.k-langkah', d).hidden = l === 'bayar' || !n;
+    $$('.k-langkah li', d).forEach((e, i) => { if (['isi', 'alamat', 'ringkas'][i] === l) e.setAttribute('aria-current', 'step'); else e.removeAttribute('aria-current'); });
+    for (const x of [['isi', '.k-isi'], ['alamat', 'form'], ['ringkas', '.k-ringkas'], ['bayar', '.k-bayar']]) $(x[1], d).hidden = x[0] !== l;
+    ({ isi: gambarKeranjang, alamat: gambarAlamat, ringkas: gambarRingkas, bayar: gambarBayar })[l](); if (pindah && d.open) { d.scrollTop = 0; $('h2', d).focus({ preventScroll: true }); } rapikan();
+  }
+  const mundur = () => { const l = { alamat: 'isi', ringkas: 'alamat' }[langkah]; if (l) menuju(l); return !!l; };
+  function bukaKeranjang() { menuju(pesananku && !barisSah().length ? 'bayar' : 'isi'); const d = $('#keranjang'); if (!d.open) d.showModal(); rapikan(); }
   function gambarKeranjang() {
-    const b = barisSah(), F = $('#keranjang form'), cara = caraBayar(), wa = nomorWA();
-    $('#keranjang .k-isi').innerHTML = (pesananku && b.length ? `<button type="button" class="taut" data-lihat-pesanan>Lihat pesanan ${aman(pesananku.id || 'terakhir')}</button>` : '') + (b.length ? b.map(k => `<div class="k-baris"><div class="k-gambar">${rupa(k.p)}</div><div><strong>${aman(k.nama)}</strong><span>${k.ukuran ? 'Ukuran ' + aman(k.ukuran) + ', ' : ''}${rp(k.p.harga)}</span><div class="jumlah"><button type="button" data-ubah="-1" data-n="${aman(k.nama)}" data-u="${aman(k.ukuran)}" aria-label="Kurangi">&minus;</button><output>${k.jumlah}</output><button type="button" data-ubah="1" data-n="${aman(k.nama)}" data-u="${aman(k.ukuran)}" aria-label="Tambah">+</button></div></div></div>`).join('') : '<p class="k-kosong">Keranjang masih kosong. Pilih baju dulu, lalu pesan dari sini.</p>');
-    F.hidden = !b.length; const o = otomatis(), D = $('.k-daerah', F); D.hidden = D.disabled = !o; $('.k-alamat span', F).textContent = o ? 'Jalan, nomor, dan kelurahan' : 'Alamat lengkap';
-    // Dengan ongkir otomatis, totalnya baru pasti setelah alamat, jadi letaknya di bawah pilihan pengiriman
-    if (o) { $('.k-pesan', F).before($('.k-total', F)); if (b.length) pasangDaerah(D, ke => { kirim.ke = ke; mintaTarif(); }).catch(() => { kirim.info = 'Daftar daerah gagal dimuat. Periksa internetmu, lalu buka lagi keranjang ini.'; gambarLayanan(); }); mintaTarif(); } else F.prepend($('.k-total', F));
-    gambarLayanan();
-    const w = F.elements.wa; w.closest('label').hidden = !cara.length; w.required = !!cara.length;
-    const t = [...cara, ...(wa || !cara.length ? [['wa', 'Pesan lewat WhatsApp']] : [])]; $('.k-aksi', F).innerHTML = t.map((x, n) => `<button class="${n ? 'tombol-garis' : 'utama'}" value="${x[0]}">${x[1]}</button>`).join('');
+    const b = barisSah();
+    $('#keranjang .k-isi').innerHTML = (pesananku && b.length ? `<button type="button" class="taut" data-lihat-pesanan>Lihat pesanan ${aman(pesananku.id || 'terakhir')}</button>` : '') + (b.length ? b.map(k => `<div class="k-baris"><div class="k-gambar">${rupa(k.p)}</div><div><strong>${aman(k.nama)}</strong><span>${k.ukuran ? 'Ukuran ' + aman(k.ukuran) + ', ' : ''}${rp(k.p.harga)}</span><div class="jumlah"><button type="button" data-ubah="-1" data-n="${aman(k.nama)}" data-u="${aman(k.ukuran)}" aria-label="Kurangi">&minus;</button><output>${k.jumlah}</output><button type="button" data-ubah="1" data-n="${aman(k.nama)}" data-u="${aman(k.ukuran)}" aria-label="Tambah">+</button></div></div></div>`).join('') + `<div class="k-kaki"><div class="k-total"><span>Subtotal</span><b>${rp(jumlahkan(b))}</b></div><button type="button" class="utama" data-menuju="alamat">Lanjut</button></div>` : '<p class="k-kosong">Keranjang masih kosong. Pilih baju dulu, lalu pesan dari sini.</p>');
+  }
+  function gambarAlamat() {
+    const F = $('#keranjang form'), D = $('.k-daerah', F), buka = v => { D.hidden = D.disabled = !v; }; if (penerima) for (const n of ['nama', 'wa', 'alamat']) if (!F.elements[n].value) F.elements[n].value = penerima[n] || '';
+    // Kalau daftar daerah gagal dimuat, alamat lengkapnya tetap bisa ditulis sendiri. Hanya ongkir otomatis yang wajib tahu kecamatannya
+    pasangDaerah(D, ke => { kirim.ke = ke; mintaTarif(); }, (penerima || {}).pilih).then(() => buka(true)).catch(() => { buka(false); if (otomatis()) { kirim.info = 'Daftar daerah gagal dimuat. Periksa internetmu, lalu buka lagi keranjang ini.'; gambarLayanan(); } });
+    mintaTarif(); gambarLayanan();
+  }
+  function terimaAlamat(e) {
+    e.preventDefault(); const F = e.target, f = new FormData(F), v = n => String(f.get(n) || '').trim(), info = $('.k-pesan', F), wa = v('wa').replace(/\D/g, ''); info.textContent = '';
+    if (!v('nama') || !v('alamat')) { info.textContent = 'Nama dan alamat belum diisi.'; return; } if (wa.length < 9 || wa.length > 15) { info.textContent = 'Tulis nomor WhatsApp yang aktif, contoh 081234567890.'; F.elements.wa.focus(); return; }
+    penerima = { nama: v('nama'), wa: v('wa'), alamat: v('alamat'), pilih: kirim.ke ? kirim.ke.pilih : [] }; try { localStorage.setItem(kunciPenerima(), JSON.stringify(penerima)); } catch (x) { /* mode privat */ } penerima.catatan = v('catatan');
+    if (lewatWA) { window.open(tautanWA(suratPesanan(barisSah())), '_blank', 'noopener'); return; }
+    if (otomatis() && !layananKini()) { info.textContent = kirim.info || 'Pilih kecamatannya dulu supaya ongkirnya terhitung.'; return; } menuju('ringkas');
   }
 
-  /* ---------- Pembayaran ----------
-     Uang langsung ke QRIS atau rekening toko. Kalau toko punya server, pesanan ikut tercatat di dasbor.
-     Tanpa server, pembeli mengirim bukti bayarnya lewat WhatsApp. */
-  let pesananku = null; const PRATINJAU = parent !== window, kunciPesanan = () => kunci().replace('keranjang', 'pesanan');
+  /* ---------- Ringkasan dan pembayaran ----------
+     Toko yang memasang Midtrans langsung mengarahkan pembeli ke sana. Selain itu uangnya masuk ke QRIS atau rekening toko.
+     Kalau toko punya server, pesanannya tercatat di dasbor. Tanpa server, pembeli mengirim bukti bayarnya lewat WhatsApp. */
+  let pesananku = null; const PRATINJAU = parent !== window && !window.SERVER_CONTOH, kunciPesanan = () => kunci().replace('keranjang', 'pesanan');
   const ingat = p => { pesananku = p; try { if (p) localStorage.setItem(kunciPesanan(), JSON.stringify(p)); else localStorage.removeItem(kunciPesanan()); } catch (e) { /* mode privat */ } };
   function caraBayar() {
-    const b = C.bayar, q = gambarSah(b.qris), r = b.rekening.length;
-    return [b.midtrans && ['midtrans', 'Bayar online'], (q || r) && ['transfer', q && r ? 'Bayar lewat QRIS atau transfer' : q ? 'Bayar lewat QRIS' : 'Bayar lewat transfer bank']].filter(Boolean);
+    const b = C.bayar, online = b.midtrans && ['midtrans', 'Bayar online', 'Kamu akan diarahkan ke halaman pembayaran aman Midtrans'], tangan = [gambarSah(b.qris) && ['qris', 'QRIS', 'Dari aplikasi bank atau dompet digital mana saja'], ...b.rekening.map((r, i) => ['r' + i, r.bank, 'Transfer ke rekening a.n. ' + r.nama])].filter(Boolean);
+    const l = online ? [online, ...(macet ? tangan : [])] : tangan; return l.length ? l : [['wa', 'WhatsApp', 'Pesan berisi pesananmu sudah disiapkan, toko membalas dengan cara bayarnya']];
   }
   async function kirimServer(jalur, isi) {
+    if (window.SERVER_CONTOH) return window.SERVER_CONTOH(jalur, isi, C);
     const r = await fetch('api/' + jalur, isi === undefined ? { cache: 'no-store' } : { method: 'POST', body: isi }); if (!/json/.test(r.headers.get('Content-Type') || '')) return null;
     const d = await r.json(); if (!r.ok) throw new Error(d.galat || 'Ada gangguan. Coba lagi sebentar.'); return d;
   }
   const alamatPesanan = j => `${j}?id=${encodeURIComponent(pesananku.id)}&kunci=${encodeURIComponent(pesananku.kunci)}`;
-  const tautanWA = t => `https://wa.me/${nomorWA()}?text=${encodeURIComponent(t)}`;
-  function suratPesanan(f, b) {
-    const ongkir = ongkirKini(), l = otomatis() && layananKini(), t = [`Halo ${C.nama}, saya mau pesan:`, '', ...b.map(k => `- ${k.nama}${k.ukuran ? ' (' + k.ukuran + ')' : ''} x${k.jumlah} = ${rp(k.p.harga * k.jumlah)}`), ''];
-    if (ongkir) t.push(`Ongkir${l ? ' ' + l.nama : ''}: ${rp(ongkir)}`); t.push(`Total: ${rp(jumlahkan(b) + ongkir)}${ongkir ? '' : ' (belum ongkir)'}`, '', `Nama: ${f.get('nama')}`, `Alamat: ${f.get('alamat')}${otomatis() && kirim.ke ? ', ' + kirim.ke.nama : ''}`); if (f.get('catatan')) t.push(`Catatan: ${f.get('catatan')}`); return t.join('\n');
+  const tautanWA = t => `https://wa.me/${nomorWA()}?text=${encodeURIComponent(t)}`, alamatKirim = () => penerima.alamat + (kirim.ke ? ', ' + kirim.ke.nama : '');
+  function suratPesanan(b, p) {
+    const ongkir = ongkirKini(), l = otomatis() && layananKini(), t = [`Halo ${C.nama}, saya mau pesan${p && p.id ? ` (kode ${p.id})` : ''}:`, '', ...b.map(k => `- ${k.nama}${k.ukuran ? ' (' + k.ukuran + ')' : ''} x${k.jumlah} = ${rp(k.p.harga * k.jumlah)}`), ''];
+    if (ongkir) t.push(`Ongkir${l ? ' ' + l.nama : ''}: ${rp(ongkir)}`); t.push(`Total: ${rp(jumlahkan(b) + ongkir)}${ongkir ? '' : ' (belum ongkir)'}`, '', `Nama: ${penerima.nama}`, `Nomor: ${penerima.wa}`, `Alamat: ${alamatKirim()}`); if (penerima.catatan) t.push(`Catatan: ${penerima.catatan}`); return t.join('\n');
   }
-  async function pesan(e) {
-    e.preventDefault(); const f = new FormData(e.target), b = barisSah(), info = $('#keranjang .k-pesan'), tombol = $$('.k-aksi button', e.target), cara = (e.submitter || tombol[0]).value; info.textContent = '';
-    if (cara === 'wa') { if (!nomorWA()) { info.textContent = 'Nomor WhatsApp toko belum diisi.'; return; } window.open(tautanWA(suratPesanan(f, b)), '_blank', 'noopener'); return; }
-    if (otomatis() && !layananKini()) { info.textContent = kirim.info || 'Pilih pengirimannya dulu.'; return; }
-    const ongkir = ongkirKini(), total = jumlahkan(b) + ongkir, lokal = { lokal: true, cara, status: 'baru', subtotal: jumlahkan(b), ongkir, unik: 0, total, surat: suratPesanan(f, b) };
-    tombol.forEach(x => { x.disabled = true; });
+  function gambarRingkas() {
+    const b = barisSah(), t = otomatis() && layananKini(), ongkir = ongkirKini(), cara = caraBayar(); if (!cara.some(x => x[0] === caraku)) caraku = cara[0][0];
+    $('#keranjang .k-ringkas').innerHTML = `<ul class="s-barang">${b.map(k => `<li><span class="k-gambar">${rupa(k.p)}</span><span><strong>${aman(k.nama)}</strong><span>${k.ukuran ? 'Ukuran ' + aman(k.ukuran) + ', ' : ''}${k.jumlah} barang</span></span><b>${rp(k.p.harga * k.jumlah)}</b></li>`).join('')}</ul>
+<dl class="s-harga"><dt>Barang</dt><dd>${rp(jumlahkan(b))}</dd><dt>Ongkir${t ? ' ' + aman(t.nama) : ''}</dt><dd>${ongkir ? rp(ongkir) : 'Dikabari toko'}</dd><dt>Total</dt><dd>${rp(jumlahkan(b) + ongkir)}</dd></dl>
+<section><h3>Dikirim ke</h3><p><b>${aman(penerima.nama)}</b><br>${aman(penerima.wa)}<br>${aman(alamatKirim())}${penerima.catatan ? `<br>Catatan: ${aman(penerima.catatan)}` : ''}</p><button type="button" class="taut" data-menuju="alamat">Ubah data</button></section>
+${cara.length > 1 ? `<fieldset class="k-layanan"><legend><h3>Bayar lewat</h3></legend>${cara.map(x => `<label><input type="radio" name="cara" value="${x[0]}"${x[0] === caraku ? ' checked' : ''}><span>${aman(x[1])}<small>${aman(x[2])}</small></span></label>`).join('')}</fieldset>` : `<section><h3>${caraku === 'wa' ? 'Pesan lewat' : 'Bayar lewat'}</h3><p><b>${aman(cara[0][1])}</b><br>${aman(cara[0][2])}</p></section>`}
+<p class="k-pesan" role="status"></p><div class="k-aksi"><button type="button" class="utama" data-pesan-kini></button></div>`; tombolPesan();
+  }
+  const tombolPesan = () => { $('.k-ringkas [data-pesan-kini]').textContent = caraku === 'wa' ? 'Kirim pesanan lewat WhatsApp' : 'Lanjut bayar'; };
+  async function kirimPesanan(t) {
+    const b = barisSah(), info = $('.k-ringkas .k-pesan'), ongkir = ongkirKini(), subtotal = jumlahkan(b), pilih = caraku, cara = ['midtrans', 'wa'].includes(pilih) ? pilih : 'transfer'; info.textContent = ''; if (!b.length) return menuju('isi');
+    if (cara === 'wa' && !nomorWA()) { info.textContent = 'Toko ini belum memasang cara bayar. Hubungi tokonya lewat kontak di halaman ini.'; return; } t.disabled = true;
     try {
-      const p = PRATINJAU ? null : await kirimServer('pesan', JSON.stringify({ cara, nama: f.get('nama'), wa: f.get('wa'), alamat: f.get('alamat'), catatan: f.get('catatan'), barang: barangKirim(), ...(otomatis() ? { tujuan: kirim.ke.kode, layanan: kirim.layanan } : {}) }));
+      const p = PRATINJAU ? null : await kirimServer('pesan', JSON.stringify({ cara, lewat: caraBayar().find(x => x[0] === pilih)[1], nama: penerima.nama, wa: penerima.wa, alamat: penerima.alamat, catatan: penerima.catatan, barang: barangKirim(), ...(kirim.ke ? { tujuan: kirim.ke.kode } : {}), ...(otomatis() ? { layanan: kirim.layanan } : {}) }));
       if (!p && cara === 'midtrans') throw new Error('Pembayaran online hanya jalan di toko yang sudah terbit.');
-      ingat(p || lokal); if (p) { keranjang = []; simpan(); if (p.bayar) { location.href = p.bayar; return; } } layarBayar(true); $('#keranjang').scrollTop = 0;
-    } catch (x) { info.textContent = x instanceof TypeError ? 'Tidak ada koneksi. Periksa internetmu lalu coba lagi.' : x.message; if (/pengiriman/.test(x.message)) mintaTarif(true); }
-    tombol.forEach(x => { x.disabled = false; });
+      ingat({ ...(p || { lokal: true, cara, status: 'baru', subtotal, ongkir, unik: 0, total: subtotal + ongkir }), lewat: pilih, surat: suratPesanan(b, p) }); if (p) { keranjang = []; simpan(); if (p.bayar) { location.href = p.bayar; return; } }
+      menuju('bayar'); if (cara === 'wa') window.open(tautanWA(pesananku.surat), '_blank', 'noopener');
+    } catch (x) {
+      const pesan = x instanceof TypeError ? 'Tidak ada koneksi. Periksa internetmu lalu coba lagi.' : x.message; if (/cara lain/.test(pesan) && !macet) { macet = true; gambarRingkas(); }
+      if (/pengiriman/i.test(pesan)) { mintaTarif(true); menuju('alamat'); $('#keranjang form .k-pesan').textContent = pesan; } else $('.k-ringkas .k-pesan').textContent = pesan; t.disabled = false;
+    }
   }
   const KEADAAN = { cek: ['Menunggu dicek toko', 'Toko akan mencocokkan pembayaranmu, lalu menyiapkan pesanan.'], lunas: ['Pembayaran diterima', 'Pesananmu sedang disiapkan.'], kirim: ['Pesanan dikirim', 'Pesananmu sudah dalam perjalanan.'], batal: ['Pesanan dibatalkan', 'Kalau kamu sudah membayar, hubungi toko dan sebutkan kode pesanannya.'] };
-  function layarBayar(buka) {
-    const d = $('#keranjang'), B = $('.k-bayar', d), p = pesananku; buka = buka && !!p; B.hidden = !buka; $('.k-isi', d).hidden = buka; $('h2', d).textContent = buka ? 'Pesanan' : 'Keranjang'; if (buka) $('form', d).hidden = true; else { gambarKeranjang(); return; }
-    const b = C.bayar, q = gambarSah(b.qris), wa = nomorWA(), k = KEADAAN[p.status], salin = (v, l) => `<button type="button" class="taut" data-salin="${aman(v)}">${l}</button>`, kode = p.id ? `<p class="b-kode">Kode pesanan <b>${aman(p.id)}</b></p>` : '';
+  function gambarBayar() {
+    const B = $('#keranjang .k-bayar'), p = pesananku, b = C.bayar, r = /^r\d$/.test(p.lewat || '') && b.rekening[Number(p.lewat[1])], q = !r && gambarSah(b.qris), rek = r ? [r] : p.lewat === 'qris' && q ? [] : b.rekening, wa = nomorWA(), k = KEADAAN[p.status], salin = (v, l) => `<button type="button" class="taut" data-salin="${aman(v)}">${l}</button>`, kode = p.id ? `<p class="b-kode">Kode pesanan <b>${aman(p.id)}</b></p>` : '';
     const rinci = `<dl><dt>Barang</dt><dd>${rp(p.subtotal)}</dd>${p.ongkir ? `<dt>Ongkir</dt><dd>${rp(p.ongkir)}</dd>` : ''}${p.unik ? `<dt>Kode unik</dt><dd>${rp(p.unik)}</dd>` : ''}<dt>Total</dt><dd>${rp(p.total)}</dd></dl>`;
     const kabari = wa ? `<a class="${p.lokal && !k ? 'utama' : 'tombol-garis'}" data-kabari target="_blank" rel="noopener" href="${aman(tautanWA(p.lokal ? `${p.surat}\n\nSaya sudah membayar ${rp(p.total)}. Ini buktinya:` : `Halo ${C.nama}, saya mau tanya soal pesanan ${p.id} sebesar ${rp(p.total)}.`))}">${p.lokal && !k ? 'Kirim bukti lewat WhatsApp' : 'Tanya lewat WhatsApp'}</a>` : '';
     B.innerHTML = k ? `${kode}<h3>${k[0]}</h3><p>${k[1]}</p>${rinci}<div class="k-aksi">${kabari}<button type="button" class="taut" data-lagi-belanja>Belanja lagi</button></div>`
       : p.cara === 'midtrans' ? `${kode}<h3>Menunggu pembayaran</h3><p>Kalau baru saja membayar, tunggu sebentar lalu buka lagi keranjang ini.</p>${rinci}<div class="k-aksi">${tautanSah(p.bayar) ? `<a class="utama" href="${aman(p.bayar)}">Lanjutkan bayar</a>` : ''}${kabari}<button type="button" class="taut" data-lagi-belanja>Belanja lagi</button></div>`
+      : p.cara === 'wa' ? `${kode}<h3>Kirim pesananmu ke toko</h3><p>Pesan WhatsApp-nya sudah terisi, tinggal dikirim. Toko akan membalas dengan cara bayarnya${p.ongkir ? '' : ' dan ongkirnya'}.</p>${rinci}<div class="k-aksi">${wa && p.surat ? `<a class="utama" data-kabari target="_blank" rel="noopener" href="${aman(tautanWA(p.surat))}">Kirim lewat WhatsApp</a>` : ''}<button type="button" class="taut" data-lagi-belanja>Kembali belanja</button></div>`
       : `${kode}<div class="b-jumlah"><span>Bayar persis</span><strong>${rp(p.total)}</strong>${salin(p.total, 'Salin jumlah')}</div>${p.unik ? '<p>Tiga angka terakhir dipakai toko untuk mengenali pembayaranmu, jadi jangan dibulatkan.</p>' : p.ongkir ? '' : '<p>Belum termasuk ongkir. Toko akan mengabarimu lewat WhatsApp.</p>'}
 ${q ? `<figure><img src="${aman(q)}" alt="Kode QRIS ${aman(b.atasNama || C.nama)}"><figcaption>${b.atasNama ? `QRIS a.n. ${aman(b.atasNama)}` : 'QRIS'}<a class="taut" href="${aman(q)}" download="qris">Simpan gambar</a></figcaption></figure><p>Bayar dari HP yang sama? Simpan gambarnya, lalu unggah di menu QRIS aplikasi bank atau dompet digitalmu.</p>` : ''}
-${b.rekening.length ? `<ul>${b.rekening.map(r => `<li><span>${aman(r.bank)}</span><b>${aman(r.nomor)}</b>${salin(String(r.nomor).replace(/[^\d]/g, ''), 'Salin')}<span>a.n. ${aman(r.nama)}</span></li>`).join('')}</ul>` : ''}
+${rek.length ? `<ul>${rek.map(r => `<li><span>${aman(r.bank)}</span><b>${aman(r.nomor)}</b>${salin(String(r.nomor).replace(/[^\d]/g, ''), 'Salin')}<span>a.n. ${aman(r.nama)}</span></li>`).join('')}</ul>` : ''}
 ${rinci}<div class="k-aksi">${p.lokal ? '' : '<label class="b-bukti"><span>Lampirkan bukti bayar</span><input type="file" accept="image/*"></label><button type="button" class="utama" data-sudah>Saya sudah bayar</button>'}${kabari}<button type="button" class="taut" data-lagi-belanja>Kembali belanja</button></div>`;
+    if (p.cara === 'transfer' && !k && (r || p.lewat === 'qris') && b.rekening.length + !!b.qris > 1) $('.k-aksi', B).insertAdjacentHTML('beforebegin', '<button type="button" class="taut" data-cara-lain>Bayar dengan cara lain</button>');
     B.insertAdjacentHTML('beforeend', '<p class="b-info" role="status"></p>');
   }
-  async function segarkan() { if (!pesananku || pesananku.lokal || PRATINJAU) return; try { const p = await kirimServer(alamatPesanan('pesan')); if (p && p.status !== pesananku.status) { ingat({ ...pesananku, ...p }); if (!$('.k-bayar').hidden) layarBayar(true); } } catch (e) { if (/tidak ditemukan/.test(e.message)) { ingat(null); layarBayar(false); } } }
+  async function segarkan() { if (!pesananku || pesananku.lokal || PRATINJAU) return; try { const p = await kirimServer(alamatPesanan('pesan')); if (p && p.status !== pesananku.status) { ingat({ ...pesananku, ...p }); if (langkah === 'bayar') menuju('bayar'); } } catch (e) { if (/tidak ditemukan/.test(e.message)) { ingat(null); menuju('isi'); } } }
   async function kecilkan(file) { const g = await createImageBitmap(file, { imageOrientation: 'from-image' }), s = Math.min(1, 1400 / Math.max(g.width, g.height)), k = document.createElement('canvas'); k.width = Math.round(g.width * s); k.height = Math.round(g.height * s); k.getContext('2d').drawImage(g, 0, 0, k.width, k.height); return new Promise(o => k.toBlob(o, 'image/jpeg', .74)); }
   async function klikBayar(e) {
-    const t = e.target.closest('[data-salin],[data-sudah],[data-lagi-belanja],[data-kabari]'), info = $('.k-bayar .b-info'); if (!t) return; const d = t.dataset;
+    const t = e.target.closest('[data-salin],[data-sudah],[data-lagi-belanja],[data-kabari],[data-cara-lain]'), info = $('.k-bayar .b-info'); if (!t) return; const d = t.dataset;
     if (d.salin) { const l = t.textContent; try { await navigator.clipboard.writeText(d.salin); t.textContent = 'Tersalin'; } catch (x) { t.textContent = d.salin; } setTimeout(() => { t.textContent = l; }, 1600); }
-    if ('kabari' in d && pesananku.lokal) { keranjang = []; simpan(); }
-    if ('lagiBelanja' in d) { if (pesananku.lokal || ['lunas', 'kirim', 'batal'].includes(pesananku.status)) ingat(null); layarBayar(false); $('#keranjang').close(); }
+    if ('caraLain' in d) { ingat({ ...pesananku, lewat: '' }); gambarBayar(); }
+    if ('kabari' in d && (pesananku.lokal || pesananku.cara === 'wa')) { keranjang = []; simpan(); }
+    if ('lagiBelanja' in d) { if (pesananku.lokal || pesananku.cara === 'wa' || ['lunas', 'kirim', 'batal'].includes(pesananku.status)) ingat(null); menuju('isi'); $('#keranjang').close(); }
     if ('sudah' in d) {
       const f = $('.b-bukti input').files[0]; t.disabled = true; info.textContent = f ? 'Mengirim bukti bayar.' : '';
-      try { const p = await kirimServer(alamatPesanan('pesan/bukti'), f ? await kecilkan(f).catch(() => { throw new Error('Foto buktinya tidak terbaca. Pakai JPG atau PNG.'); }) : ''); if (!p) throw new Error('Ada gangguan. Coba lagi sebentar.'); ingat({ ...pesananku, ...p }); layarBayar(true); $('#keranjang').scrollTop = 0; } catch (x) { info.textContent = x instanceof TypeError ? 'Tidak ada koneksi. Periksa internetmu lalu coba lagi.' : x.message; t.disabled = false; }
+      try { const p = await kirimServer(alamatPesanan('pesan/bukti'), f ? await kecilkan(f).catch(() => { throw new Error('Foto buktinya tidak terbaca. Pakai JPG atau PNG.'); }) : ''); if (!p) throw new Error('Ada gangguan. Coba lagi sebentar.'); ingat({ ...pesananku, ...p }); gambarBayar(); $('#keranjang').scrollTop = 0; } catch (x) { info.textContent = x instanceof TypeError ? 'Tidak ada koneksi. Periksa internetmu lalu coba lagi.' : x.message; t.disabled = false; }
     }
   }
   function kerangka() {
     if ($('#rincian')) return;
-    document.body.insertAdjacentHTML('beforeend', `<dialog id="rincian" aria-label="Rincian produk"></dialog><dialog id="keranjang" aria-label="Keranjang"><header><h2>Keranjang</h2><button class="tutup" data-tutup aria-label="Tutup">${ikon('tutup')}</button></header><div class="k-isi"></div><div class="k-bayar" hidden></div><form><div class="k-total"></div><label>Nama penerima<input name="nama" required autocomplete="name"></label><label>Nomor WhatsApp<input name="wa" type="tel" inputmode="tel" autocomplete="tel"></label><fieldset class="k-daerah" hidden disabled>${kolomDaerah()}</fieldset><label class="k-alamat"><span>Alamat lengkap</span><textarea name="alamat" rows="2" required autocomplete="street-address"></textarea></label><fieldset class="k-layanan" aria-live="polite" hidden></fieldset><label>Catatan (boleh kosong)<input name="catatan"></label><p class="k-pesan" role="status"></p><div class="k-aksi"></div></form></dialog>`);
+    document.body.insertAdjacentHTML('beforeend', `<dialog id="rincian" aria-label="Rincian produk"></dialog><dialog id="keranjang" aria-label="Keranjang"><header><button type="button" class="tutup k-balik" data-balik aria-label="Kembali" hidden>${ikon('panah')}</button><h2 tabindex="-1">Keranjang</h2><button type="button" class="tutup" data-tutup aria-label="Tutup">${ikon('tutup')}</button></header><ol class="k-langkah"><li>Keranjang</li><li>Alamat</li><li>Ringkasan</li></ol><div class="k-isi"></div>
+<form hidden><h3>Data penerima</h3><label>Nama lengkap<input name="nama" required maxlength="80" autocomplete="name"></label><label>Nomor WhatsApp<input name="wa" type="tel" inputmode="tel" required autocomplete="tel" placeholder="08"></label><h3>Alamat pengiriman</h3><fieldset class="k-daerah">${kolomDaerah()}</fieldset><label>Alamat lengkap<textarea name="alamat" rows="3" required maxlength="400" autocomplete="street-address" placeholder="Nama jalan, nomor rumah, RT/RW, kelurahan, kode pos"></textarea></label><fieldset class="k-layanan" aria-live="polite" hidden></fieldset><label>Catatan (boleh kosong)<input name="catatan" maxlength="300"></label><p class="k-pesan" role="status"></p><div class="k-aksi"><button class="utama">Lanjut</button></div></form>
+<div class="k-ringkas" hidden></div><div class="k-bayar" hidden></div></dialog>`);
     document.body.insertAdjacentHTML('beforeend', `<dialog id="cari" aria-label="Cari barang"><header><input type="search" placeholder="Cari barang" aria-label="Cari barang" autocomplete="off"><button class="tutup" data-tutup aria-label="Tutup">${ikon('tutup')}</button></header><div class="k-isi"></div></dialog><a class="wa" target="_blank" rel="noopener">${ikon('wa')}<span>Tanya</span></a>`);
     $$('[data-ikon]').forEach(e => { e.insertAdjacentHTML('afterbegin', ikon(e.dataset.ikon)); });
     $('#cari input').addEventListener('input', e => gambarCari(e.target.value));
@@ -326,32 +355,38 @@ ${rinci}<div class="k-aksi">${p.lokal ? '' : '<label class="b-bukti"><span>Lampi
     let k = 0; setInterval(() => { const l = $$('[data-kabar]>span'); if (l.length < 2 || document.hidden) return; k++; $$('[data-kabar]').forEach(b => [...b.children].forEach((x, i) => x.classList.toggle('aktif', i === k % b.children.length))); }, 4200);
     $('#rincian').addEventListener('click', klikRincian);
     $('#keranjang').addEventListener('click', e => {
-      if (e.target.id === 'keranjang' || e.target.closest('[data-tutup]')) return $('#keranjang').close();
+      if (e.target.id === 'keranjang' || e.target.closest('[data-tutup]')) return $('#keranjang').close(); if (e.target.closest('[data-balik]')) return mundur();
+      const l = e.target.closest('[data-menuju]'), n = e.target.closest('[data-pesan-kini]'); if (l) return menuju(l.dataset.menuju); if (n) return kirimPesanan(n);
       const b = e.target.closest('[data-ubah]'); if (!b) return;
       const k = keranjang.find(x => x.nama === b.dataset.n && x.ukuran === b.dataset.u); if (!k) return;
       k.jumlah += Number(b.dataset.ubah); if (k.jumlah < 1) keranjang.splice(keranjang.indexOf(k), 1); simpan(); gambarKeranjang();
     });
-    $('#keranjang form').addEventListener('submit', pesan); $('.k-layanan').addEventListener('change', e => { kirim.layanan = e.target.value; gambarTotal(); }); $('.k-layanan').addEventListener('click', e => { if (e.target.closest('[data-ulang-tarif]')) mintaTarif(true); }); $('.k-bayar').addEventListener('click', klikBayar);
+    $('#keranjang form').addEventListener('submit', terimaAlamat); $('.k-layanan').addEventListener('change', e => { kirim.layanan = e.target.value; }); $('.k-ringkas').addEventListener('change', e => { caraku = e.target.value; tombolPesan(); });
+    // Tombol kembali di HP mundur satu langkah, bukan menutup keranjang
+    $('#keranjang').addEventListener('cancel', e => { if (e.target.id === 'keranjang' && mundur()) e.preventDefault(); }); $('.k-layanan').addEventListener('click', e => { if (e.target.closest('[data-ulang-tarif]')) mintaTarif(true); if (e.target.closest('[data-wa-saja]')) { lewatWA = true; $('#keranjang form').requestSubmit(); lewatWA = false; } }); $('.k-bayar').addEventListener('click', klikBayar);
     $('.k-bayar').addEventListener('change', e => { if (e.target.files) $('.b-bukti span').textContent = e.target.files[0] ? e.target.files[0].name : 'Lampirkan bukti bayar'; });
-    document.addEventListener('click', e => { const p = e.target.closest('[data-produk]'); if (p) { e.preventDefault(); buka(Number(p.dataset.produk)); } if (e.target.closest('[data-buka-keranjang]')) { bukaKeranjang(); segarkan(); } if (e.target.closest('[data-lihat-pesanan]')) { layarBayar(true); segarkan(); } });
+    document.addEventListener('click', e => { const p = e.target.closest('[data-produk]'); if (p) { e.preventDefault(); buka(Number(p.dataset.produk)); } if (e.target.closest('[data-buka-keranjang]')) { bukaKeranjang(); segarkan(); } if (e.target.closest('[data-lihat-pesanan]')) { menuju('bayar'); segarkan(); } });
   }
 
+  let mentah = {};
   function mulai(isi) {
+    mentah = isi;
     // Di editor isi dipasang berulang kali, jadi animasi masuk cukup sekali
     document.documentElement.classList.toggle('ulang', sudahMulai); sudahMulai = true;
     C = { ...DASAR, ...isi, warna: { ...DASAR.warna, ...(isi.warna || {}) }, hero: { ...DASAR.hero, ...(isi.hero || {}) }, tentang: { ...DASAR.tentang, ...(isi.tentang || {}) }, banner: { ...DASAR.banner, ...(isi.banner || {}) }, bayar: { ...DASAR.bayar, ...(isi.bayar || {}) } };
     C.bayar.rekening = (Array.isArray(C.bayar.rekening) ? C.bayar.rekening : []).filter(r => r && r.nomor); C.bayar.ongkir = Math.max(0, Number(C.bayar.ongkir) || 0);
+    if (window.CONTOH_TOKO) window.CONTOH_TOKO(C);
     C.produk = (C.produk || []).filter(p => !p.sembunyi).map(p => ({ ...p, harga: Number(p.harga) || 0, coret: Number(p.coret) || 0 }));
     pasangTema(); pasangIsi(); kerangka(); pasangRak(); muat(); hitung();
     const wa = nomorWA(), W = $('.wa'); W.hidden = !wa || C.tombolWa === false; W.href = `https://wa.me/${wa}?text=${encodeURIComponent(`Halo ${C.nama}, saya mau tanya.`)}`;
     if (window.Desain) window.Desain(C, { $, $$, aman, rp, rupa, baju, kartu, kategori, ikon, gerak: document.documentElement.dataset.gerak });
     amati(); rapikan(); document.documentElement.classList.add('siap');
-    if ($('#keranjang').open) { if ($('.k-bayar').hidden) gambarKeranjang(); else layarBayar(true); }
+    if ($('#keranjang').open) menuju(langkah);
   }
   // Dasbor toko memakai gambar baju yang sama, tanpa menjalankan toko di halamannya
   if ('kelola' in document.documentElement.dataset) { window.Toko = { rupa, rapikan, HURUF, JENIS, kolomDaerah, pasangDaerah }; return; }
   // Pratinjau di editor dan dasbor: terima isi baru tanpa memuat ulang halaman
   addEventListener('message', e => { if (e.source === parent && parent !== window && e.origin === location.origin && e.data && e.data.tipe === 'wf-isi') { const y = scrollY; mulai(e.data.isi); scrollTo(0, y); } });
-  addEventListener('huruf-siap', rapikan);
+  addEventListener('huruf-siap', rapikan); addEventListener('toko-ulang', () => mulai(mentah));
   document.addEventListener('DOMContentLoaded', () => { mulai(window.TOKO || {}); if (parent !== window) parent.postMessage({ tipe: 'wf-siap' }, '*'); if (pesananku && /[?&]pesanan=/.test(location.search)) { history.replaceState(null, '', location.pathname); keranjang = []; simpan(); bukaKeranjang(); segarkan(); } });
 })();

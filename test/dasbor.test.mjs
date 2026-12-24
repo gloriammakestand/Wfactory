@@ -59,6 +59,10 @@ test('pesanan yang tidak masuk akal ditolak', async () => {
   for (const [x, s] of [[b({ nama: ' ' }), 400], [b({ alamat: '' }), 400], [b({ wa: '12' }), 400], [b({ barang: [] }), 400], [b({ barang: 'x' }), 400], [barang({ jumlah: 0 }), 400], [barang({ jumlah: -3 }), 400], [barang({ jumlah: 1e9 }), 400], [barang({ nama: 'Topi' }), 409], [barang({ nama: 'Rahasia' }), 409], [barang({ nama: 'Tidak ada' }), 409], [b({ barang: [null] }), 409], [b({ cara: 'midtrans' }), 409]]) assert.equal((await panggil('POST', '/api/pesan', x)).s, s, JSON.stringify(x));
   assert.equal((await panggil('POST', '/api/pesan', BELI, { Origin: 'https://jahat.uji' })).s, 403); const { panggil: p2 } = await buka({ ...JUAL, bayar: {} }); assert.equal((await p2('POST', '/api/pesan', BELI)).s, 409);
 });
+test('toko tanpa cara bayar tetap mencatat pesanan lewat WhatsApp, dan cara bayar pilihan pembeli ikut tercatat', async () => {
+  const { panggil, c } = await buka({ ...JUAL, bayar: {} }), r = await panggil('POST', '/api/pesan', { ...BELI, cara: 'wa', lewat: 'WhatsApp' }); assert.equal(r.s, 201); assert.equal(r.d.unik, 0); assert.equal(r.d.total, 200000); const w = (await panggil('GET', '/api/pesanan', undefined, c)).d.pesanan[0]; assert.equal(w.cara, 'wa'); assert.equal(w.status, 'baru');
+  const b = await buka(); await b.panggil('POST', '/api/pesan', { ...BELI, lewat: 'BCA' }); await b.panggil('POST', '/api/pesan', { ...BELI, cara: 'aneh', lewat: 'x'.repeat(99) }); const l = (await b.panggil('GET', '/api/pesanan', undefined, b.c)).d.pesanan; assert.deepEqual(l.map(x => [x.cara, x.lewat.length]).sort((x, y) => x[1] - y[1]), [['transfer', 3], ['transfer', 40]]);
+});
 test('pesanan dari satu perangkat dibatasi', async () => { const { panggil } = await buka(); for (let i = 0; i < 12; i++) assert.equal((await panggil('POST', '/api/pesan', BELI)).s, 201); assert.equal((await panggil('POST', '/api/pesan', BELI)).s, 429); });
 test('bukti bayar dikirim pembeli, dilihat pemilik, lalu ditandai lunas', async () => {
   const { panggil, c } = await buka(), p = (await panggil('POST', '/api/pesan', BELI)).d, q = `?id=${p.id}&kunci=${p.kunci}`;

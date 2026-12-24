@@ -5,10 +5,11 @@ Toko template web untuk toko kaos dan pakaian, di `web.fucktherules.my.id`.
 - `public/`: halaman toko, editor (`/atur/`), halaman pesanan (`/pesanan/`), dan dasbor pemilik Wfactory (`/admin/`).
 - `desain/`: dua puluh desain. `_inti/` dipakai bersama, isi contoh tiap desain ada di `config.js`.
 - `desain/_dasbor/`: dasbor toko milik pembeli paket Siap pakai. `kelola/` halamannya, `_worker.js` servernya. Keduanya dipasang bersama situs di akun Cloudflare pembeli, dan datanya disimpan di database D1 pada akun yang sama. Contohnya bisa dicoba di `/demo/<desain>/kelola/`.
+- Alur pesan di toko pembeli: keranjang, data penerima dan alamat, ringkasan dengan harga dan ongkir, lalu pembayaran. Kalau tokonya memasang Midtrans, pembeli langsung diarahkan ke sana. Toko tanpa cara bayar mengirim pesanannya lewat WhatsApp.
 - Pembayaran di toko pembeli: QRIS statis dan daftar rekening yang diisi di editor atau dasbor, dengan bukti bayar yang dicek manual. Pembeli paket Siap pakai juga bisa memasang server key Midtrans miliknya sendiri di dasbor. Kunci itu disimpan terenkripsi di D1 milik pembeli, dan uangnya tidak melewati Wfactory.
 - `server/`: API pesanan, Midtrans, dan penerbitan ke Cloudflare milik pembeli. Skema database di `skema.sql`.
-- `public/wilayah.json`: provinsi, kota, dan kecamatan beserta kodenya, dari [emsifa/api-wilayah-indonesia](https://github.com/emsifa/api-wilayah-indonesia). Ikut dipasang di situs pembeli yang punya dasbor.
-- `public/contoh-ongkir.js`: tarif contoh untuk mencoba checkout di `/demo/<desain>/?contoh=ongkir`. Tidak ikut dipasang di situs pembeli.
+- `public/wilayah.json`: provinsi, kota, dan kecamatan beserta kodenya, dari [emsifa/api-wilayah-indonesia](https://github.com/emsifa/api-wilayah-indonesia). Ikut dipasang di semua situs pembeli untuk formulir alamat.
+- `public/contoh-ongkir.js`: cara bayar, tarif, dan server contoh supaya alur pesannya bisa dicoba di halaman demo dan editor. `/demo/<desain>/?contoh=ongkir` langsung membuka pemesanan dengan ongkir otomatis. Tidak ikut dipasang di situs pembeli.
 
 `npm run build` menyusun `dist/`. `npm test` menguji server tanpa jaringan.
 
