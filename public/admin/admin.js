@@ -14,7 +14,7 @@
   }
   async function muat() { try { D = await minta('/data'); gambar(); } catch (e) { masuk(e.status === 401 ? '' : e.message); } }
   function gambar() {
-    A.innerHTML = `<header class="atas"><a class="merek" href="/">Wfactory</a><nav class="tab">${[['pesanan', 'Pesanan'], ['jualan', 'Harga dan desain'], ['prompt', 'Prompt']].map(t => `<button data-tab="${t[0]}"${t[0] === tab ? ' aria-current="page"' : ''}>${t[1]}</button>`).join('')}</nav><button data-keluar>Keluar</button></header><main></main>`; ({ pesanan, jualan, prompt: gambarPrompt })[tab]($('main'));
+    A.innerHTML = `<header class="atas"><a class="merek" href="/">Wfactory <small>by</small> <img src="/gambar/fucktherules.webp" alt="FucktheRules" width="250" height="360"></a><nav class="tab">${[['pesanan', 'Pesanan'], ['jualan', 'Harga dan desain'], ['prompt', 'Prompt']].map(t => `<button data-tab="${t[0]}"${t[0] === tab ? ' aria-current="page"' : ''}>${t[1]}</button>`).join('')}</nav><button data-keluar>Keluar</button></header><main></main>`; ({ pesanan, jualan, prompt: gambarPrompt })[tab]($('main'));
   }
 
   function pesanan(M) {
