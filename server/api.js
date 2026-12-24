@@ -5,10 +5,13 @@ import { DESAIN, INTI, DASBOR } from './_isi.js';
 import { kantor, beritahu, hariWIB } from './kantor.js';
 import { isiPrompt } from './prompt.js';
 
-const HARGA = { siap: 55000, ongkir: 80000, template: 49000, prompt: 15000, langganan: 200000 };
-const NAMA_PAKET = { siap: 'Siap pakai', ongkir: 'Siap pakai + Ongkir', template: 'Template', prompt: 'Prompt mentah', langganan: 'Langganan ongkir' };
-// Urutan paket dari yang paling sederhana. Naik paket membayar selisih harganya
-const URUT = ['prompt', 'template', 'siap', 'ongkir'], SIAP = ['siap', 'ongkir'], LANGGANAN = { hari: 30, batas: 10000 };
+const HARGA = { siap: 55000, ongkir: 80000, plus: 150000, template: 49000, prompt: 15000, langganan: 70000 };
+const NAMA_PAKET = { siap: 'Siap pakai', ongkir: 'Siap pakai + Ongkir', plus: 'Siap pakai + Ongkir Plus', template: 'Template', prompt: 'Prompt mentah', langganan: 'Langganan ongkir' };
+/* Urutan paket dari yang paling sederhana. Naik paket membayar selisih harganya.
+   Paket plus adalah paket ongkir yang bulan pertama langganannya sudah termasuk. Sesudahnya diperpanjang per bulan dengan harga langganan. */
+const URUT = ['prompt', 'template', 'siap', 'ongkir', 'plus'], SIAP = ['siap', 'ongkir', 'plus'], ONGKIR = ['ongkir', 'plus'], LANGGANAN = { hari: 30, batas: 10000 };
+// Semua langganan memakai akun api.co.id yang sama dengan toko baju. Sekian cek per bulan selalu disisakan untuk toko baju
+const SISA_TOKO = 500, BULAN = LANGGANAN.hari * 864e5;
 const BATAS_ISI = 1700000, CF = 'https://api.cloudflare.com/client/v4';
 
 export class Galat extends Error { constructor(status, pesan) { super(pesan); this.status = status; } }
@@ -27,8 +30,8 @@ export async function daftarHarga(env) {
 
 /* Pengaturan yang terlihat pembeli: harga, desain yang disembunyikan, dan nomor bantuan. Diubah dari /admin/ */
 export async function info(env) {
-  const r = (await env.DB.prepare("SELECT kunci, nilai FROM atur WHERE kunci IN ('sembunyi', 'bantuan', 'langganan')").all()).results, a = Object.fromEntries(r.map(x => [x.kunci, x.nilai]));
-  return { harga: await daftarHarga(env), sembunyi: (a.sembunyi || '').split(',').filter(Boolean), bantuan: a.bantuan || '', langganan: a.langganan === '1' };
+  const r = (await env.DB.prepare("SELECT kunci, nilai FROM atur WHERE kunci IN ('sembunyi', 'bantuan', 'instagram', 'langganan')").all()).results, a = Object.fromEntries(r.map(x => [x.kunci, x.nilai]));
+  return { harga: await daftarHarga(env), sembunyi: (a.sembunyi || '').split(',').filter(Boolean), bantuan: a.bantuan || '', instagram: a.instagram || '', langganan: a.langganan === '1' };
 }
 
 /* Isi toko dari editor. Semua teks diamankan lagi saat ditampilkan, di sini cukup bentuk dan ukurannya. */
@@ -82,7 +85,7 @@ async function cekBayar(env, p) {
   const lunas = (t === 'settlement' || (t === 'capture' && (!d.fraud_status || d.fraud_status === 'accept'))) && Math.round(Number(d.gross_amount)) === p.harga;
   let s = p.status;
   if (lunas) s = 'lunas'; else if (['refund', 'chargeback', 'partial_refund'].includes(t)) s = 'kembali'; else if (p.status === 'tunggu' && ['expire', 'cancel', 'deny', 'failure'].includes(t)) s = 'batal';
-  if (s !== p.status) { if (p.untuk) await terapkan(env, p, s, d.payment_type || ''); else await env.DB.prepare('UPDATE pesanan SET status = ?, metode = ?, dibayar = COALESCE(dibayar, ?) WHERE kode = ?').bind(s, d.payment_type || '', s === 'lunas' ? Date.now() : null, p.kode).run(); if (s === 'lunas') await beritahu(env).catch(e => console.error('kabar', e.message)); }
+  if (s !== p.status) { if (p.untuk) await terapkan(env, p, s, d.payment_type || ''); else await env.DB.prepare("UPDATE pesanan SET langganan = CASE WHEN ?1 = 'lunas' AND status <> 'lunas' AND paket = 'plus' THEN ?5 + ?6 ELSE langganan END, status = ?1, metode = ?2, dibayar = COALESCE(dibayar, ?3) WHERE kode = ?4").bind(s, d.payment_type || '', s === 'lunas' ? Date.now() : null, p.kode, Date.now(), BULAN).run(); if (s === 'lunas') await beritahu(env).catch(e => console.error('kabar', e.message)); }
   return s;
 }
 export async function cekUlang(env, kode) {
@@ -92,30 +95,33 @@ export async function cekUlang(env, kode) {
 /* ---------- Naik paket dan langganan ongkir ----------
    Dijalankan sebagai satu transaksi, dan hanya kalau status di database belum berubah, supaya dua kabar yang datang bersamaan tidak menambah langganan dua kali. */
 async function terapkan(env, t, s, metode) {
-  const kini = Date.now(), lama = LANGGANAN.hari * 864e5, belum = 'EXISTS (SELECT 1 FROM tambahan WHERE kode = ?1 AND status = ?2)', l = [], q = (sql, ...v) => l.push(env.DB.prepare(sql).bind(t.kode, t.status, t.untuk, ...v));
-  if (s === 'lunas') { if (t.ke === 'langganan') q(`UPDATE pesanan SET langganan = MAX(COALESCE(langganan, 0), ?4) + ?5 WHERE kode = ?3 AND ${belum}`, kini, lama); else q(`UPDATE pesanan SET paket = ?4 WHERE kode = ?3 AND paket = ?5 AND ${belum}`, t.ke, t.dari); }
-  if (s === 'kembali' && t.status === 'lunas') { if (t.ke === 'langganan') q(`UPDATE pesanan SET langganan = langganan - ?4 WHERE kode = ?3 AND ${belum}`, lama); else q(`UPDATE pesanan SET paket = ?4 WHERE kode = ?3 AND paket = ?5 AND ${belum}`, t.dari, t.ke); }
+  const kini = Date.now(), belum = 'EXISTS (SELECT 1 FROM tambahan WHERE kode = ?1 AND status = ?2)', l = [], q = (sql, ...v) => l.push(env.DB.prepare(sql).bind(t.kode, t.status, t.untuk, ...v));
+  if (s === 'lunas') { if (t.ke === 'langganan') q(`UPDATE pesanan SET langganan = MAX(COALESCE(langganan, 0), ?4) + ?5 WHERE kode = ?3 AND ${belum}`, kini, BULAN); else q(`UPDATE pesanan SET paket = ?4, langganan = CASE WHEN ?4 = 'plus' THEN MAX(COALESCE(langganan, 0), ?6) + ?7 ELSE langganan END WHERE kode = ?3 AND paket = ?5 AND ${belum}`, t.ke, t.dari, kini, BULAN); }
+  if (s === 'kembali' && t.status === 'lunas') { if (t.ke === 'langganan') q(`UPDATE pesanan SET langganan = langganan - ?4 WHERE kode = ?3 AND ${belum}`, BULAN); else q(`UPDATE pesanan SET paket = ?4, langganan = CASE WHEN ?5 = 'plus' THEN langganan - ?6 ELSE langganan END WHERE kode = ?3 AND paket = ?5 AND ${belum}`, t.dari, t.ke, BULAN); }
   l.push(env.DB.prepare('UPDATE tambahan SET status = ?3, metode = ?4, dibayar = COALESCE(dibayar, ?5) WHERE kode = ?1 AND status = ?2').bind(t.kode, t.status, s, metode, s === 'lunas' ? kini : null)); await env.DB.batch(l);
 }
-const pilihanNaik = (p, h) => URUT.slice(URUT.indexOf(p.paket) + 1).map(ke => ({ ke, harga: Math.max(1000, h[ke] - h[p.paket]) }));
+// Pemilik paket ongkir tidak perlu naik ke plus, cukup membayar langganannya
+const pilihanNaik = (p, h, buka) => URUT.slice(URUT.indexOf(p.paket) + 1).filter(ke => ke !== 'plus' || (buka && p.paket !== 'ongkir')).map(ke => ({ ke, harga: Math.max(1000, h[ke] - h[p.paket]) }));
 async function naik(req, env, k) {
   if (!bayarSiap(env)) throw new Galat(503, 'Pembayaran belum dibuka. Coba lagi nanti.');
   const p = await cariLunas(env, k, URUT, 'kode, k, paket, nama, email, status'), ke = String((await badan(req, 2000)).ke || ''), i = await info(env), kini = Date.now(); let harga;
-  if (ke === 'langganan') { if (p.paket !== 'ongkir') throw new Galat(400, 'Langganan ini untuk paket Siap pakai + Ongkir. Naik paket dulu.'); if (!i.langganan) throw new Galat(409, 'Langganan belum dibuka. Hubungi kami dulu.'); harga = i.harga.langganan; }
-  else { const x = pilihanNaik(p, i.harga).find(x => x.ke === ke); if (!x) throw new Galat(400, 'Paket itu tidak bisa dipilih dari paketmu sekarang.'); harga = x.harga; }
+  if (ke === 'langganan') { if (!ONGKIR.includes(p.paket)) throw new Galat(400, 'Langganan ini untuk paket Siap pakai + Ongkir. Naik paket dulu.'); if (!i.langganan) throw new Galat(409, 'Langganan belum dibuka. Hubungi kami dulu.'); harga = i.harga.langganan; }
+  else { const x = pilihanNaik(p, i.harga, i.langganan).find(x => x.ke === ke); if (!x) throw new Galat(400, 'Paket itu tidak bisa dipilih dari paketmu sekarang.'); harga = x.harga; }
   // Halaman bayar yang belum dipakai dibuka lagi, supaya pembeli tidak membayar dua kali
   const ada = await env.DB.prepare("SELECT bayar FROM tambahan WHERE untuk = ? AND dari = ? AND ke = ? AND harga = ? AND status = 'tunggu' AND dibuat > ?").bind(p.kode, p.paket, ke, harga, kini - 20 * 36e5).first(); if (ada) return json({ bayar: ada.bayar });
   const t = { kode: 'WF-' + acak(5).toUpperCase(), k: p.k, paket: ke, harga, nama: p.nama, email: p.email }, bayar = await buatBayar(env, req, t);
   await env.DB.batch([env.DB.prepare('INSERT INTO tambahan (kode, untuk, dari, ke, harga, bayar, dibuat) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(t.kode, p.kode, p.paket, ke, harga, bayar, kini), env.DB.prepare("DELETE FROM tambahan WHERE status IN ('tunggu', 'batal') AND dibuat < ?").bind(kini - 7 * 864e5)]);
   return json({ bayar }, 201);
 }
+/* Kuota paket api.co.id yang diisi di /admin/, dan jumlah cek semua pelanggan bulan ini */
+export const kuota = async env => Number(((await env.DB.prepare("SELECT nilai FROM atur WHERE kunci = 'kuota'").first()) || {}).nilai) || 1000, pakaiSemua = async env => (await env.DB.prepare('SELECT COALESCE(SUM(n), 0) AS n FROM pakai WHERE bulan = ?').bind(bulanIni()).first()).n;
 const bulanIni = () => new Date(Date.now() + 252e5).toISOString().slice(0, 7), pakaiBulan = async (env, kode) => ((await env.DB.prepare('SELECT n FROM pakai WHERE untuk = ? AND bulan = ?').bind(kode, bulanIni()).first()) || { n: 0 }).n;
 /* Server toko pembeli bertanya ke sini memakai kode pesanan dan kunci dasbornya sendiri: apa saja haknya, dan tarif ongkir kalau berlangganan */
 async function toko(req, url, env, rute) {
   const [kode, kunci] = (req.headers.get('X-Toko') || '').split('.'), p = await env.DB.prepare('SELECT kode, k, paket, status, langganan FROM pesanan WHERE kode = ?').bind(kode || '').first(); if (!p || p.status !== 'lunas' || !sama(kunci, await kunciDasbor(p.k))) throw new Galat(403, 'Toko ini tidak dikenal.');
-  const aktif = p.paket === 'ongkir' && (p.langganan || 0) > Date.now(), n = await pakaiBulan(env, p.kode);
-  if (rute === 'GET /toko/hak') { const i = await info(env); return json({ ongkir: p.paket === 'ongkir', sampai: p.paket === 'ongkir' ? p.langganan || 0 : 0, terpakai: n, batas: LANGGANAN.batas, bantuan: i.bantuan, harga: { ongkir: Math.max(1000, i.harga.ongkir - i.harga.siap), langganan: i.harga.langganan }, langganan: i.langganan, pesanan: `${situs(env, req)}/pesanan/?k=${p.k}#naik` }); }
-  if (!aktif) throw new Galat(402, 'Langganan ongkir tidak aktif.'); if (n >= LANGGANAN.batas) throw new Galat(429, 'Jatah cek ongkir bulan ini habis.');
+  const punya = ONGKIR.includes(p.paket), aktif = punya && (p.langganan || 0) > Date.now(), n = await pakaiBulan(env, p.kode);
+  if (rute === 'GET /toko/hak') { const i = await info(env); return json({ ongkir: punya, sampai: punya ? p.langganan || 0 : 0, terpakai: n, batas: LANGGANAN.batas, bantuan: i.bantuan, harga: { ongkir: Math.max(1000, i.harga.ongkir - i.harga.siap), langganan: i.harga.langganan }, langganan: i.langganan, pesanan: `${situs(env, req)}/pesanan/?k=${p.k}#naik` }); }
+  if (!aktif) throw new Galat(402, 'Langganan ongkir tidak aktif.'); if (n >= LANGGANAN.batas) throw new Galat(429, 'Jatah cek ongkir bulan ini habis.'); if (await pakaiSemua(env) >= await kuota(env) - SISA_TOKO) { console.error('kuota api.co.id untuk pelanggan habis'); throw new Galat(429, 'Jatah cek ongkir sedang penuh.'); }
   const b = await badan(req, 2000), kec = v => /^\d{6}$/.test(v || ''); if (!kec(b.asal) || !kec(b.tujuan) || !(b.gram > 0 && b.gram <= 50000)) throw new Galat(400, 'Permintaan ongkir tidak lengkap.'); if (!lewatGerbang(env)) throw new Galat(503, 'Layanan ongkir belum tersambung.');
   const d = await gerbang(env, '/ongkir', { kode: p.kode, asal: b.asal, tujuan: b.tujuan, gram: Math.round(b.gram) }).catch(e => { console.error(e.message); throw new Galat(502, 'Layanan ongkir sedang gangguan.'); });
   await env.DB.prepare('INSERT INTO pakai (untuk, bulan, n) VALUES (?, ?, 1) ON CONFLICT (untuk, bulan) DO UPDATE SET n = n + 1').bind(p.kode, bulanIni()).run(); return json({ rates: d.rates || [] });
@@ -146,7 +152,7 @@ async function pesananBaru(req, env) {
   if (!bayarSiap(env)) throw new Galat(503, 'Pembayaran belum dibuka. Coba lagi nanti.');
   const b = await badan(req), nama = String(b.nama || '').trim().slice(0, 60), email = String(b.email || '').trim().toLowerCase().slice(0, 120);
   if (!Object.hasOwn(DESAIN, String(b.desain)) || !URUT.includes(b.paket)) throw new Galat(400, 'Desain atau paket tidak dikenal.');
-  const { harga, sembunyi } = await info(env); if (sembunyi.includes(b.desain)) throw new Galat(400, 'Desain ini sedang tidak dijual. Pilih desain lain.');
+  const { harga, sembunyi, langganan } = await info(env); if (b.paket === 'plus' && !langganan) throw new Galat(409, 'Paket ini belum dibuka. Pilih Siap pakai + Ongkir dulu.'); if (sembunyi.includes(b.desain)) throw new Galat(400, 'Desain ini sedang tidak dijual. Pilih desain lain.');
   if (!nama) throw new Galat(400, 'Nama belum diisi.'); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Galat(400, 'Alamat email belum benar.');
   const isi = periksaIsi(b.isi), kini = Date.now(), ip = (await hash('SHA-256', 'wf' + (req.headers.get('CF-Connecting-IP') || ''))).slice(0, 24);
   const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM pesanan WHERE ip = ? AND dibuat > ?').bind(ip, kini - 36e5).first();
@@ -180,8 +186,8 @@ async function lihatPesanan(url, env) {
     if (bayarSiap(env) && kini - t.dicek > 4000) { await env.DB.prepare('UPDATE tambahan SET dicek = ? WHERE kode = ?').bind(kini, t.kode).run(); t.status = await cekBayar(env, t); }
     if (t.status === 'tunggu') tunggu = { ke: t.ke, harga: t.harga, bayar: t.bayar }; else Object.assign(p, await env.DB.prepare('SELECT paket, langganan FROM pesanan WHERE kode = ?').bind(p.kode).first()); } }
   if (p.status === 'lunas') p.harga += (await env.DB.prepare("SELECT COALESCE(SUM(harga), 0) AS n FROM tambahan WHERE untuk = ? AND status = 'lunas' AND ke <> 'langganan'").bind(p.kode).first()).n; // total yang sudah dibayar untuk paketnya
-  const i = p.status === 'lunas' ? await info(env) : null, L = i && p.paket === 'ongkir' ? { harga: i.harga.langganan, buka: i.langganan, sampai: p.langganan || 0, terpakai: await pakaiBulan(env, p.kode), batas: LANGGANAN.batas } : null;
-  return json({ kode: p.kode, desain: p.desain, paket: p.paket, harga: p.harga, nama: p.nama, status: p.status, bayar: p.status === 'tunggu' ? p.bayar : '', alamat: p.alamat || '', tombolIzin: !!env.CF_CLIENT_ID, tunggu, naik: i ? pilihanNaik(p, i.harga) : [], langganan: L, bantuan: i ? i.bantuan : '', dasbor: p.status === 'lunas' && p.alamat && p.basis ? `${p.alamat}/kelola/#kunci=${await kunciDasbor(p.k)}` : '' });
+  const i = p.status === 'lunas' ? await info(env) : null, L = i && ONGKIR.includes(p.paket) ? { harga: i.harga.langganan, buka: i.langganan, sampai: p.langganan || 0, terpakai: await pakaiBulan(env, p.kode), batas: LANGGANAN.batas } : null;
+  return json({ kode: p.kode, desain: p.desain, paket: p.paket, harga: p.harga, nama: p.nama, status: p.status, bayar: p.status === 'tunggu' ? p.bayar : '', alamat: p.alamat || '', tombolIzin: !!env.CF_CLIENT_ID, tunggu, naik: i ? pilihanNaik(p, i.harga, i.langganan) : [], bulanan: i ? i.harga.langganan : 0, langganan: L, bantuan: i ? i.bantuan : '', dasbor: p.status === 'lunas' && p.alamat && p.basis ? `${p.alamat}/kelola/#kunci=${await kunciDasbor(p.k)}` : '' });
 }
 
 /* ---------- Penerbitan ke Cloudflare pembeli ----------
@@ -241,7 +247,7 @@ async function siapkanProyek(req, url, env) {
   let basis = p.akun === akun && p.basis ? await cf(t, `/accounts/${akun}/d1/database/${p.basis}`).then(d => d.uuid, e => { if (e.asli === 404) return ''; throw e; }) : '';
   if (!basis) basis = (await cf(t, `/accounts/${akun}/d1/database`, { method: 'POST', body: JSON.stringify({ name: `toko-${pr.name}-${acak(2)}`, primary_location_hint: 'apac' }) })).uuid;
   await cf(t, `/accounts/${akun}/d1/database/${basis}/query`, { method: 'POST', body: JSON.stringify({ sql: SKEMA_TOKO }) });
-  const setelan = { d1_databases: { DB: { id: basis } }, env_vars: { KUNCI: { type: 'secret_text', value: await kunciDasbor(p.k) }, KODE: { type: 'plain_text', value: p.kode }, WFACTORY: { type: 'plain_text', value: situs(env, req) }, ONGKIR: { type: 'plain_text', value: p.paket === 'ongkir' ? '1' : '' } }, compatibility_date: '2026-12-01' };
+  const setelan = { d1_databases: { DB: { id: basis } }, env_vars: { KUNCI: { type: 'secret_text', value: await kunciDasbor(p.k) }, KODE: { type: 'plain_text', value: p.kode }, WFACTORY: { type: 'plain_text', value: situs(env, req) }, ONGKIR: { type: 'plain_text', value: ONGKIR.includes(p.paket) ? '1' : '' } }, compatibility_date: '2026-12-01' };
   await cf(t, `/accounts/${akun}/pages/projects/${pr.name}`, { method: 'PATCH', body: JSON.stringify({ deployment_configs: { production: setelan } }) });
   await env.DB.prepare('UPDATE pesanan SET basis = ? WHERE kode = ?').bind(basis, p.kode).run();
   return json({ jwt: (await cf(t, `/accounts/${akun}/pages/projects/${pr.name}/upload-token`)).jwt, alamat: 'https://' + pr.subdomain });

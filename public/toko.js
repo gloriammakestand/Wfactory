@@ -35,8 +35,15 @@
   $('#saring').addEventListener('click', e => { const b = e.target.closest('[data-jenis]'); if (b) { jenis = b.dataset.jenis; daftar(); } });
   $('#lagi').addEventListener('click', () => { semua = true; daftar(); const a = document.querySelectorAll('.satu')[AWAL]; if (a) a.querySelector('.layar').focus({ preventScroll: true }); });
 
-  const WA = (no, t) => `https://wa.me/${no}?text=${encodeURIComponent(t)}`, langganan = window.WF.langganan;
-  const gambarPaket = h => { $('#ramai').innerHTML = `Lebih dari 1.000 cek ongkir per bulan? Naikkan ke ${langganan.cek.toLocaleString('id-ID')} dengan <b>${rp(h.langganan || langganan.harga)} per bulan</b>, kapan saja dari halaman pesananmu.`; $('#tiga').innerHTML = paket.map(p => `<article><h3>${p.nama}</h3><p class="harga">${rp(h[p.id] || p.harga)}</p><p>${p.ket}</p><a class="tombol${p.id === 'ongkir' ? '' : ' garis'}" href="#desain">Pilih desain</a></article>`).join(''); };
-  gambarPaket({}); panggung(); daftar(); window.WF.lihat('depan');
-  fetch('/api/info').then(r => r.ok ? r.json() : null).then(i => { if (!i) return; gambarPaket(i.harga || {}); if (i.bantuan) { const b = $('#bantuan'); b.href = WA(i.bantuan, 'Halo Wfactory, saya mau tanya soal template toko.'); b.hidden = false; $('#pesancustom').href = WA(i.bantuan, 'halo admin, saya mau pesan website custom'); $('#custom').hidden = false; } if (i.sembunyi && i.sembunyi.length) { sembunyi = i.sembunyi; panggung(); daftar(); } }).catch(() => {});
+  /* Paket, website custom, dan kontak. Digambar dulu dari data.js, lalu disesuaikan dengan pengaturan di /admin/ */
+  const wa = (no, t) => `https://wa.me/${no}?text=${encodeURIComponent(t)}`, buka = u => `target="_blank" rel="noopener" href="${u}"`;
+  function gambarPaket({ harga: h = {}, langganan = true, bantuan, instagram } = {}) {
+    const bulanan = h.langganan || window.WF.langganan.harga;
+    const kontak = [bantuan && `<a class="tombol" ${buka(wa(bantuan, 'halo admin, saya mau pesan website custom'))}>Pesan lewat WhatsApp</a>`, instagram && `<a class="tombol garis" ${buka(`https://www.instagram.com/${instagram}/`)}>DM Instagram</a>`].filter(Boolean).join('');
+    $('#tiga').innerHTML = paket.filter(p => p.id !== 'plus' || langganan).map(p => `<article><h3>${p.nama}</h3><p class="harga">${rp(h[p.id] || p.harga)}</p><p class="lalu">${window.WF.lalu(p, bulanan)}</p><p class="ket">${p.ket}</p><a class="tombol${p.id === 'ongkir' ? '' : ' garis'}" href="#desain">Pilih desain</a></article>`).join('')
+      + (kontak ? `<article id="custom"><h3>Website custom</h3><p class="harga">Dibahas dulu</p><p class="lalu">harga menurut kebutuhanmu</p><p class="ket">Punya bayangan sendiri yang tidak ada di desain mana pun di sini? Ceritakan, lalu kita bahas tampilan, fitur, dan harganya.</p><div class="aksi">${kontak}</div></article>` : '');
+    $('#ramai').innerHTML = `Biaya <b>${rp(bulanan)} per bulan</b> di paket Plus tidak ditagih otomatis. Kalau tidak diperpanjang, tokomu tetap jalan dengan 1.000 cek ongkir per bulan.`; $('#ramai').hidden = !langganan; $('#cocok').hidden = !kontak;
+  }
+  gambarPaket(); panggung(); daftar(); window.WF.lihat('depan');
+  fetch('/api/info').then(r => r.ok ? r.json() : null).then(i => { if (!i) return; gambarPaket(i); if (i.bantuan) { const b = $('#bantuan'); b.href = wa(i.bantuan, 'Halo Wfactory, saya mau tanya soal template toko.'); b.hidden = false; } if (i.sembunyi && i.sembunyi.length) { sembunyi = i.sembunyi; panggung(); daftar(); } }).catch(() => {});
 })();

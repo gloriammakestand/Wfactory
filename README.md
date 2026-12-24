@@ -21,11 +21,13 @@ Toko template web untuk toko kaos dan pakaian, di `web.fucktherules.my.id`.
 | Template | Rp49.000 | ZIP situs |
 | Siap pakai | Rp55.000 | situs online dan dasbor |
 | Siap pakai + Ongkir | Rp80.000 | ditambah cek ongkir, berlaku selamanya |
-| Langganan ongkir | Rp200.000 per 30 hari | sampai 10.000 cek per bulan, diperpanjang manual |
+| Siap pakai + Ongkir Plus | Rp150.000, lalu Rp70.000 per 30 hari | sampai 10.000 cek per bulan. 30 hari pertama sudah termasuk, sesudahnya diperpanjang manual |
+
+Pemilik paket Siap pakai + Ongkir naik ke jatah yang sama dengan membayar langganannya saja (Rp70.000 per 30 hari).
 
 Naik paket membayar selisih harga (`POST /api/naik`) dan dicatat di tabel `tambahan`. Situs pembeli tidak perlu diterbitkan ulang, karena servernya menanyakan haknya ke `GET /api/toko/hak`.
 
-Paket Siap pakai + Ongkir memakai akun api.co.id gratis milik pembeli (1.000 cek per bulan). Kuncinya disimpan terenkripsi di D1 pembeli. Selama berlangganan, tarif diambil lewat `POST /api/toko/tarif`, yang meneruskannya ke `GERBANG_BAYAR/ongkir` dan memakai kuota api.co.id toko baju. Karena itu langganan mati sampai dinyalakan di `/admin/`.
+Paket Siap pakai + Ongkir memakai akun api.co.id gratis milik pembeli (1.000 cek per bulan). Kuncinya disimpan terenkripsi di D1 pembeli. Selama berlangganan, tarif diambil lewat `POST /api/toko/tarif`, yang meneruskannya ke `GERBANG_BAYAR/ongkir` dan memakai kuota api.co.id toko baju. Besarnya kuota itu dipilih di `/admin/` (baku 1.000), dan 500 cek per bulan selalu disisakan untuk toko baju. Paket Plus dan perpanjangannya hanya dijual selama dinyalakan di `/admin/`.
 
 Situs pembeli diterbitkan dengan variabel `KUNCI` (kunci dasbor), `KODE` (kode pesanan), `WFACTORY` (alamat toko ini), dan `ONGKIR` (`1` kalau paketnya sudah termasuk ongkir saat diterbitkan).
 
@@ -46,7 +48,7 @@ Proyek Pages `wfactory` menerima unggahan langsung dan tidak tersambung ke GitHu
 
 Lewat `GERBANG_BAYAR` pembayarannya memakai mode Midtrans toko baju, yaitu Production, jadi uangnya asli.
 
-Harga, desain yang dijual, prompt, langganan ongkir, dan nomor bantuan diubah dari `/admin/`. Nomor bantuan dipakai semua tombol WhatsApp, termasuk Website custom. Bagian itu tidak tampil selama nomornya kosong. Semuanya tersimpan di tabel `atur`.
+Harga, desain yang dijual, prompt, langganan ongkir, nomor bantuan, dan akun Instagram diubah dari `/admin/`. Nomor bantuan dipakai semua tombol WhatsApp, termasuk Website custom, yang juga punya tombol DM Instagram. Website custom tidak tampil selama keduanya kosong. Semuanya tersimpan di tabel `atur`.
 
 `/admin/` berisi ringkasan penjualan, pesanan, pembeli, harga, dan prompt. Kunjungan dihitung per hari di tabel `kunjung` lewat `POST /api/lihat`, tanpa penanda pengunjung. Kabar ke HP memakai Web Push tanpa isi: HP dibangunkan, lalu `/admin/sw.js` mengambil isinya dari `/api/admin/kabar` memakai sesi yang sudah masuk. Kunci VAPID dibuat sendiri dan disimpan di tabel `atur`.
 
