@@ -1,0 +1,189 @@
+/* API Wfactory: pesanan, Midtrans, dan penerbitan ke Cloudflare milik pembeli.
+   Pekerjaan berat (menyusun ZIP, menghitung hash) dilakukan di browser supaya server tetap ringan.
+   Rahasia di Cloudflare: MIDTRANS_SERVER_KEY, CF_CLIENT_ID, CF_CLIENT_SECRET. Database: DB (D1). */
+import { DESAIN } from './_isi.js';
+import { isiPrompt } from './prompt.js';
+
+const HARGA = { siap: 55000, template: 49000, prompt: 15000 };
+const NAMA_PAKET = { siap: 'Siap pakai', template: 'Template', prompt: 'Prompt mentah' };
+const BATAS_ISI = 1700000, CF = 'https://api.cloudflare.com/client/v4';
+
+class Galat extends Error { constructor(status, pesan) { super(pesan); this.status = status; } }
+const json = (d, status = 200, h = {}) => new Response(typeof d === 'string' ? d : JSON.stringify(d), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...h } });
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+const acak = n => hex(crypto.getRandomValues(new Uint8Array(n)));
+const hash = async (algo, s) => hex(await crypto.subtle.digest(algo, new TextEncoder().encode(s)));
+const situs = (env, req) => (env.SITUS || new URL(req.url).origin).replace(/\/$/, '');
+const sama = (a, b) => { a = String(a || ''); b = String(b || ''); if (a.length !== b.length) return false; let n = 0; for (let i = 0; i < a.length; i++) n |= a.charCodeAt(i) ^ b.charCodeAt(i); return n === 0; };
+
+async function daftarHarga(env) {
+  const r = await env.DB.prepare("SELECT kunci, nilai FROM atur WHERE kunci LIKE 'harga:%'").all(), h = { ...HARGA };
+  for (const x of r.results || []) { const p = x.kunci.slice(6), n = Number(x.nilai); if (h[p] && Number.isInteger(n) && n >= 1000) h[p] = n; }
+  return h;
+}
+
+/* Isi toko dari editor. Semua teks diamankan lagi saat ditampilkan, di sini cukup bentuk dan ukurannya. */
+function periksaIsi(isi) {
+  if (!isi || typeof isi !== 'object' || Array.isArray(isi)) throw new Galat(400, 'Isi toko tidak terbaca. Muat ulang halaman lalu coba lagi.');
+  if (typeof isi.nama !== 'string' || !isi.nama.trim()) throw new Galat(400, 'Nama toko masih kosong.');
+  if (!Array.isArray(isi.produk) || isi.produk.length > 24) throw new Galat(400, 'Produk maksimal 24.');
+  if (isi.produk.some(p => !p || typeof p !== 'object' || typeof (p.nama ?? '') !== 'string')) throw new Galat(400, 'Ada produk yang tidak terbaca.');
+  const s = JSON.stringify(isi); if (s.length > BATAS_ISI) throw new Galat(413, 'Foto terlalu banyak atau terlalu besar. Hapus beberapa foto lalu coba lagi.');
+  return s;
+}
+async function badan(req, batas = BATAS_ISI + 5000) {
+  if (Number(req.headers.get('Content-Length') || 0) > batas * 1.2) throw new Galat(413, 'Kiriman terlalu besar.');
+  const t = await req.text(); if (t.length > batas) throw new Galat(413, 'Foto terlalu banyak atau terlalu besar. Hapus beberapa foto lalu coba lagi.');
+  try { return JSON.parse(t); } catch (e) { throw new Galat(400, 'Kiriman tidak terbaca.'); }
+}
+
+/* ---------- Midtrans ---------- */
+const sandbox = env => String(env.MIDTRANS_SERVER_KEY || '').startsWith('SB-') || env.MIDTRANS_MODE === 'sandbox';
+const midAuth = env => 'Basic ' + btoa(env.MIDTRANS_SERVER_KEY + ':');
+async function buatBayar(env, req, p) {
+  const alamat = situs(env, req);
+  const r = await fetch(`https://app.${sandbox(env) ? 'sandbox.' : ''}midtrans.com/snap/v1/transactions`, {
+    method: 'POST',
+    // Kabar pembayaran Wfactory dikirim ke sini, tanpa mengubah pengaturan toko lain di akun Midtrans yang sama
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: midAuth(env), 'X-Override-Notification': alamat + '/api/notif' },
+    body: JSON.stringify({ transaction_details: { order_id: p.kode, gross_amount: p.harga }, item_details: [{ id: `${p.paket}-${p.desain}`, price: p.harga, quantity: 1, name: `Wfactory ${NAMA_PAKET[p.paket]}, ${p.desain}`.slice(0, 50) }], customer_details: { first_name: p.nama, email: p.email }, expiry: { unit: 'hours', duration: 24 }, callbacks: { finish: `${alamat}/pesanan/?k=${p.k}` } })
+  }).catch(e => { console.error('midtrans', e.message); throw new Galat(502, 'Pembayaran sedang tidak bisa dibuat. Coba beberapa menit lagi.'); });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.redirect_url) { console.error('midtrans', r.status, JSON.stringify(d).slice(0, 300)); throw new Galat(502, 'Pembayaran sedang tidak bisa dibuat. Coba beberapa menit lagi.'); }
+  return d.redirect_url;
+}
+/* Status selalu ditanyakan langsung ke Midtrans, bukan dipercaya dari isi kabar yang masuk */
+async function cekBayar(env, p) {
+  const r = await fetch(`https://api.${sandbox(env) ? 'sandbox.' : ''}midtrans.com/v2/${encodeURIComponent(p.kode)}/status`, { headers: { Accept: 'application/json', Authorization: midAuth(env) } }).catch(() => null);
+  if (!r) return p.status; const d = await r.json().catch(() => ({})), t = d.transaction_status; if (!t || d.order_id !== p.kode) return p.status;
+  const lunas = (t === 'settlement' || (t === 'capture' && (!d.fraud_status || d.fraud_status === 'accept'))) && Math.round(Number(d.gross_amount)) === p.harga;
+  let s = p.status;
+  if (lunas) s = 'lunas'; else if (['refund', 'chargeback', 'partial_refund'].includes(t)) s = 'kembali'; else if (p.status === 'tunggu' && ['expire', 'cancel', 'deny', 'failure'].includes(t)) s = 'batal';
+  if (s !== p.status) await env.DB.prepare('UPDATE pesanan SET status = ?, metode = ?, dibayar = COALESCE(dibayar, ?) WHERE kode = ?').bind(s, d.payment_type || '', s === 'lunas' ? Date.now() : null, p.kode).run();
+  return s;
+}
+
+/* ---------- Pesanan ---------- */
+async function cari(env, k, kolom = 'kode, k, desain, paket, harga, nama, status, bayar, dicek, dibuat, akun, proyek, alamat') {
+  if (!/^[0-9a-f]{40}$/.test(k || '')) throw new Galat(404, 'Pesanan tidak ditemukan. Periksa lagi tautannya.');
+  const p = await env.DB.prepare(`SELECT ${kolom} FROM pesanan WHERE k = ?`).bind(k).first();
+  if (!p) throw new Galat(404, 'Pesanan tidak ditemukan. Periksa lagi tautannya.'); return p;
+}
+async function cariLunas(env, k, paket, kolom) {
+  const p = await cari(env, k, kolom); if (p.status !== 'lunas') throw new Galat(402, 'Pesanan ini belum lunas.');
+  if (!paket.includes(p.paket)) throw new Galat(403, 'Paket pesanan ini tidak mencakup bagian itu.'); return p;
+}
+async function pesananBaru(req, env) {
+  if (!env.MIDTRANS_SERVER_KEY) throw new Galat(503, 'Pembayaran belum dibuka. Coba lagi nanti.');
+  const b = await badan(req), nama = String(b.nama || '').trim().slice(0, 60), email = String(b.email || '').trim().toLowerCase().slice(0, 120);
+  if (!Object.hasOwn(DESAIN, String(b.desain)) || !Object.hasOwn(HARGA, String(b.paket))) throw new Galat(400, 'Desain atau paket tidak dikenal.');
+  if (!nama) throw new Galat(400, 'Nama belum diisi.'); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Galat(400, 'Alamat email belum benar.');
+  const isi = periksaIsi(b.isi), kini = Date.now(), ip = (await hash('SHA-256', 'wf' + (req.headers.get('CF-Connecting-IP') || ''))).slice(0, 24);
+  const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM pesanan WHERE ip = ? AND dibuat > ?').bind(ip, kini - 36e5).first();
+  if (n.n >= 12) throw new Galat(429, 'Terlalu banyak pesanan baru dari jaringan ini. Coba lagi satu jam lagi.');
+  const p = { kode: 'WF-' + acak(5).toUpperCase(), k: acak(20), desain: b.desain, paket: b.paket, harga: (await daftarHarga(env))[b.paket], nama, email };
+  const bayar = await buatBayar(env, req, p);
+  await env.DB.batch([
+    env.DB.prepare('INSERT INTO pesanan (kode, k, desain, paket, harga, nama, email, isi, bayar, ip, dibuat) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(p.kode, p.k, p.desain, p.paket, p.harga, nama, email, isi, bayar, ip, kini),
+    env.DB.prepare("DELETE FROM pesanan WHERE status IN ('tunggu', 'batal') AND dibuat < ?").bind(kini - 7 * 864e5)
+  ]);
+  return json({ kode: p.kode, k: p.k, bayar }, 201);
+}
+/* Isi prompt hanya ada di database, karena repo ini bisa dibaca umum */
+async function lihatPrompt(k, env) {
+  const p = await cariLunas(env, k, ['prompt'], 'desain, paket, status, isi'), r = await env.DB.prepare('SELECT kunci, nilai FROM atur WHERE kunci IN (?, ?)').bind('prompt:_umum', 'prompt:' + p.desain).all();
+  const P = Object.fromEntries(r.results.map(x => [x.kunci.slice(7), x.nilai])); if (!P._umum || !P[p.desain]) throw new Galat(503, 'Prompt sedang diperbarui. Coba lagi sebentar.');
+  return new Response(isiPrompt(P, p.desain, JSON.parse(p.isi)), { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
+async function lihatPesanan(url, env) {
+  const k = url.searchParams.get('k');
+  if (url.searchParams.has('isi')) { const p = await cariLunas(env, k, ['siap', 'template', 'prompt'], 'desain, paket, status, isi'); return json(`{"desain":${JSON.stringify(p.desain)},"isi":${p.isi}}`); }
+  const p = await cari(env, k), kini = Date.now();
+  if (p.status === 'tunggu' && env.MIDTRANS_SERVER_KEY && kini - p.dicek > 4000) { await env.DB.prepare('UPDATE pesanan SET dicek = ? WHERE kode = ?').bind(kini, p.kode).run(); p.status = await cekBayar(env, p); }
+  return json({ kode: p.kode, desain: p.desain, paket: p.paket, harga: p.harga, nama: p.nama, status: p.status, bayar: p.status === 'tunggu' ? p.bayar : '', alamat: p.alamat || '', tombolIzin: !!env.CF_CLIENT_ID });
+}
+
+/* ---------- Penerbitan ke Cloudflare pembeli ----------
+   Izin pembeli hanya disimpan di cookie browsernya sendiri selama 15 menit, tidak di database. */
+const COOKIE = 'wf_izin';
+const kunciAes = async env => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode('wf-izin:' + env.MIDTRANS_SERVER_KEY)), 'AES-GCM', false, ['encrypt', 'decrypt']);
+const b64 = u => btoa(String.fromCharCode(...u)).replace(/\+/g, '-').replace(/\//g, '_'), dariB64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function kunciCookie(env, k, token) { const iv = crypto.getRandomValues(new Uint8Array(12)), c = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(k) }, await kunciAes(env), new TextEncoder().encode(token)); return `${COOKIE}=${b64(iv)}.${b64(new Uint8Array(c))}; Path=/api/terbit; Max-Age=900; HttpOnly; Secure; SameSite=Lax`; }
+async function bukaCookie(req, env, k) {
+  const m = (req.headers.get('Cookie') || '').match(/(?:^|; )wf_izin=([\w=-]+)\.([\w=-]+)/); if (!m) throw new Galat(401, 'Izin Cloudflare sudah berakhir. Beri izin sekali lagi.');
+  try { return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: dariB64(m[1]), additionalData: new TextEncoder().encode(k) }, await kunciAes(env), dariB64(m[2]))); } catch (e) { throw new Galat(401, 'Izin Cloudflare sudah berakhir. Beri izin sekali lagi.'); }
+}
+async function cf(token, jalur, opsi = {}) {
+  const r = await fetch(CF + jalur, { ...opsi, headers: { Authorization: 'Bearer ' + token, ...(opsi.body && typeof opsi.body === 'string' ? { 'Content-Type': 'application/json' } : {}) } });
+  const d = await r.json().catch(() => ({})); if (!r.ok || d.success === false) { const e = new Galat(502, 'Cloudflare menolak: ' + ((d.errors || []).map(x => x.message).join(', ') || r.status)); e.asli = r.status; e.kode = (d.errors || []).map(x => x.code); throw e; } return d.result;
+}
+async function izinMulai(req, url, env) {
+  const p = await cariLunas(env, url.searchParams.get('k'), ['siap'], 'kode, k, paket, status'); if (!env.CF_CLIENT_ID) throw new Galat(503, 'Tombol izin belum aktif.');
+  const s = acak(16); await env.DB.prepare('UPDATE pesanan SET izin = ? WHERE kode = ?').bind(s, p.kode).run();
+  const u = new URL('https://dash.cloudflare.com/oauth2/auth'); Object.entries({ response_type: 'code', client_id: env.CF_CLIENT_ID, redirect_uri: situs(env, req) + '/api/terbit/kembali', scope: env.CF_SCOPE || 'account-settings.read page.read page.write', state: s }).forEach(x => u.searchParams.set(...x));
+  return new Response(null, { status: 302, headers: { Location: u.href, 'Set-Cookie': `wf_state=${s}; Path=/api/terbit; Max-Age=900; HttpOnly; Secure; SameSite=Lax`, 'Cache-Control': 'no-store' } });
+}
+async function izinKembali(req, url, env) {
+  const s = url.searchParams.get('state') || '', c = ((req.headers.get('Cookie') || '').match(/(?:^|; )wf_state=([0-9a-f]+)/) || [])[1];
+  const p = s && sama(s, c) ? await env.DB.prepare('SELECT kode, k FROM pesanan WHERE izin = ?').bind(s).first() : null; if (!p) throw new Galat(400, 'Izin ini sudah tidak berlaku. Mulai lagi dari halaman pesanan.');
+  await env.DB.prepare('UPDATE pesanan SET izin = NULL WHERE kode = ?').bind(p.kode).run(); const pulang = `${situs(env, req)}/pesanan/?k=${p.k}`;
+  if (!url.searchParams.get('code')) return Response.redirect(pulang + '&izin=batal', 302);
+  const r = await fetch('https://dash.cloudflare.com/oauth2/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: 'Basic ' + btoa(`${env.CF_CLIENT_ID}:${env.CF_CLIENT_SECRET}`) }, body: new URLSearchParams({ grant_type: 'authorization_code', code: url.searchParams.get('code'), redirect_uri: situs(env, req) + '/api/terbit/kembali' }) });
+  const d = await r.json().catch(() => ({})); if (!r.ok || !d.access_token) { console.error('oauth', r.status, d.error || ''); return Response.redirect(pulang + '&izin=gagal', 302); }
+  return new Response(null, { status: 302, headers: { Location: pulang + '&izin=ok', 'Set-Cookie': await kunciCookie(env, p.k, d.access_token), 'Cache-Control': 'no-store' } });
+}
+/* Jalan lain tanpa tombol izin: pembeli menempel token API buatannya sendiri */
+async function izinToken(req, url, env) {
+  const p = await cariLunas(env, url.searchParams.get('k'), ['siap'], 'k, paket, status'), t = String((await badan(req, 2000)).token || '').trim(); if (!/^[\w-]{30,200}$/.test(t)) throw new Galat(400, 'Token itu belum benar. Salin lagi seluruhnya dari Cloudflare.');
+  const a = await cf(t, '/accounts').catch(() => []); if (!a.length) throw new Galat(400, 'Token itu ditolak Cloudflare. Pastikan dibuat dari tautan di atas.');
+  return json({ ok: true }, 200, { 'Set-Cookie': await kunciCookie(env, p.k, t) });
+}
+const slug = s => String(s).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '') || 'toko';
+async function siapkanProyek(req, url, env) {
+  const p = await cariLunas(env, url.searchParams.get('k'), ['siap'], "kode, k, paket, status, akun, proyek, alamat, json_extract(isi, '$.nama') AS toko"), t = await bukaCookie(req, env, p.k), daftar = await cf(t, '/accounts');
+  if (!daftar.length) throw new Galat(400, 'Tidak ada akun Cloudflare yang diizinkan.'); const akun = (daftar.find(a => a.id === p.akun) || daftar[0]).id;
+  let pr = null; if (p.proyek && p.akun === akun) pr = await cf(t, `/accounts/${akun}/pages/projects/${p.proyek}`).catch(e => { if (e.asli === 404) return null; throw e; });
+  for (let i = 0; !pr && i < 4; i++) { const name = slug(p.toko) + (i ? '-' + acak(2) : ''); try { pr = await cf(t, `/accounts/${akun}/pages/projects`, { method: 'POST', body: JSON.stringify({ name, production_branch: 'main' }) }); } catch (e) { if (i === 3 || !(e.asli === 409 || e.kode.includes(8000002) || /already exists/i.test(e.message))) throw e; } }
+  await env.DB.prepare('UPDATE pesanan SET akun = ?, proyek = ? WHERE kode = ?').bind(akun, pr.name, p.kode).run();
+  return json({ jwt: (await cf(t, `/accounts/${akun}/pages/projects/${pr.name}/upload-token`)).jwt, alamat: 'https://' + pr.subdomain });
+}
+async function teruskan(req, url, env) {
+  await cariLunas(env, url.searchParams.get('k'), ['siap'], 'paket, status'); const l = { cek: 'check-missing', unggah: 'upload', catat: 'upsert-hashes' }[url.searchParams.get('langkah')]; if (!l) throw new Galat(400, 'Langkah tidak dikenal.');
+  const r = await fetch(`${CF}/pages/assets/${l}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (req.headers.get('X-Unggah') || '') }, body: await req.arrayBuffer() });
+  return new Response(r.body, { status: r.ok ? 200 : 502, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+}
+async function rilis(req, url, env) {
+  const p = await cariLunas(env, url.searchParams.get('k'), ['siap'], 'kode, k, paket, status, akun, proyek'), t = await bukaCookie(req, env, p.k), m = (await badan(req, 20000)).manifest;
+  if (!m || !m['/index.html'] || Object.entries(m).some(([a, b]) => !/^\/[\w./-]{1,80}$/.test(a) || !/^[0-9a-f]{32}$/.test(b))) throw new Galat(400, 'Daftar file tidak terbaca.'); if (!p.proyek) throw new Galat(409, 'Proyek belum disiapkan.');
+  const f = new FormData(); f.append('manifest', JSON.stringify(m)); f.append('branch', 'main'); await cf(t, `/accounts/${p.akun}/pages/projects/${p.proyek}/deployments`, { method: 'POST', body: f });
+  const pr = await cf(t, `/accounts/${p.akun}/pages/projects/${p.proyek}`), alamat = 'https://' + pr.subdomain; await env.DB.prepare('UPDATE pesanan SET alamat = ? WHERE kode = ?').bind(alamat, p.kode).run();
+  return json({ alamat });
+}
+
+export async function tangani(req, env) {
+  const url = new URL(req.url), rute = req.method + ' ' + url.pathname.replace(/^\/api/, '').replace(/\/$/, ''), k = url.searchParams.get('k');
+  try {
+    // Permintaan yang mengubah data hanya diterima dari halaman Wfactory sendiri. Kabar Midtrans datang tanpa Origin.
+    const asal = req.headers.get('Origin'); if (req.method !== 'GET' && asal && asal !== url.origin && asal !== situs(env, req)) throw new Galat(403, 'Asal permintaan tidak diizinkan.');
+    switch (rute) {
+      case 'GET /harga': return json(await daftarHarga(env));
+      case 'POST /pesanan': return await pesananBaru(req, env);
+      case 'GET /pesanan': return await lihatPesanan(url, env);
+      case 'PUT /pesanan': { const p = await cariLunas(env, k, ['siap', 'template', 'prompt'], 'kode, paket, status'); await env.DB.prepare('UPDATE pesanan SET isi = ? WHERE kode = ?').bind(periksaIsi((await badan(req)).isi), p.kode).run(); return json({ ok: true }); }
+      case 'POST /cari': { const b = await badan(req, 2000), p = await env.DB.prepare('SELECT k FROM pesanan WHERE kode = ? AND email = ?').bind(String(b.kode || '').trim().toUpperCase(), String(b.email || '').trim().toLowerCase()).first(); if (!p) throw new Galat(404, 'Tidak ada pesanan dengan kode dan email itu.'); return json({ k: p.k }); }
+      case 'POST /notif': { const b = await badan(req, 20000); if (!sama(b.signature_key, await hash('SHA-512', `${b.order_id}${b.status_code}${b.gross_amount}${env.MIDTRANS_SERVER_KEY}`))) throw new Galat(403, 'Tanda tangan tidak cocok.'); const p = await env.DB.prepare('SELECT kode, harga, status FROM pesanan WHERE kode = ?').bind(String(b.order_id)).first(); if (p) await cekBayar(env, p); return json({ ok: true }); }
+      case 'GET /berkas': { const p = await cariLunas(env, k, ['siap', 'template'], 'desain, paket, status, isi'); return json(`{"desain":${JSON.stringify(p.desain)},"berkas":${JSON.stringify(DESAIN[p.desain])},"isi":${p.isi}}`); }
+      case 'GET /prompt': return await lihatPrompt(k, env);
+      case 'GET /terbit/mulai': return await izinMulai(req, url, env);
+      case 'GET /terbit/kembali': return await izinKembali(req, url, env);
+      case 'POST /terbit/token': return await izinToken(req, url, env);
+      case 'POST /terbit/proyek': return await siapkanProyek(req, url, env);
+      case 'POST /terbit/unggah': return await teruskan(req, url, env);
+      case 'POST /terbit/rilis': return await rilis(req, url, env);
+    }
+    throw new Galat(404, 'Tidak ditemukan.');
+  } catch (e) {
+    if (!(e instanceof Galat)) console.error(e && e.stack || e);
+    return json({ galat: e instanceof Galat ? e.message : 'Ada gangguan di server. Coba lagi sebentar.' }, e instanceof Galat ? e.status : 500);
+  }
+}

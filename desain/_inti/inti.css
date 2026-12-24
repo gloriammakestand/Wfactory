@@ -1,0 +1,62 @@
+/* Dasar bersama: keranjang, rincian produk, tombol. Gaya tiap desain ada di gaya.css */
+:root{--sudut:0px;--garis:color-mix(in srgb,var(--teks) 18%,transparent);--redup:color-mix(in srgb,var(--teks) 68%,var(--latar))}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;overflow-x:clip}
+html[data-gerak=mati]{scroll-behavior:auto}
+body{margin:0;background:var(--latar);color:var(--teks);font-family:var(--isi);font-size:16px;line-height:1.55;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,figure{margin:0}
+h1,h2,h3{font-synthesis-weight:none;font-family:var(--judul);line-height:1;text-wrap:balance}
+a{color:inherit}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--aksen);outline-offset:3px}
+img,svg{display:block;max-width:100%}
+.baju{width:100%;height:auto;overflow:visible}
+.foto{width:100%;height:100%;object-fit:cover}
+[data-logo] img{height:1.5em;width:auto}
+.jalan{display:flex;width:max-content;animation:jalan 40s linear infinite}
+.jalan>div{display:flex;flex-shrink:0}
+@keyframes jalan{to{transform:translateX(-50%)}}
+.utama{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 26px;background:var(--aksen);color:var(--di-aksen);border-radius:var(--sudut);font-weight:700;text-decoration:none;transition:transform .2s,filter .2s}
+.utama:hover{filter:brightness(1.1)}.utama:active{transform:scale(.97)}.utama:disabled{opacity:.45;cursor:not-allowed}
+dialog{border:0;padding:0;background:var(--latar);color:var(--teks);max-width:none;max-height:none}
+dialog::backdrop{background:rgba(10,8,14,.55)}
+.tutup{width:44px;height:44px;font-size:28px;line-height:1;border-radius:50%}
+.tutup:hover{background:var(--garis)}
+#rincian{width:min(920px,calc(100vw - 32px));max-height:calc(100dvh - 32px);margin:auto;border-radius:var(--sudut);overflow:auto}
+#rincian[open]{display:grid;grid-template-columns:1.05fr 1fr}
+#rincian .tutup{position:absolute;right:8px;top:8px;z-index:2}
+.r-gambar{background:var(--kedua);display:grid;place-items:center;min-height:300px}
+.r-gambar .baju{width:78%}
+.r-isi{padding:clamp(24px,4vw,44px);display:flex;flex-direction:column;gap:18px;justify-content:center}
+.r-isi h2{font-size:clamp(1.8rem,3.4vw,2.7rem);padding-right:28px}
+.r-harga{font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums}.r-harga s{font-weight:400;font-size:1rem;color:var(--redup)}
+.r-ket{color:var(--redup);max-width:46ch}
+fieldset{border:0;padding:0;margin:0}legend{padding:0;font-weight:600;margin-bottom:8px}
+.ukuran{display:flex;flex-wrap:wrap;gap:8px}
+.ukuran button{min-width:48px;height:46px;padding:0 12px;border:1.5px solid var(--garis);border-radius:var(--sudut);font-weight:600}
+.ukuran button:hover{border-color:var(--teks)}.ukuran button[aria-pressed=true]{background:var(--teks);color:var(--latar);border-color:var(--teks)}
+.r-aksi{display:flex;gap:10px;flex-wrap:wrap}.r-aksi .utama{flex:1;white-space:nowrap}
+.jumlah{display:inline-flex;align-items:center;border:1.5px solid var(--garis);border-radius:var(--sudut)}
+.jumlah button{width:42px;height:47px;font-size:20px}.jumlah output{min-width:26px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.r-pesan,.k-pesan{min-height:1.4em;font-weight:600;color:var(--teks);font-size:.95rem}
+#keranjang{width:min(440px,100vw);height:100dvh;margin:0 0 0 auto;padding:22px clamp(18px,4vw,28px)}
+#keranjang[open]{display:flex;flex-direction:column}
+#keranjang header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}#keranjang h2{font-size:1.9rem}
+.k-isi{flex:1;overflow:auto}
+.k-baris{display:grid;grid-template-columns:84px 1fr;gap:16px;padding:14px 0;border-bottom:1px solid var(--garis)}
+.k-gambar{background:var(--kedua);aspect-ratio:1;display:grid;place-items:center;border-radius:var(--sudut);overflow:hidden}.k-gambar .baju{width:80%}
+.k-baris strong,.k-baris span{display:block}.k-baris span{color:var(--redup);font-size:.93rem;margin-bottom:8px}
+.k-baris .jumlah button{width:36px;height:34px}
+.k-kosong{color:var(--redup);padding:28px 0;max-width:32ch}
+#keranjang form{display:grid;gap:10px;padding-top:14px}
+#keranjang label{display:grid;gap:4px;font-size:.9rem;font-weight:600}
+#keranjang input,#keranjang textarea{border:1.5px solid var(--garis);border-radius:var(--sudut);background:transparent;padding:10px 12px;font-weight:400;font-size:16px;resize:vertical}
+.k-total{display:flex;justify-content:space-between;font-size:1.1rem}
+html:not([data-gerak=mati]) dialog[open]{animation:naik .35s cubic-bezier(.2,.8,.2,1)}
+html:not([data-gerak=mati]) #keranjang[open]{animation-name:geser}
+@keyframes naik{from{opacity:0;transform:translateY(24px)}}@keyframes geser{from{transform:translateX(100%)}}
+@media(max-width:700px){#rincian{width:100vw;max-height:92dvh;margin:auto 0 0}#rincian[open]{display:block}.r-gambar{min-height:0;height:38dvh}.r-gambar .baju{width:auto;height:34dvh}.r-isi{padding:22px 20px 26px}}
+html.ulang .masuk-sekali,html.ulang .masuk-sekali *,html.ulang .masuk-sekali::after{animation:none!important}
+html[data-gerak=mati] *,html[data-gerak=mati] *::before,html[data-gerak=mati] *::after{animation:none!important;transition:none!important}

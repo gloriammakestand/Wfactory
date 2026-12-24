@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toko</title>
+<!--META-->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="inti.css"><link rel="stylesheet" href="gaya.css">
+</head>
+<body>
+<header class="atas"><a class="logo" href="#" data-logo></a><nav><a href="#semua">Semua baju</a><a href="#tentang">Tentang</a></nav><button class="tas-btn" data-buka-keranjang>Keranjang <b data-jumlah>0</b></button></header>
+<section class="hero">
+  <h1 id="judul" class="masuk-sekali"></h1>
+  <div class="hero-sub"><p data-isi="hero.teks"></p><a class="utama" href="#semua" data-isi="hero.tombol"></a></div>
+  <div class="rel" id="rel" tabindex="0" aria-label="Rak baju, geser ke samping"><div class="tiang" id="tiang"></div></div>
+</section>
+<div class="pita" data-jalan></div>
+<main>
+<section id="semua" class="semua"><h2>Semua baju</h2><div class="kotak" id="kotak"></div></section>
+<section id="tentang" class="tentang"><div class="bulat" data-muncul><h2 data-isi="tentang.judul"></h2><p data-isi="tentang.teks"></p></div><div class="tumpuk" id="tumpuk" aria-hidden="true"></div></section>
+</main>
+<footer id="kontak"><p class="logo" data-logo></p><div data-kontak class="tautan"></div><div><p data-isi="alamat"></p><p data-isi="jam"></p></div></footer>
+<script src="config.js"></script><script src="gaya.js"></script><script src="inti.js"></script>
+</body>
+</html>

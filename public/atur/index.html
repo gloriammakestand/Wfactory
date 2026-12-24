@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atur tampilan, Wfactory</title><meta name="robots" content="noindex">
+<link rel="icon" href="/ikon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/gaya.css"><link rel="stylesheet" href="/atur/atur.css">
+</head>
+<body class="atur">
+<header class="bar"><a class="merek" href="/">Wfactory</a><label class="pilih">Desain <select id="desain"></select></label><div class="layarukur" role="group" aria-label="Ukuran layar"><button data-ukur="hp" aria-pressed="false">HP</button><button data-ukur="laptop" aria-pressed="true">Laptop</button></div><button class="tombol" id="beli">Beli</button></header>
+<main class="kerja">
+<aside class="panel"><div class="tab" role="tablist"><button role="tab" data-tab="toko" aria-selected="true">Toko</button><button role="tab" data-tab="rupa" aria-selected="false">Tampilan</button><button role="tab" data-tab="produk" aria-selected="false">Produk</button></div><form id="form" autocomplete="off"></form></aside>
+<section class="pratinjau"><div class="bingkai laptop" id="bingkai"><iframe id="lihat" title="Pratinjau toko"></iframe></div></section>
+</main>
+<nav class="alih" role="group" aria-label="Tampilan editor"><button data-alih="panel" aria-pressed="true">Atur</button><button data-alih="lihat" aria-pressed="false">Lihat hasil</button></nav>
+<dialog id="bayar"><form id="formbayar"><header><h2>Pilih paket</h2><button type="button" class="x" data-tutup aria-label="Tutup">&times;</button></header><div id="paket"></div>
+<label>Nama<input name="nama" required maxlength="60" autocomplete="name"></label><label>Email<input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+<p class="catat">Tautan pesananmu muncul setelah membayar. Simpan tautan itu untuk mengunduh dan mengubah situs kapan saja.</p><button class="tombol" id="lanjut">Bayar</button><p class="galat" role="alert"></p></form></dialog>
+<script src="/data.js"></script><script src="/atur/atur.js"></script>
+</body>
+</html>
