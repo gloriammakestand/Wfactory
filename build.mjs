@@ -1,5 +1,5 @@
 // Menyusun dist/ untuk Cloudflare Pages: toko, demo tiap desain beserta contoh dasbornya, dan isi paket untuk server.
-import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 const DESAIN = ['kapas', 'blok', 'sisi', 'bingkai', 'lari', 'pahat', 'senja', 'katalog', 'serat', 'gulung', 'kerah', 'lengkung', 'motif', 'mungil', 'dahan', 'majalah', 'etalase', 'lembar', 'gantungan', 'rilis'], baca = p => readFileSync(new URL(p, import.meta.url), 'utf8');
 process.chdir(new URL('.', import.meta.url).pathname);
 rmSync('dist', { recursive: true, force: true }); mkdirSync('dist/demo', { recursive: true }); cpSync('public', 'dist', { recursive: true });
@@ -12,4 +12,10 @@ for (const id of DESAIN) {
 }
 const dasbor = Object.fromEntries(Object.entries(teks('desain/_dasbor/kelola')).map(([k, v]) => ['kelola/' + k, v.replace('<!--CONTOH-->', '')]));
 writeFileSync('server/_isi.js', `// Dibuat oleh build.mjs, jangan diubah langsung\nexport const DESAIN = ${JSON.stringify(isi)};\nexport const INTI = ${JSON.stringify(teks('desain/_inti'))};\nexport const DASBOR = ${JSON.stringify({ berkas: dasbor, server: baca('desain/_dasbor/_worker.js') })};\n`);
+// Cap isi pada alamat CSS dan JS. Tanpa ini domain sendiri menahan berkas lama di HP pengunjung sampai empat jam setelah ada perubahan.
+const cap = {}, sidik = p => cap[p] ||= readFileSync(p).reduce((h, x) => Math.imul(h ^ x, 16777619), 2166136261) >>> 0;
+for (const h of readdirSync('dist', { recursive: true }).filter(f => f.endsWith('.html'))) {
+  const akar = 'https://x/' + h.replaceAll('\\', '/');
+  writeFileSync('dist/' + h, readFileSync('dist/' + h, 'utf8').replace(/(src|href)="([\w/.-]+\.(?:css|js))"/g, (m, a, u) => { const p = [u, '../' + u].map(x => 'dist' + new URL(x, akar).pathname).find(x => existsSync(x)); return p ? `${a}="${u}?v=${sidik(p).toString(36)}"` : m; }));
+}
 console.log('dist siap:', DESAIN.join(', '));
