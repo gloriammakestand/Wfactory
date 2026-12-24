@@ -105,7 +105,7 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;color:var(--redup);font-si
 #keranjang{width:min(440px,100vw);height:100dvh;margin:0 0 0 auto;padding:20px clamp(20px,4vw,34px) 28px;border-left:1px solid var(--garis)}
 #keranjang[open]{display:flex;flex-direction:column}
 #keranjang header{display:flex;justify-content:space-between;align-items:center;margin:0 -12px 14px 0}#keranjang h2{font-size:1.6rem}
-.k-isi{flex:1;overflow:auto}
+.k-isi{flex:1}#keranjang{overflow:auto;scrollbar-width:thin}#keranjang>*{flex-shrink:0}#keranjang>header{position:sticky;top:-20px;z-index:2;background:var(--latar)}#cari .k-isi{overflow:auto}
 .k-baris{display:grid;grid-template-columns:78px 1fr;gap:18px;padding:18px 0;border-top:1px solid var(--garis)}
 .k-gambar{background:color-mix(in srgb,var(--kedua) 55%,var(--latar));aspect-ratio:4/5;display:grid;place-items:center;border-radius:var(--sudut);overflow:hidden}.k-gambar .baju{width:78%}
 .k-baris strong,.k-baris span{display:block}.k-baris .k-gambar{display:grid}.k-baris strong{font-weight:500}.k-baris div>span,.k-baris span>span{color:var(--redup);font-size:.94rem}
@@ -115,8 +115,14 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;color:var(--redup);font-si
 #keranjang label{display:grid;font-size:.9rem;color:var(--redup)}
 #keranjang input,#keranjang textarea{border:0;border-bottom:1px solid var(--garis);border-radius:0;background:transparent;color:var(--teks);padding:6px 0 9px;font-size:16px;resize:none;transition:border-color .3s}
 #keranjang input:focus,#keranjang textarea:focus{outline:0;border-color:var(--teks)}
-#keranjang .utama{margin-top:6px}
-.k-total{display:flex;justify-content:space-between}.k-total b{font-weight:500;font-variant-numeric:tabular-nums}
+#keranjang ::file-selector-button{display:none}
+.k-total{display:grid;grid-template-columns:1fr auto;gap:4px 20px;font-variant-numeric:tabular-nums}.k-total>:nth-child(even){text-align:right}.k-total b{font-weight:500}.k-aksi{display:grid;gap:10px}.k-aksi .taut{justify-self:start}
+.k-bayar{display:grid;gap:20px;padding-top:18px;border-top:1px solid var(--garis)}.k-bayar h3{font-size:1.7rem}.k-bayar p{color:var(--redup);font-size:.94rem;max-width:44ch}.k-bayar p b{color:var(--teks);font-weight:500;letter-spacing:.06em}.k-bayar .taut{font-size:.94rem;padding:4px 0 3px}.b-info:empty{display:none}
+.b-jumlah{display:grid;grid-template-columns:1fr auto;align-items:end;gap:0 20px}.b-jumlah span{grid-column:1/-1;color:var(--redup);font-size:.94rem}.b-jumlah strong{font:var(--tebal,400) 2.1rem/1.15 var(--judul);font-variant-numeric:tabular-nums}
+.k-bayar figure{background:#fff;color:#16181d;border:1px solid var(--garis)}.k-bayar figure img{width:100%;max-height:440px;object-fit:contain}.k-bayar figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 20px;padding:12px 16px 14px;font-size:.94rem;border-top:1px solid #16181d1f}
+.k-bayar ul{list-style:none;margin:0;padding:0}.k-bayar li{display:grid;grid-template-columns:1fr auto;gap:0 20px;align-items:center;padding:14px 0;border-top:1px solid var(--garis)}.k-bayar li span{color:var(--redup);font-size:.94rem;grid-column:1/-1}.k-bayar li b{font-weight:500;font-size:1.2rem;font-variant-numeric:tabular-nums}
+.k-bayar dl{display:grid;grid-template-columns:1fr auto;gap:4px 20px;margin:0;padding:16px 0;border-block:1px solid var(--garis);font-size:.94rem;font-variant-numeric:tabular-nums}.k-bayar dt{color:var(--redup)}.k-bayar dd{margin:0;text-align:right}
+#keranjang .b-bukti{display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 16px;box-shadow:inset 0 0 0 1px var(--garis);border-radius:var(--sudut);color:var(--teks);cursor:pointer;overflow:hidden;white-space:nowrap}.b-bukti:focus-within{outline:1.5px solid var(--teks);outline-offset:3px}#keranjang .b-bukti input{position:absolute;width:1px;height:1px;opacity:0;padding:0}
 html:not([data-gerak=mati]) dialog[open],html:not([data-gerak=mati]) dialog[open]::backdrop{animation:pudar .45s var(--halus)}
 html:not([data-gerak=mati]) #keranjang[open]{animation:geser .6s var(--halus)}
 @keyframes pudar{from{opacity:0}}@keyframes geser{from{transform:translateX(100%)}}

@@ -43,3 +43,39 @@ test('foto diunggah, tampil, dan yang tidak terpakai dibersihkan', async () => {
   db.exec('UPDATE foto SET dibuat = 0'); await panggil('PUT', '/api/isi', { isi: { ...AWAL, produk: [{ nama: 'Kaos', foto: a }] }, versi: 0 }, c); await Promise.all(tunggu); assert.equal(db.prepare('SELECT COUNT(*) AS n FROM foto').get().n, 1); assert.equal((await panggil('GET', '/' + b)).s, 404);
 });
 test('database yang bermasalah tidak mematikan toko', async () => { const { panggil } = siapkan({ DB: { prepare: () => ({ first: async () => { throw new Error('mati'); } }) } }); const r = await panggil('GET', '/'); assert.equal(r.s, 200); assert.equal(r.d, HTML); });
+
+/* ---------- Pesanan dan pembayaran ---------- */
+const JUAL = { ...AWAL, produk: [{ nama: 'Kaos', harga: 100000 }, { nama: 'Topi', harga: 50000, habis: true }, { nama: 'Rahasia', harga: 1, sembunyi: true }], bayar: { qris: 'foto/qris.png', rekening: [{ bank: 'BCA', nomor: '123', nama: 'Budi' }], ongkir: 15000 } };
+const BELI = { nama: 'Sari', wa: '0812-3456-7890', alamat: 'Jl. Mawar 1', barang: [{ nama: 'Kaos', ukuran: 'M', jumlah: 2, harga: 5 }] };
+async function buka(isi = JUAL) { const x = siapkan(), c = await x.masuk(); assert.equal((await x.panggil('PUT', '/api/isi', { isi, versi: 0 }, c)).s, 200); return { ...x, c }; }
+
+test('pesanan memakai harga toko, ongkir, dan kode unik yang tidak kembar', async () => {
+  const { panggil, c } = await buka(), r = await panggil('POST', '/api/pesan', BELI); assert.equal(r.s, 201); assert.equal(r.d.subtotal, 200000); assert.equal(r.d.ongkir, 15000); assert.ok(r.d.unik >= 1 && r.d.unik <= 999); assert.equal(r.d.total, 215000 + r.d.unik); assert.match(r.d.id, /^[A-Z2-9]{6}$/);
+  const l = [r.d.total]; for (let i = 0; i < 9; i++) l.push((await panggil('POST', '/api/pesan', BELI)).d.total); assert.equal(new Set(l).size, 10);
+  const d = (await panggil('GET', '/api/pesanan', undefined, c)).d.pesanan; assert.equal(d.length, 10); assert.equal(d[0].wa, '6281234567890'); assert.deepEqual(d[0].barang, [{ nama: 'Kaos', ukuran: 'M', jumlah: 2, harga: 100000 }]); assert.ok(!('kunci' in d[0]) && !('ip' in d[0]));
+});
+test('pesanan yang tidak masuk akal ditolak', async () => {
+  const { panggil } = await buka(), b = x => ({ ...BELI, ...x }), barang = x => b({ barang: [{ nama: 'Kaos', jumlah: 1, ...x }] });
+  for (const [x, s] of [[b({ nama: ' ' }), 400], [b({ alamat: '' }), 400], [b({ wa: '12' }), 400], [b({ barang: [] }), 400], [b({ barang: 'x' }), 400], [barang({ jumlah: 0 }), 400], [barang({ jumlah: -3 }), 400], [barang({ jumlah: 1e9 }), 400], [barang({ nama: 'Topi' }), 409], [barang({ nama: 'Rahasia' }), 409], [barang({ nama: 'Tidak ada' }), 409], [b({ barang: [null] }), 409], [b({ cara: 'midtrans' }), 409]]) assert.equal((await panggil('POST', '/api/pesan', x)).s, s, JSON.stringify(x));
+  assert.equal((await panggil('POST', '/api/pesan', BELI, { Origin: 'https://jahat.uji' })).s, 403); const { panggil: p2 } = await buka({ ...JUAL, bayar: {} }); assert.equal((await p2('POST', '/api/pesan', BELI)).s, 409);
+});
+test('pesanan dari satu perangkat dibatasi', async () => { const { panggil } = await buka(); for (let i = 0; i < 12; i++) assert.equal((await panggil('POST', '/api/pesan', BELI)).s, 201); assert.equal((await panggil('POST', '/api/pesan', BELI)).s, 429); });
+test('bukti bayar dikirim pembeli, dilihat pemilik, lalu ditandai lunas', async () => {
+  const { panggil, c } = await buka(), p = (await panggil('POST', '/api/pesan', BELI)).d, q = `?id=${p.id}&kunci=${p.kunci}`;
+  for (const x of ['', `?id=${p.id}`, `?id=${p.id}&kunci=${'0'.repeat(32)}`, `?kunci=${p.kunci}`]) { assert.equal((await panggil('GET', '/api/pesan' + x)).s, 404); assert.equal((await panggil('POST', '/api/pesan/bukti' + x, WEBP(1))).s, 404); }
+  assert.equal((await panggil('GET', '/api/pesan' + q)).d.status, 'baru'); assert.equal((await panggil('POST', '/api/pesan/bukti' + q, new TextEncoder().encode('<svg>'))).s, 400); assert.equal((await panggil('POST', '/api/pesan/bukti' + q, WEBP(7))).d.status, 'cek');
+  assert.equal((await panggil('GET', '/api/bukti/' + p.id)).s, 401); assert.equal((await panggil('GET', '/api/pesanan')).s, 401); assert.equal((await panggil('POST', '/api/pesanan', { id: p.id, status: 'lunas' })).s, 401);
+  const f = await panggil('GET', '/api/bukti/' + p.id, undefined, c); assert.equal(f.h.get('Content-Type'), 'image/webp'); assert.match(f.h.get('Cache-Control'), /private/); assert.deepEqual(new Uint8Array(await f.r.arrayBuffer()), WEBP(7)); assert.equal((await panggil('GET', '/api/pesanan', undefined, c)).d.pesanan[0].bukti, true);
+  assert.equal((await panggil('POST', '/api/pesanan', { id: p.id, status: 'aneh' }, c)).s, 400); assert.equal((await panggil('POST', '/api/pesanan', { id: 'ZZZZZZ', status: 'lunas' }, c)).s, 404); assert.equal((await panggil('POST', '/api/pesanan', { id: p.id, status: 'lunas' }, c)).s, 200);
+  const s = (await panggil('POST', '/api/pesan/bukti' + q, WEBP(9))).d; assert.equal(s.status, 'lunas'); assert.ok(!('kunci' in s)); assert.deepEqual(new Uint8Array(await (await panggil('GET', '/api/bukti/' + p.id, undefined, c)).r.arrayBuffer()), WEBP(7));
+});
+test('Midtrans milik toko: kunci diperiksa, disimpan terenkripsi, dan lunas hanya setelah dicek ke Midtrans', async t => {
+  const BENAR = 'Mid-server-toko-uji-1234', asli = globalThis.fetch, status = {}, transaksi = []; t.after(() => { globalThis.fetch = asli; });
+  globalThis.fetch = async (u, o = {}) => { u = new URL(u); const sah = new Headers(o.headers).get('Authorization') === 'Basic ' + btoa(BENAR + ':') && u.host.includes('sandbox'), j = (d, s = 200) => new Response(JSON.stringify(d), { status: s }); if (!sah) return j({ status_code: '401' }, 401); if (u.pathname.endsWith('/transactions')) { const b = JSON.parse(o.body); transaksi.push({ b, h: new Headers(o.headers) }); return j({ redirect_url: 'https://app.sandbox.midtrans.com/snap/' + b.transaction_details.order_id }, 201); } const id = u.pathname.split('/')[2]; return j(status[id] ? { order_id: id, ...status[id] } : { status_code: '404' }); };
+  const { panggil, c, db } = await buka(); assert.equal((await panggil('PUT', '/api/midtrans', { kunci: BENAR })).s, 401); for (const kunci of ['pendek', 'Mid-client-toko-uji-1234', 'Mid-server-salah-salah-99']) assert.equal((await panggil('PUT', '/api/midtrans', { kunci }, c)).s, 400);
+  assert.deepEqual((await panggil('PUT', '/api/midtrans', { kunci: BENAR }, c)).d, { aktif: true, uji: true }); assert.ok(!db.prepare('SELECT isi FROM rahasia').get().isi.includes('Mid')); assert.deepEqual((await panggil('GET', '/api/midtrans', undefined, c)).d, { aktif: true, uji: true });
+  const p = (await panggil('POST', '/api/pesan', { ...BELI, cara: 'midtrans' })).d, no = transaksi[0].b.transaction_details.order_id, q = `?id=${p.id}&kunci=${p.kunci}`; assert.equal(p.total, 215000); assert.match(p.bayar, /^https:\/\/app\.sandbox/); assert.equal(transaksi[0].h.get('X-Override-Notification'), ASAL + '/api/midtrans');
+  const kabar = () => panggil('POST', '/api/midtrans', { order_id: no, transaction_status: 'settlement', gross_amount: '215000.00' }), lihat = async () => { db.exec('UPDATE pesanan SET dicek = 0'); return (await panggil('GET', '/api/pesan' + q)).d.status; };
+  assert.equal((await kabar()).s, 200); assert.equal(await lihat(), 'baru'); status[no] = { transaction_status: 'settlement', gross_amount: '1.00' }; await kabar(); assert.equal(await lihat(), 'baru'); status[no] = { transaction_status: 'settlement', gross_amount: '215000.00' }; await kabar(); assert.equal(await lihat(), 'lunas');
+  assert.equal((await panggil('POST', '/api/pesan/bukti' + q, WEBP(1))).d.status, 'lunas'); assert.deepEqual((await panggil('PUT', '/api/midtrans', { kunci: '' }, c)).d, { aktif: false }); assert.equal((await panggil('POST', '/api/pesan', { ...BELI, cara: 'midtrans' })).s, 409);
+});
