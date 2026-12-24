@@ -65,7 +65,7 @@
 
   /* ---------- Bayar atau simpan ---------- */
   const alih = t => { const g = $('.galat'); g.textContent = t; if (!$('#bayar').open) { const n = document.createElement('p'); n.className = 'galat'; n.setAttribute('role', 'alert'); n.textContent = t; f.prepend(n); f.scrollTop = 0; } };
-  const paketku = () => { $('#paket').innerHTML = WF.paket.map((p, i) => `<label class="pk"><input type="radio" name="paket" value="${p.id}"${i ? '' : ' checked'}><b>${p.nama}</b><b>${WF.rp(harga[p.id])}</b><span>${p.ket}</span></label>`).join(''); tulis(); };
+  const paketku = () => { $('#paket').innerHTML = WF.paket.map(p => `<label class="pk"><input type="radio" name="paket" value="${p.id}"${p.id === 'siap' ? ' checked' : ''}><b>${p.nama}</b><b>${WF.rp(harga[p.id])}</b><span>${p.ket}</span></label>`).join(''); tulis(); };
   const tulis = () => { $('#lanjut').textContent = 'Bayar ' + WF.rp(harga[new FormData($('#formbayar')).get('paket')]); };
   $('#beli').addEventListener('click', async () => {
     const wa = String(C.wa || '').replace(/\D/g, '');

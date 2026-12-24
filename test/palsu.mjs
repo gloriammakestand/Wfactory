@@ -11,11 +11,22 @@ export function d1(db) {
 export const KUNCI = 'SB-Mid-server-uji';
 export const tanda = b => ({ ...b, signature_key: createHash('sha512').update(`${b.order_id}${b.status_code}${b.gross_amount}${KUNCI}`).digest('hex') });
 
+// Pasangan kunci pintu pembayaran, dibuat saat tes berjalan
+const EC = { name: 'ECDSA', namedCurve: 'P-256' }, pasangan = await crypto.subtle.generateKey(EC, true, ['sign', 'verify']);
+export const GERBANG = { GERBANG_BAYAR: 'https://gerbang.uji/wfactory', KUNCI_BAYAR: Buffer.from(await crypto.subtle.exportKey('pkcs8', pasangan.privateKey)).toString('base64') };
+
 /* status: { kode: {transaction_status, gross_amount} }, proyek: { nama: {...} }, aset: { hash: {value, metadata} } */
 export function dunia(alamatBayar = k => 'https://app.sandbox.midtrans.com/snap/v4/' + k) {
-  const w = { status: {}, transaksi: [], proyek: {}, aset: {}, rilis: [], basis: {}, token: ['token-pembeli-' + 'a'.repeat(30)], terpakai: [] }, balas = (d, s = 200) => new Response(JSON.stringify(d), { status: s }), ok = r => balas({ success: true, errors: [], result: r }), gagal = (s, kode, message) => balas({ success: false, errors: [{ code: kode, message }], result: null }, s);
+  const w = { status: {}, transaksi: [], gerbang: [], ongkir: [], proyek: {}, aset: {}, rilis: [], basis: {}, token: ['token-pembeli-' + 'a'.repeat(30)], terpakai: [] }, balas = (d, s = 200) => new Response(JSON.stringify(d), { status: s }), ok = r => balas({ success: true, errors: [], result: r }), gagal = (s, kode, message) => balas({ success: false, errors: [{ code: kode, message }], result: null }, s);
   w.fetch = async (alamat, o = {}) => {
     const u = new URL(alamat), h = new Headers(o.headers), m = o.method || 'GET', p = u.pathname.replace('/client/v4', '');
+    if (u.host === 'gerbang.uji') {
+      const [waktu, tt] = (h.get('X-Tanda') || '').split('.'), benar = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pasangan.publicKey, Buffer.from(tt || '', 'base64'), new TextEncoder().encode(`${waktu}.${u.pathname}.${o.body}`));
+      if (!benar) return balas({ error: 'Tanda tangan tidak valid.' }, 403); const b = JSON.parse(o.body);
+      if (u.pathname === '/wfactory/snap') { w.gerbang.push(b); return w.gerbangMati ? balas({ error: 'Midtrans: 500' }, 502) : balas({ url: 'https://app.midtrans.com/snap/v4/' + b.kode }); }
+      if (u.pathname === '/wfactory/ongkir') { w.ongkir.push(b); return balas({ rates: [{ courier_name: 'JNE Express', service_code: 'REG', normal_price: 11000, etd: '1-2' }] }); }
+      return balas({ kode: b.kode, ...w.status[b.kode] });
+    }
     if (u.host === 'app.sandbox.midtrans.com') { const b = JSON.parse(o.body); w.transaksi.push({ b, h }); return balas({ token: 't', redirect_url: alamatBayar(b.transaction_details.order_id, b) }, 201); }
     if (u.host === 'api.sandbox.midtrans.com') { const k = p.split('/')[2], s = w.status[k]; return s ? balas({ order_id: k, status_code: '200', payment_type: 'qris', ...s }) : balas({ status_code: '404' }, 404); }
     if (u.pathname === '/oauth2/token') return new URLSearchParams(o.body).get('code') === 'kode-baik' ? balas({ access_token: w.token[0] }) : balas({ error: 'invalid_grant' }, 400);
