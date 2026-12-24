@@ -89,5 +89,7 @@ window.WF = {
     { id: 'prompt', nama: 'Prompt mentah', harga: 15000, ket: 'Teks prompt lengkap untuk membuat situs ini dengan AI pilihanmu.' }
   ],
   langganan: { nama: 'Langganan ongkir', harga: 200000, cek: 10000 },
-  rp: n => 'Rp' + Number(n).toLocaleString('id-ID')
+  rp: n => 'Rp' + Number(n).toLocaleString('id-ID'),
+  // Hitungan kunjungan untuk /admin/, sekali per sesi dan tanpa penanda pengunjung
+  lihat: apa => { try { const k = 'lihat:' + apa; if (sessionStorage.getItem(k) || !/^https?:$/.test(location.protocol)) return; sessionStorage.setItem(k, '1'); fetch('/api/lihat', { method: 'POST', body: JSON.stringify({ apa }), keepalive: true }).catch(() => {}); } catch (e) { /* penyimpanan ditutup browser */ } }
 };
