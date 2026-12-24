@@ -1,6 +1,54 @@
 // Daftar desain, palet, dan paket. Harga yang dipakai saat membayar tetap dihitung di server.
 window.WF = {
   desain: [
+    { id: 'warna', nama: 'Warna', untuk: 'Label yang percaya warna', jenis: 'distro', gerak: true, foto: true, ket: 'Satu barang memenuhi layar dengan warnanya sendiri, lalu jatuh ke tempatnya di daftar.', palet: [
+      { nama: 'Kapur', w: ['#f4f2ee', '#16171a', '#16171a', '#d8d2c6'] },
+      { nama: 'Malam', w: ['#111216', '#f2f1ee', '#f2f1ee', '#2b2e38'] },
+      { nama: 'Susu', w: ['#fbf6ea', '#2b2016', '#2b2016', '#ecdcb8'] } ] },
+    { id: 'putar', nama: 'Putar', untuk: 'Butik dengan koleksi kecil', jenis: 'butik', gerak: true, foto: true, ket: 'Baju menggantung melingkar. Putar dengan jari, tekan satu, dan seluruh layar ikut warnanya.', palet: [
+      { nama: 'Abu hangat', w: ['#eceae6', '#17181b', '#17181b', '#d3cdc3'] },
+      { nama: 'Arang', w: ['#15161a', '#eeedf0', '#eeedf0', '#30333c'] },
+      { nama: 'Embun', w: ['#e9efec', '#17231f', '#1f4a3d', '#c3d3ca'] } ] },
+    { id: 'kibar', nama: 'Kibar', untuk: 'Linen dan pakaian santai', jenis: 'butik', gerak: true, foto: true, ket: 'Jemuran pagi. Bajunya bergoyang seperti kain sungguhan saat digulir atau disapu kursor.', palet: [
+      { nama: 'Pagi', w: ['#f3f1ec', '#26302f', '#26302f', '#c4d3d6'] },
+      { nama: 'Senja', w: ['#f6eee6', '#35231d', '#7a3f2b', '#ecc9b2'] },
+      { nama: 'Kebun', w: ['#f1f3ea', '#25301f', '#40573a', '#c8d6b6'] } ] },
+    { id: 'aksara', nama: 'Aksara', untuk: 'Streetwear dan label baru', jenis: 'distro', gerak: true, foto: true, ket: 'Nama toko menjadi gambar. Hurufnya melebar sendiri dan berisi foto.', palet: [
+      { nama: 'Kertas', w: ['#f1efe9', '#12130f', '#12130f', '#cdd0bd'] },
+      { nama: 'Tinta', w: ['#101113', '#f3f2ee', '#f3f2ee', '#2c2f36'] },
+      { nama: 'Tomat', w: ['#f8ede6', '#3a1009', '#c23a1e', '#efc3b1'] } ] },
+    { id: 'jatuh', nama: 'Jatuh', untuk: 'Distro dan toko yang ceria', jenis: 'distro', gerak: true, foto: true, ket: 'Barang berjatuhan, menumpuk, dan bisa dilempar ke mana saja.', palet: [
+      { nama: 'Jeruk', w: ['#f3f2ef', '#17181a', '#e4572e', '#d7dbe0'] },
+      { nama: 'Biru cat', w: ['#f1f3f8', '#141a2b', '#2746d8', '#ccd6f2'] },
+      { nama: 'Daun', w: ['#f3f5ec', '#1a2414', '#2f7a43', '#d3e2c3'] } ] },
+    { id: 'cair', nama: 'Cair', untuk: 'Label dengan foto kuat', jenis: 'butik', gerak: true, foto: true, ket: 'Foto selebar layar yang mencair menjadi foto berikutnya. Permukaannya beriak saat disentuh.', palet: [
+      { nama: 'Lumut', w: ['#eef0ec', '#1d2624', '#1d2624', '#b9c6bf'] },
+      { nama: 'Laut', w: ['#edf2f5', '#142431', '#1f4a66', '#b7ccda'] },
+      { nama: 'Malam', w: ['#121716', '#e9eeeb', '#e9eeeb', '#2d3a37'] } ] },
+    { id: 'tirai', nama: 'Tirai', untuk: 'Label busana dan lookbook', jenis: 'butik', gerak: true, foto: true, ket: 'Nama toko sebesar layar di balik foto yang terbelah menjadi bilah.', palet: [
+      { nama: 'Asli', w: ['#f3f2ee', '#131417', '#131417', '#d4d1c8'] },
+      { nama: 'Malam', w: ['#121214', '#efeef0', '#efeef0', '#2c2d33'] },
+      { nama: 'Tanah', w: ['#f4ede4', '#2d2019', '#6e4128', '#dcc8b3'] } ] },
+    { id: 'lorong', nama: 'Lorong', untuk: 'Koleksi musiman', jenis: 'butik', gerak: true, foto: true, ket: 'Berjalan masuk ke lorong foto tiga dimensi, lalu keluar lewat sebuah pintu.', palet: [
+      { nama: 'Batu', w: ['#e9e8e5', '#1a1a1c', '#1a1a1c', '#cfccc6'] },
+      { nama: 'Gelap', w: ['#131417', '#ececee', '#ececee', '#2d3036'] },
+      { nama: 'Pasir', w: ['#f2ebe0', '#2d2318', '#6b4a2a', '#dfcfb6'] } ] },
+    { id: 'mosaik', nama: 'Mosaik', untuk: 'Pakaian harian', jenis: 'banyak', gerak: true, foto: true, ket: 'Foto pecah menjadi ubin yang berbalik satu per satu menjadi foto berikutnya.', palet: [
+      { nama: 'Kapur', w: ['#f5f5f2', '#141512', '#141512', '#d5d8cf'] },
+      { nama: 'Langit', w: ['#f2f6f9', '#15222d', '#24557a', '#c8dae7'] },
+      { nama: 'Arang', w: ['#131412', '#eeefe9', '#eeefe9', '#33362f'] } ] },
+    { id: 'lensa', nama: 'Lensa', untuk: 'Batik, kerudung, dan bahan halus', jenis: 'butik', gerak: true, foto: true, ket: 'Lensa bulat mengikuti kursor, lalu tiap barang terbuka dari satu titik.', palet: [
+      { nama: 'Lembayung', w: ['#efedf1', '#1b1920', '#1b1920', '#cdc6d3'] },
+      { nama: 'Gading', w: ['#f6f2ea', '#2a2118', '#6f4c22', '#e2d3b8'] },
+      { nama: 'Malam', w: ['#14131a', '#efedf4', '#efedf4', '#322f3f'] } ] },
+    { id: 'lipat', nama: 'Lipat', untuk: 'Hampers dan busana wanita', jenis: 'butik', gerak: true, foto: true, ket: 'Foto terbuka seperti harmonika, dan tiap barang dibuka seperti peta kertas.', palet: [
+      { nama: 'Kulit telur', w: ['#f4f0ea', '#2a211c', '#2a211c', '#d9c9b8'] },
+      { nama: 'Mawar', w: ['#f8efee', '#38191f', '#8a3247', '#ebcbcd'] },
+      { nama: 'Teh hijau', w: ['#f1f3ec', '#222a1e', '#475a38', '#cfd9bf'] } ] },
+    { id: 'hampar', nama: 'Hampar', untuk: 'Toko dengan banyak foto', jenis: 'banyak', gerak: true, foto: true, ket: 'Bidang tanpa tepi yang bisa digeser ke segala arah, lalu mengecil saat digulir.', palet: [
+      { nama: 'Kabut', w: ['#f2f1f4', '#15151b', '#15151b', '#cfd0dc'] },
+      { nama: 'Hitam', w: ['#0f1013', '#f0f0f2', '#f0f0f2', '#292b33'] },
+      { nama: 'Krem', w: ['#f7f1e7', '#2b2015', '#7b4a1e', '#e6d4b7'] } ] },
     { id: 'kapas', nama: 'Kapas', untuk: 'Label pakaian dan butik', jenis: 'butik', foto: true, ket: 'Foto selebar layar dengan huruf kecil yang renggang. Semuanya tenang dan di tengah.', palet: [
       { nama: 'Krem', w: ['#f6f3ee', '#26211b', '#5b4a39', '#e2d8ca'] },
       { nama: 'Perak', w: ['#f3f4f5', '#20242a', '#3a4350', '#d9dde2'] },

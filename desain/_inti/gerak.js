@@ -31,6 +31,8 @@
       el.addEventListener('click', e => { if (jauh > 6) { e.preventDefault(); e.stopPropagation(); jauh = 0; } }, true); el.addEventListener('dragstart', e => e.preventDefault());
     },
     muat: src => new Promise((ok, gagal) => { const i = new Image(); if (/^https:/.test(src)) i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = gagal; i.src = src; }),
+    // Alamat gambar sebuah produk: fotonya, atau gambar bajunya yang diubah menjadi berkas gambar
+    alamat: (p, rupa) => p.foto || 'data:image/svg+xml,' + encodeURIComponent(rupa(p).replace(/<svg([^>]*)>/, (_, a) => `<svg xmlns="http://www.w3.org/2000/svg"${/ width=/.test(a) ? '' : ` width="800" height="${Math.round(800 * (([, , w, h]) => h / w)((a.match(/viewBox="([^"]+)"/) || [0, '0 0 4 5'])[1].split(/[\s,]+/).map(Number)))}"`}${a}>`)),
     /* Baca foto kecil-kecilan: apakah latarnya tembus pandang, seberapa jauh barangnya dari tepi atas, dan warna yang paling menonjol */
     periksa(src) {
       if (!ingat.has(src)) ingat.set(src, G.muat(src).then(img => {

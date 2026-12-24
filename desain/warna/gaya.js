@@ -9,7 +9,7 @@
     const tulis = () => {
       const p = L[kini], w = W[kini] || { latar: 'var(--kedua)', teks: 'var(--teks)' }; akar.style.setProperty('--tulis', w.teks); akar.style.setProperty('--balik', w.balik || 'var(--latar)'); $$('#jejak button').forEach((e, i) => e.classList.toggle('kini', i === kini));
       $('#ket').innerHTML = `<h2>${aman(p.nama)}, ${p.habis ? 'habis' : rp(p.harga)}</h2><p>${aman(p.ket || '')}</p><button class="utama" data-produk="${kini}"><span>${p.habis ? 'Lihat' : 'Pilih ukuran'}</span></button>`;
-      $$('.kartu').forEach(e => e.classList.remove('tunggu')); wadah = null;
+      $('#layar').style.setProperty('--tk', $('#ket').offsetHeight + 'px'); $$('.kartu').forEach(e => e.classList.remove('tunggu')); wadah = null;
     };
     const tulisan = kelas => { const e = document.createElement('span'); e.className = kelas; const k = kata(L[kini]); G.huruf(e, k); e.style.setProperty('--tengah', (k.length - 1) / 2); raksasa.append(e); const ukur = () => { e.style.fontSize = '100px'; const l = e.offsetWidth || 1; e.style.fontSize = Math.min(innerHeight * (innerWidth < 821 ? .3 : .66), 100 * (raksasa.clientWidth * .95) / l) + 'px'; }; ukur(); e.ukur = ukur; return e; };
     const ganti = (n, a) => {
@@ -19,7 +19,7 @@
       const s = $('#sapuan'); $('#layar').style.setProperty('--nada', W[lama].latar); s.style.setProperty('--baru', W[n].latar); s.classList.remove('jalan-kanan', 'jalan-kiri'); void s.offsetWidth; s.classList.add(arah > 0 ? 'jalan-kanan' : 'jalan-kiri');
       [...raksasa.children].forEach(e => { if (e.classList.contains('pergi')) return e.remove(); e.className = 'pergi'; setTimeout(() => e.remove(), 900); }); tulisan('masuk'); tulis();
     };
-    const ukur = () => { const hp = innerWidth < 821, w = Math.min(innerWidth * (hp ? .86 : .5), innerHeight * (hp ? .5 : .68)); tokoh.style.setProperty('--w', w + 'px'); S.w = w; S.y = innerHeight * (hp ? .47 : .53); [...raksasa.children].forEach(e => e.ukur && e.ukur()); };
+    const ukur = () => { const hp = innerWidth < 821, w = Math.min(innerWidth * (hp ? .86 : .5), innerHeight * (hp ? .46 : .68)); tokoh.style.setProperty('--w', w + 'px'); S.w = w; S.y = innerHeight * (hp ? .435 : .53); [...raksasa.children].forEach(e => e.ukur && e.ukur()); };
     S = { ganti, ukur, L, tokoh }; raksasa.innerHTML = ''; tulisan(akar.classList.contains('ulang') ? '' : 'masuk'); tulis(); ukur(); document.fonts && document.fonts.ready.then(ukur);
     Promise.all(P.map(p => G.nada(p))).then(w => { W = w; $('#layar').style.setProperty('--nada', W[kini].latar); $$('#jejak i').forEach((e, i) => e.style.setProperty('--c', W[i].latar)); L.forEach((p, i) => { if (!W[i].tembus) tokoh.children[i].classList.add('kartu3'); }); S.W = W; rona(); tulis(); });
     const rona = () => $$('.koleksi .kartu').forEach(e => { const w = S.W && S.W[e.dataset.produk]; if (w) e.style.setProperty('--rona', w.latar); }); S.rona = rona;

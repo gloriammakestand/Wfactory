@@ -1,8 +1,8 @@
 (function () {
   const G = window.Gerak; let sudah = false, S = {}, kini = -1, maju = 0, tunjuk = null;
   window.Desain = (C, u) => {
-    const { $, $$, aman, rp, rupa } = u, P = C.produk, mati = u.gerak === 'mati', B = $('#bidang'), H = $('#petak'), Q = $('#panel'), L = P.slice(0, 5), hero = C.hero.foto || (P[P.length - 1] || {}).foto || '';
-    const babakan = [{ foto: hero }, ...L.map((p, n) => ({ p, n, foto: p.foto }))]; $('#ubinan').style.setProperty('--n', babakan.length); let F = babakan.map(() => null), T = [], ukuran = {};
+    const { $, $$, aman, rp, rupa } = u, P = C.produk, mati = u.gerak === 'mati', B = $('#bidang'), H = $('#petak'), Q = $('#panel'), L = P.slice(0, 5), akhir = P[P.length - 1], hero = C.hero.foto || (akhir ? G.alamat(akhir, rupa) : '');
+    const babakan = [{ foto: hero }, ...L.map((p, n) => ({ p, n, foto: G.alamat(p, rupa) }))]; $('#ubinan').style.setProperty('--n', babakan.length); let F = babakan.map(() => null), T = [], ukuran = {};
     Q.innerHTML = babakan.map(b => b.p ? `<div><h2>${aman(b.p.nama)}</h2><div class="b"><span class="h">${b.p.habis ? 'Habis' : rp(b.p.harga)}</span><button class="taut" data-produk="${b.n}">${b.p.habis ? 'Lihat' : 'Pilih ukuran'}</button></div></div>` : `<div><h1>${aman(C.hero.judul || C.nama)}</h1><div><p>${aman(C.hero.teks || '')}</p><a class="taut" href="#koleksi">${aman(C.hero.tombol || 'Lihat koleksi')}</a></div></div>`).join('');
     const pilih = n => { if (n === kini && $('.kini', Q)) return; [...Q.children].forEach((e, i) => { e.classList.toggle('lalu', i === kini && kini !== n); e.classList.toggle('kini', i === n); }); kini = n; }; pilih(G.jepit(kini, 0, babakan.length - 1));
     // Ukuran ubin dibulatkan ke piksel supaya tidak ada celah di antara ubin
@@ -20,7 +20,7 @@
         const d = t * 180, z = Math.sin(t * Math.PI) * 90 + o.s * 46; o.e.style.transform = `translate3d(${o.x}px,${o.y}px,${z}px) ${tegak ? `rotateX(${d}deg)` : `rotateY(${d}deg)`} rotateX(${o.s * 16}deg)`; o.e.style.zIndex = z > .5 ? 2 : 1; o.e.style.setProperty('--g', (Math.sin(t * Math.PI) * .32).toFixed(3));
       }
     };
-    babakan.forEach((b, n) => { const pakai = x => { F[n] = x; if (n <= Math.floor(maju) + 1) gambar(true); }; const w = b.p ? G.nada(b.p) : Promise.resolve({ latar: 'var(--kedua)', tembus: false }); w.then(w => { if (!b.foto) return pakai({ latar: w.latar, src: '', w: 1, h: 1, tembus: true }); G.periksa(b.foto).then(x => x.img && pakai({ src: b.foto, w: x.img.naturalWidth, h: x.img.naturalHeight, tembus: x.tembus, latar: w.latar })); }); });
+    babakan.forEach((b, n) => { const pakai = x => { F[n] = x; if (n <= Math.floor(maju) + 1) gambar(true); }; const w = b.p || (akhir && !C.hero.foto) ? G.nada(b.p || akhir) : Promise.resolve({ latar: 'var(--kedua)', tembus: false }); w.then(w => { if (!b.foto) return pakai({ latar: w.latar, src: '', w: 1, h: 1, tembus: true }); G.periksa(b.foto).then(x => x.img && pakai({ src: b.foto, w: x.img.naturalWidth, h: x.img.naturalHeight, tembus: x.tembus, latar: w.latar })); }); });
     S = { susun, gambar }; susun(); G.babak('ubinan', $('#ubinan'), p => { maju = p * (babakan.length - 1); pilih(Math.round(maju)); gambar(); }, { diam: 0 }); G.terbaca('cerita', $('#cerita'), C.tentang.teks);
     if (!mati) G.tiap('ubinan', dt => { if (!G.tampak(B)) return; let ubah = false; for (const o of T) { const tuju = tunjuk ? Math.max(0, 1 - Math.hypot(tunjuk[0] - o.x - ukuran.W / ukuran.k / 2, tunjuk[1] - o.y - ukuran.T / ukuran.b / 2) / (ukuran.W / ukuran.k * 1.5)) : 0; if (Math.abs(o.s - tuju) > .002) { o.s = G.kejar(o.s, tuju, dt, 240); ubah = true; } } if (ubah) gambar(); });
     if (sudah) return; sudah = true; let j = 0, lebar = innerWidth; addEventListener('resize', () => { clearTimeout(j); j = setTimeout(() => { if (innerWidth !== lebar || innerWidth > 820) { lebar = innerWidth; S.susun(); } }, 120); });

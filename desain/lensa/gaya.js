@@ -2,12 +2,13 @@
   const G = window.Gerak; let sudah = false, tuju = null, x = null, y = null, r = 0, maju = 0, tahan = 0;
   window.Desain = (C, u) => {
     const { $, $$, aman, rp, rupa } = u, P = C.produk, L = P.slice(0, 6), mati = u.gerak === 'mati', K = $('#kaca'), M = $('#meja'), T = $('#tumpukan'), akar = document.documentElement; T.hidden = !L.length; T.style.setProperty('--n', L.length);
-    $('#lapisan').innerHTML = L.map((p, i) => `<article class="lapis"><span class="g">${rupa(p)}</span><i class="r"></i><div class="t"><h2>${aman(p.nama)}</h2><div class="d"><p>${aman(p.ket || '')}</p><span class="h">${p.habis ? 'Habis' : rp(p.harga)}</span><button class="taut" data-produk="${i}">${p.habis ? 'Lihat' : 'Pilih ukuran'}</button></div></div></article>`).join('');
+    $('#lapisan').innerHTML = L.map((p, i) => `<article class="lapis" style="--muat:${u.susut(p.nama, 24)}"><span class="g">${rupa(p)}</span><i class="r"></i><div class="t"><h2>${aman(p.nama)}</h2><div class="d"><p>${aman(p.ket || '')}</p><span class="h">${p.habis ? 'Habis' : rp(p.harga)}</span><button class="taut" data-produk="${i}">${p.habis ? 'Lihat' : 'Pilih ukuran'}</button></div></div></article>`).join('');
     const hero = C.hero.foto || (P.find(p => p.foto) || {}).foto; $('#lensa .isi').innerHTML = hero ? `<img class="foto" src="${aman(hero)}" alt="" fetchpriority="high">` : P[0] ? rupa(P[0]) : '';
     const E = $$('.lapis'), W = L.map(() => ({ teks: '#ffffff' })); L.forEach((p, i) => G.nada(p).then(w => { if (!w.tembus) return; W[i] = w; E[i].classList.add('utuh'); E[i].style.setProperty('--w', w.latar); E[i].style.setProperty('--c', w.teks); }));
     const titik = [[.5, .5], [.78, .3], [.24, .62], [.62, .74], [.3, .26], [.7, .5]], jangkau = (a, b) => Math.hypot(Math.max(a, 1 - a) * innerWidth, Math.max(b, 1 - b) * innerHeight) + 4; let kini = 0;
     G.babak('kaca', K, p => { maju = G.antara(p, .06, .92); }, { diam: 1 });
     G.babak('tumpukan', T, p => {
+      if (mati) { akar.style.setProperty('--kt', W[0] ? W[0].teks : '#fff'); return; }
       const m = p * (L.length - 1 || 1) * 1.02; kini = 0; E.forEach((e, i) => { if (!i) { e.style.setProperty('--s', (1 + G.jepit(m) * .1).toFixed(4)); return; } const t = G.jepit((m - i + .74) / .7), [a, b] = titik[i % titik.length], q = t * t * (3 - 2 * t); e.style.setProperty('--x', a * innerWidth + 'px'); e.style.setProperty('--y', b * innerHeight + 'px'); e.style.setProperty('--r', jangkau(a, b) * q * q + 'px'); e.style.setProperty('--s', (1.22 - q * .22 + G.jepit(m - i) * .1).toFixed(4)); e.style.visibility = t ? '' : 'hidden'; if (t > .62) kini = i; });
       if (E[kini]) akar.style.setProperty('--kt', W[kini].teks);
     }, { diam: 0 });

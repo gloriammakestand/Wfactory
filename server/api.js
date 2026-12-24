@@ -279,7 +279,7 @@ export async function tangani(req, env) {
       case 'POST /naik': return await naik(req, env, k);
       case 'GET /toko/hak': case 'POST /toko/tarif': return await toko(req, url, env, rute);
       case 'POST /notif': return await kabarBayar(await badan(req, 20000), env);
-      case 'GET /berkas': { const p = await cariLunas(env, k, URUT.slice(1), 'desain, paket, status, isi'); return json(`{"desain":${JSON.stringify(p.desain)},"berkas":${JSON.stringify({ ...INTI, ...DESAIN[p.desain] })},"dasbor":${JSON.stringify(SIAP.includes(p.paket) ? DASBOR.berkas : {})},"isi":${p.isi}}`); }
+      case 'GET /berkas': { const p = await cariLunas(env, k, URUT.slice(1), 'desain, paket, status, isi'); const berkas = { ...INTI, ...DESAIN[p.desain] }; if (!berkas['index.html'].includes('gerak.js')) delete berkas['gerak.js']; return json(`{"desain":${JSON.stringify(p.desain)},"berkas":${JSON.stringify(berkas)},"dasbor":${JSON.stringify(SIAP.includes(p.paket) ? DASBOR.berkas : {})},"isi":${p.isi}}`); }
       case 'GET /prompt': return await lihatPrompt(k, env);
       case 'GET /terbit/mulai': return await izinMulai(req, url, env);
       case 'GET /terbit/kembali': return await izinKembali(req, url, env);
