@@ -140,6 +140,13 @@ html[data-gerak=mati] *,html[data-gerak=mati] *::before,html[data-gerak=mati] *:
 
 /* Desain beranimasi penuh, dipasangkan dengan gerak.js */
 .babak{position:relative;height:calc(var(--layar,3)*100svh)}.lekat{position:sticky;top:0;height:100svh;overflow:hidden}
+/* Keterangan barang yang bergiliran, kepala yang mengapung di atas panggung, dan susunan diam saat gerak dikurangi */
+.gilir>*{position:absolute;left:var(--tepi);bottom:clamp(44px,11vh,110px);z-index:4;width:min(360px,30vw);opacity:0;visibility:hidden;translate:0 18px;transition:opacity .4s,translate .8s var(--halus),visibility 0s .4s}.gilir>.kini{opacity:1;visibility:visible;translate:0;transition-delay:.1s,.1s,0s}.gilir h2{font-size:calc(clamp(2rem,4.2vw,4.2rem)*var(--muat,1));line-height:1}.gilir p{margin:16px 0 8px}.gilir .h{font-variant-numeric:tabular-nums;font-weight:500;margin-right:22px}
+@media(max-width:820px){.gilir>*{width:auto;right:var(--tepi);bottom:92px}.gilir p{margin:8px 0 2px}}
+.kepala:is(.apung,.padat){position:fixed;left:0;right:0}.kepala.padat{background:var(--latar)}html.lewat .kepala.padat{box-shadow:none}.kepala.apung,html.lewat .kepala.apung{background:transparent;box-shadow:none;color:var(--k,var(--teks))}html.pudar .kepala.apung{color:var(--teks);background:var(--latar);box-shadow:0 1px var(--garis)}
+.cadangan>span{position:absolute;inset:0;display:grid;place-items:center;opacity:0;transition:opacity .8s}.cadangan>.kini{opacity:1}.cadangan .baju{width:min(60vw,64svh)}.cadangan~canvas{position:absolute;inset:0;width:100%;height:100%}
+html[data-gerak=mati] .tenang .lekat{height:auto;padding:112px 0 64px;display:block;overflow:visible}html[data-gerak=mati] .tenang .gerakan{display:none!important}html[data-gerak=mati] .tenang .kata{position:static;opacity:1;transform:none;filter:none;width:auto;max-width:none;padding:0 var(--tepi) 40px;text-align:left}html[data-gerak=mati] .diam-isi{position:static!important;display:block!important;width:auto!important;height:auto!important;margin:0!important;transform:none!important;perspective:none!important;clip-path:none!important}
 .kt{display:inline-block}.kt>span{display:inline-block}.terbaca .kt{opacity:calc(.14 + var(--k,1)*.86);filter:blur(calc((1 - var(--k,1))*6px))}.hr{display:inline-block}
 .diseret{cursor:grabbing!important}.diseret *{pointer-events:none}
+html:not([data-gerak=mati]) .sembunyi{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}html[data-gerak=mati] .sembunyi h1{font-size:calc(clamp(2.4rem,6vw,5.6rem)*var(--muat,1));line-height:1.02;margin-bottom:16px}
 html[data-gerak=mati] .babak{height:auto}html[data-gerak=mati] .lekat{position:relative}

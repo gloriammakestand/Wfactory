@@ -1,0 +1,35 @@
+// Semua isi toko ada di sini. Ubah teks di antara tanda kutip, lalu simpan.
+window.TOKO = {
+  nama: "Peron",
+  tagline: "Pakaian untuk bepergian",
+  logo: "",
+  huruf: "papan",
+  animasi: "penuh",
+  warna: { latar: "#e8e6df", teks: "#17191d", aksen: "#f0a51e", kedua: "#c6c3b8" },
+  hero: { judul: "Tujuan berikutnya", teks: "Pilih barangmu sebelum kereta datang.", tombol: "Semua barang", foto: "foto/pembuka.webp" },
+  pengumuman: ["Muat di kabin", "Tidak perlu disetrika", "Kirim ke stasiun terdekat"],
+  tentang: { judul: "Tentang Peron", teks: "Kami membuat pakaian di antara dua perjalanan. Ringan, cepat kering, dan sakunya cukup untuk tiket." },
+  ukuran: ["S", "M", "L", "XL"],
+  produk: [
+    { nama: "Jaket Denim Hujan", harga: 489000, foto: "foto/jaket-denim-hujan.webp", kategori: "Luaran", ket: "Cukup longgar untuk dipakai di atas hoodie.", label: "Baru" },
+    { nama: "Tas Madu", harga: 649000, foto: "foto/tas-madu.webp", kategori: "Tas", ket: "Muat laptop kecil dan botol minum." },
+    { nama: "Setelan Jingga", harga: 529000, foto: "foto/setelan-jingga.webp", kategori: "Setelan", ket: "Kemeja panjang dan celana lurus." },
+    { nama: "Kemeja Putih Longgar", harga: 279000, foto: "foto/kemeja-putih-longgar.webp", kategori: "Kemeja", ket: "Lengannya enak digulung sampai siku." },
+    { nama: "Mantel Langit", harga: 789000, foto: "foto/mantel-langit.webp", kategori: "Luaran", ket: "Wol ringan warna biru muda.", coret: 929000 },
+    { nama: "Hoodie Tembaga", harga: 339000, foto: "foto/hoodie-tembaga.webp", kategori: "Hoodie", ket: "Cokelat kemerahan yang hangat." },
+    { nama: "Tas Kulit Tegak", harga: 749000, foto: "foto/tas-kulit-tegak.webp", kategori: "Tas", ket: "Kulit utuh yang makin tua makin bagus." },
+    { nama: "Jaket Kerah Mawar", harga: 449000, foto: "foto/jaket-kerah-mawar.webp", kategori: "Luaran", ket: "Tenun tebal berkerah lebar." },
+    { nama: "Setelan Pasir", harga: 559000, foto: "foto/setelan-pasir.webp", kategori: "Setelan", ket: "Satu kain untuk atas dan bawah." },
+    { nama: "Kerudung Anggur", harga: 139000, foto: "foto/kerudung-anggur.webp", kategori: "Kerudung", ket: "Jatuhnya lembut, tidak licin." },
+    { nama: "Kaos Persik", harga: 149000, foto: "foto/kaos-persik.webp", kategori: "Kaos", ket: "Katun 24s dengan bahu jatuh." },
+    { nama: "Jin Pudar", harga: 339000, foto: "foto/jin-pudar.webp", kategori: "Bawahan", ket: "Sudah dicuci tiga kali." },
+    { nama: "Kemeja Abu Sore", harga: 269000, foto: "foto/kemeja-abu-sore.webp", kategori: "Kemeja", ket: "Linen dengan kerah terbuka." },
+    { nama: "Setelan Kabut", harga: 459000, foto: "foto/setelan-kabut.webp", kategori: "Setelan", ket: "Fleece abu biru, pas untuk pagi." }
+  ],
+  wa: "6281234567890",
+  instagram: "peron.id",
+  tiktok: "",
+  marketplace: "",
+  alamat: "Jl. Contoh No. 35, Cirebon",
+  jam: "Setiap hari, 09.00 sampai 20.00"
+};
