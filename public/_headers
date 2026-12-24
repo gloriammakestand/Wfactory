@@ -1,0 +1,13 @@
+/*
+  X-Frame-Options: SAMEORIGIN
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+/pesanan/*
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+/admin/*
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+  X-Frame-Options: DENY
+/gambar/*
+  Cache-Control: public, max-age=86400

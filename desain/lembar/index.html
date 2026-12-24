@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toko</title>
+<!--META-->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="inti.css"><link rel="stylesheet" href="gaya.css">
+</head>
+<body>
+<header class="atas"><nav><a href="#lookbook">Lookbook</a><a href="#koleksi">Koleksi</a></nav><a class="logo" href="#" data-logo></a><button class="tas-btn" data-buka-keranjang>Tas (<b data-jumlah>0</b>)</button></header>
+<section class="hero">
+  <div class="tirai besar masuk-sekali" id="tirai1"></div>
+  <div class="hero-teks"><h1 id="judul" class="masuk-sekali"></h1><p data-isi="hero.teks"></p><a class="garis-bawah" href="#koleksi" data-isi="hero.tombol"></a></div>
+  <div class="tirai kecil masuk-sekali" id="tirai2"></div>
+</section>
+<section id="lookbook" class="look"><div class="look-lekat"><div class="look-jalur" id="jalur"></div><div class="look-maju"><i id="maju"></i></div></div></section>
+<main>
+<section class="tentang"><h2 data-isi="tentang.judul"></h2><p id="cerita"></p></section>
+<section id="koleksi" class="koleksi"><h2 class="tajuk">Koleksi</h2><div class="rak" id="rak"></div></section>
+</main>
+<div class="kabar" data-jalan></div>
+<footer id="kontak"><p class="logo" data-logo></p><div data-kontak class="tautan"></div><div class="alamat"><p data-isi="alamat"></p><p data-isi="jam"></p></div></footer>
+<script src="config.js"></script><script src="gaya.js"></script><script src="inti.js"></script>
+</body>
+</html>

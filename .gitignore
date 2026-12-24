@@ -1,0 +1,6 @@
+dist/
+server/_isi.js
+node_modules/
+prompt/
+.wrangler/
+.dev.vars

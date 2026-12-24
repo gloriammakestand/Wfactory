@@ -1,0 +1,30 @@
+/* Rilis: panggung gelap dengan satu lampu. Baju menyala saat lampunya lewat. */
+:root{--tepi:clamp(20px,5vw,80px)}
+.atas{position:fixed;inset:0 0 auto;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:18px var(--tepi) 30px;background:linear-gradient(var(--latar) 40%,transparent);pointer-events:none}.atas>*{pointer-events:auto}
+.logo{font-family:var(--judul);font-size:1.2rem;text-decoration:none;line-height:1}
+.tas-btn{min-height:44px}.tas-btn:hover{color:var(--redup)}.tas-btn b{font-weight:500;margin-left:4px;font-variant-numeric:tabular-nums}
+.panggung{position:relative;height:100svh;min-height:560px;overflow:hidden;display:flex;justify-content:space-between;align-items:flex-end;gap:30px;padding:0 var(--tepi) clamp(34px,7svh,66px)}
+.panggung::before{content:"";position:absolute;inset:0;background:radial-gradient(circle 46vmax at var(--x,50%) var(--y,42%),color-mix(in srgb,var(--kedua) 62%,transparent),transparent)}
+.benda{position:absolute;left:50%;top:47%;width:min(66vw,70svh);translate:-50% -50%}.benda .foto{height:72svh}
+.gelap{filter:brightness(.2) saturate(.5)}
+.sorot{-webkit-mask:radial-gradient(circle var(--besar,21vmax) at var(--mx,50%) var(--my,40%),#000 20%,transparent);mask:radial-gradient(circle var(--besar,21vmax) at var(--mx,50%) var(--my,40%),#000 20%,transparent)}
+.depan,.hitung{position:relative;z-index:2}
+.depan h1{font-size:clamp(1.9rem,3.5vw,3.5rem);line-height:1.14;max-width:11em}
+.depan p{max-width:38ch;margin-top:16px;color:var(--redup)}
+.hitung{flex-shrink:0;text-align:right}#hitung{font-variant-numeric:tabular-nums;color:var(--redup);margin-bottom:6px}#hitung b{color:var(--teks);font-weight:500}#hitung span+span{margin-left:14px}
+.lapis{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(24px,6vw,110px);width:calc(100% - var(--tepi)*2);margin:0 var(--tepi);min-height:92svh;border-top:1px solid var(--garis);padding:7vh 0}
+.lapis:nth-child(even) .g{order:2}
+.lapis .g{display:grid;place-items:center;position:relative}
+.lapis .g::before{content:"";position:absolute;inset:-6%;background:radial-gradient(closest-side,color-mix(in srgb,var(--kedua) 80%,transparent),transparent);opacity:var(--s,1)}
+.lapis .baju,.lapis .foto{position:relative;width:min(76%,58vh);height:auto;filter:brightness(calc(.2 + .8*var(--s,1)))}.lapis .foto{aspect-ratio:4/5}
+.lapis .t{display:grid;gap:16px;justify-items:start}
+.lapis h2,.tentang h2{font-size:clamp(1.5rem,2.5vw,2.4rem);line-height:1.2}
+.lapis p{color:var(--redup);max-width:38ch}.lapis .h{font-variant-numeric:tabular-nums}
+.stok{display:block;width:min(280px,100%);font-size:.94rem;color:var(--redup)}.stok i{display:block;height:1px;background:var(--garis);margin-bottom:10px}.stok i::after{content:"";display:block;height:1px;width:var(--n);background:var(--teks);transform-origin:0 0;transition:transform 1.6s .2s var(--halus)}
+html:not([data-gerak=mati]) .lapis:not(.tampak) .stok i::after{transform:scaleX(0)}
+.tentang{border-top:1px solid var(--garis);margin:0 var(--tepi);padding:clamp(100px,20vh,200px) 0;display:grid;gap:24px;justify-items:center;text-align:center}
+.tentang p{max-width:50ch;font-size:1.12rem;color:var(--redup)}
+.janji{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 34px;margin-top:14px}
+footer{display:grid;grid-template-columns:1fr auto 1fr;gap:26px;align-items:end;margin:0 var(--tepi);padding:34px 0 42px;border-top:1px solid var(--garis)}
+.tautan{display:flex;gap:24px;flex-wrap:wrap}.tautan a{text-underline-offset:5px;text-decoration-thickness:1px}.alamat{text-align:right;color:var(--redup)}
+@media(max-width:760px){.panggung{flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:16px}.benda{top:37%;width:min(84vw,52svh)}.hitung{text-align:left}.lapis{grid-template-columns:1fr;min-height:0;gap:26px;padding:48px 0}.lapis:nth-child(even) .g{order:0}.lapis .baju{width:72%}footer{grid-template-columns:1fr}.alamat{text-align:left}}

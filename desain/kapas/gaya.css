@@ -1,0 +1,13 @@
+/* Kapas: foto selebar layar, huruf kecil yang renggang, semuanya di tengah */
+.sampul{height:100svh;min-height:520px;display:grid;align-items:end;justify-items:center;text-align:center;padding:0 var(--tepi) clamp(56px,11vh,120px)}
+.sampul .kata{display:grid;justify-items:center;gap:14px}.sampul h1,.sampul h2{font-size:clamp(1.35rem,2.9vw,2.7rem);text-transform:uppercase;letter-spacing:.2em;margin-right:-.2em;line-height:1.35;max-width:22em}.sampul p{max-width:44ch}.sampul .tombol-garis{margin-top:12px;min-width:190px}
+html[data-gerak=penuh] .masuk-sekali h1{animation:renggang 2.4s var(--halus) both}html:not([data-gerak=mati]) .masuk-sekali>*{animation:pudar 1.8s .2s both}html[data-gerak=penuh] .masuk-sekali h1{animation:renggang 2.6s var(--halus) both}@keyframes renggang{from{opacity:0;letter-spacing:.42em;margin-right:-.42em}}
+html[data-gerak=penuh] main>.sampul:first-child .foto{animation:dekat 7s var(--halus) both}@keyframes dekat{from{scale:1.09}}
+.banner{height:86svh}.banner .foto{height:116%;translate:0 calc(var(--geser,0)*-14%)}
+.logo{text-transform:uppercase;letter-spacing:.24em;margin-right:-.24em}.kepala .logo{font-size:1.25rem}.kepala nav{font-size:.94rem}
+.ubinan{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:clamp(10px,1.2vw,18px);padding:clamp(10px,1.2vw,18px)}.ubin .g{aspect-ratio:3/4}.ubin .n{display:block;text-align:center;text-transform:uppercase;letter-spacing:.18em;font-size:.9rem;padding:18px 0 6px}
+section>h2{text-align:center;text-transform:uppercase;letter-spacing:.2em;margin-right:-.2em;font-size:clamp(1.05rem,1.7vw,1.45rem)}
+.baru,.koleksi{padding:clamp(70px,13vh,140px) var(--tepi)}.baru .rak,.koleksi .rak{margin-top:clamp(30px,5vh,54px)}.saringan{justify-content:safe center;margin-top:22px}.kartu{text-align:center;align-items:center}
+.tentang{display:grid;grid-template-columns:1fr 1fr;align-items:center}.tentang .g{position:relative;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;background:color-mix(in srgb,var(--kedua) 45%,var(--latar))}.tentang .g .baju{width:64%}.tentang>div:last-child{padding:clamp(34px,7vw,120px)}.tentang h2{text-align:left;text-transform:uppercase;letter-spacing:.2em;font-size:clamp(1.05rem,1.7vw,1.45rem);margin-bottom:20px}.tentang p{max-width:46ch;color:var(--redup)}.janji{display:grid;gap:8px;margin-top:28px}.janji span{padding-top:8px;border-top:1px solid var(--garis)}
+.kaki{border:0}
+@media(max-width:820px){.ubinan{grid-template-columns:repeat(var(--n,3),68vw);overflow-x:auto;scroll-snap-type:x mandatory}.ubin{scroll-snap-align:center}.tentang{grid-template-columns:1fr}.kepala .logo{font-size:1.05rem}}
