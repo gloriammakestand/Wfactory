@@ -19,7 +19,15 @@
     bingkai: ['Libre Caslon Display', 'Karla:wght@400;500;600'],
     lari: ['Saira Semi Condensed:wght@400;500;600', 'Saira:wght@400;500;600', 500],
     pahat: ['Afacad:wght@400;500;600', 'Afacad:wght@400;500;600', 400],
-    senja: ['Forum', 'Figtree:wght@400;500;600']
+    senja: ['Forum', 'Figtree:wght@400;500;600'],
+    serat: ['Red Hat Display:wght@400;500;600', 'Red Hat Text:wght@400;500;600', 500],
+    gulung: ['Antic Didone', 'Nunito Sans:wght@400;500;600'],
+    kerah: ['Schibsted Grotesk:wght@400;500;600', 'Schibsted Grotesk:wght@400;500;600', 400],
+    lengkung: ['Bellefair', 'Mulish:wght@400;500;600'],
+    motif: ['Marcellus', 'Karla:wght@400;500;600'],
+    mungil: ['Quicksand:wght@400;500;600', 'Quicksand:wght@400;500;600', 500],
+    dahan: ['Buda:wght@300', 'Mulish:wght@400;500;600', 300],
+    majalah: ['Rufina:wght@400;700', 'Hanken Grotesk:wght@400;500;600']
   };
   const DASAR = {
     nama: 'Nama Toko', tagline: '', logo: '', huruf: 'etalase', animasi: 'penuh',
@@ -125,7 +133,7 @@ ${P.tali ? `<path d="${P.tali}" fill="${w}"/><path d="${P.tali}" fill="${hitam(g
   }
   function pasangRak() {
     const semua = C.produk.map((p, i) => ({ p, i })), K = semuaKategori(); if (saring && !K.includes(saring)) saring = '';
-    $$('[data-foto]').forEach(e => { const f = gambarSah(ambil(C, e.dataset.foto)), p = C.produk[Number(e.dataset.cadangan) || 0]; e.classList.toggle('bergambar', !!(f || (p && gambarSah(p.foto)))); e.innerHTML = f ? `<img class="foto" src="${aman(f)}" alt="">` : p ? rupa(p).replace(' loading="lazy"', '') : ''; });
+    $$('[data-foto]').forEach(e => { const f = gambarSah(ambil(C, e.dataset.foto)), p = C.produk[Number(e.dataset.cadangan) || 0]; e.classList.toggle('bergambar', !!(f || (p && gambarSah(p.foto)))); const awal = !!e.closest('main > :first-child'), g = f ? `<img class="foto" src="${aman(f)}" alt="" loading="lazy">` : p ? rupa(p) : ''; e.innerHTML = awal ? g.replace(' loading="lazy"', e.dataset.foto === 'hero.foto' ? ' fetchpriority="high"' : '') : g; });
     $$('[data-banner]').forEach(e => { e.hidden = !(C.banner.judul || C.banner.foto); });
     $$('[data-menu]').forEach(e => { e.innerHTML = K.slice(0, Number(e.dataset.maks) || 5).map(k => `<a href="#koleksi" data-saring="${aman(k)}">${aman(k)}</a>`).join(''); });
     // Tiap kategori diwakili foto produk pertamanya
