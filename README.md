@@ -7,8 +7,26 @@ Toko template web untuk toko kaos dan pakaian, di `web.fucktherules.my.id`.
 - `desain/_dasbor/`: dasbor toko milik pembeli paket Siap pakai. `kelola/` halamannya, `_worker.js` servernya. Keduanya dipasang bersama situs di akun Cloudflare pembeli, dan datanya disimpan di database D1 pada akun yang sama. Contohnya bisa dicoba di `/demo/<desain>/kelola/`.
 - Pembayaran di toko pembeli: QRIS statis dan daftar rekening yang diisi di editor atau dasbor, dengan bukti bayar yang dicek manual. Pembeli paket Siap pakai juga bisa memasang server key Midtrans miliknya sendiri di dasbor. Kunci itu disimpan terenkripsi di D1 milik pembeli, dan uangnya tidak melewati Wfactory.
 - `server/`: API pesanan, Midtrans, dan penerbitan ke Cloudflare milik pembeli. Skema database di `skema.sql`.
+- `public/wilayah.json`: provinsi, kota, dan kecamatan beserta kodenya, dari [emsifa/api-wilayah-indonesia](https://github.com/emsifa/api-wilayah-indonesia). Ikut dipasang di situs pembeli yang punya dasbor.
+- `public/contoh-ongkir.js`: tarif contoh untuk mencoba checkout di `/demo/<desain>/?contoh=ongkir`. Tidak ikut dipasang di situs pembeli.
 
 `npm run build` menyusun `dist/`. `npm test` menguji server tanpa jaringan.
+
+## Paket dan cek ongkir
+
+| Paket | Harga | Isi |
+| --- | --- | --- |
+| Prompt mentah | Rp15.000 | teks prompt |
+| Template | Rp49.000 | ZIP situs |
+| Siap pakai | Rp55.000 | situs online dan dasbor |
+| Siap pakai + Ongkir | Rp80.000 | ditambah cek ongkir, berlaku selamanya |
+| Langganan ongkir | Rp200.000 per 30 hari | sampai 10.000 cek per bulan, diperpanjang manual |
+
+Naik paket membayar selisih harga (`POST /api/naik`) dan dicatat di tabel `tambahan`. Situs pembeli tidak perlu diterbitkan ulang, karena servernya menanyakan haknya ke `GET /api/toko/hak`.
+
+Paket Siap pakai + Ongkir memakai akun api.co.id gratis milik pembeli (1.000 cek per bulan). Kuncinya disimpan terenkripsi di D1 pembeli. Selama berlangganan, tarif diambil lewat `POST /api/toko/tarif`, yang meneruskannya ke `GERBANG_BAYAR/ongkir` dan memakai kuota api.co.id toko baju. Karena itu langganan mati sampai dinyalakan di `/admin/`.
+
+Situs pembeli diterbitkan dengan variabel `KUNCI` (kunci dasbor), `KODE` (kode pesanan), `WFACTORY` (alamat toko ini), dan `ONGKIR` (`1` kalau paketnya sudah termasuk ongkir saat diterbitkan).
 
 ## Pengaturan di Cloudflare Pages
 
@@ -27,7 +45,7 @@ Proyek Pages `wfactory` menerima unggahan langsung dan tidak tersambung ke GitHu
 
 Lewat `GERBANG_BAYAR` pembayarannya memakai mode Midtrans toko baju, yaitu Production, jadi uangnya asli.
 
-Harga, desain yang dijual, prompt, dan nomor bantuan diubah dari `/admin/`. Nomor bantuan juga tampil di halaman syarat, `/syarat/`. Semuanya tersimpan di tabel `atur`.
+Harga, desain yang dijual, prompt, langganan ongkir, dan nomor bantuan diubah dari `/admin/`. Nomor bantuan dipakai semua tombol WhatsApp, termasuk Website custom. Bagian itu tidak tampil selama nomornya kosong. Semuanya tersimpan di tabel `atur`.
 
 Isi prompt mentah tidak disimpan di repo ini. Letaknya di tabel `atur` dengan kunci `prompt:_umum` dan `prompt:<desain>`.
 
