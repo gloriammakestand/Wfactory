@@ -5,7 +5,7 @@
     + 'float r=sqrt(1.-l)*.74*uJari,a=1.6/s,d=length(fract(g)-.5),t=smoothstep(r+a,r-a,d)*step(.02,r);vec3 k=mix(uKertas,uTinta,t);vec2 z=(px-uTitik*uUkur)/min(uUkur.x,uUkur.y);float b=1.-smoothstep(.0,.05,length(z)-uFoto+(d-.5)*.05);gl_FragColor=vec4(mix(k,foto(v),b),1.);}';
   window.Desain = (C, u) => {
     const { $ } = u, P = C.produk, L = P.slice(0, 5), M = $('#cetak'), mati = u.gerak === 'mati', akar = document.documentElement, daftar = [G.awal(C), ...L]; M.style.setProperty('--n', L.length); G.terbaca('cerita', $('#cerita'), C.tentang.teks);
-    if (mati) return G.diam($('#ket'), P.slice(0, 8), u); $('#ket').classList.remove('diam-isi'); const pilih = G.keterangan($('#ket'), L, u), lukis = G.pentas($('#kanvas'), $('#cadangan'), daftar, u, WARNA, { uTinta: G.warna(C.warna.teks), uKertas: G.warna(C.warna.latar) });
+    if (mati) return G.diam($('#ket'), P.slice(0, 8), u); $('#ket').classList.remove('diam-isi'); const [tinta, kertas] = G.gelapDulu(C.warna.teks, C.warna.latar), pilih = G.keterangan($('#ket'), L, u), lukis = G.pentas($('#kanvas'), $('#cadangan'), daftar, u, WARNA, { uTinta: G.warna(tinta), uKertas: G.warna(kertas) }, C.warna.kedua);
     G.babak('cetak', M, p => { maju = p; }, { diam: 0, lama: 190 });
     G.tiap('titik', (dt, t) => {
       if (!G.tampak(M)) return; tahan -= dt; ada = G.kejar(ada, tahan > 0 ? 1 : .0, dt, 420); x = G.kejar(x, tx, dt, 150); y = G.kejar(y, ty, dt, 150);
@@ -14,6 +14,6 @@
       const kc = Math.max(jadi * 1.6, awal ? ada * .19 * (1 - jadi) : 0), a = awal && jadi < .05 ? x : .5, b = awal && jadi < .05 ? y : .45, d = Math.min(1.75, devicePixelRatio || 1), puncak = akhir ? 0 : Math.sin(campur * Math.PI); akar.classList.toggle('sudah', m > .3); pilih(i > 0 && (akhir || f < .82) ? i - 1 : f > .92 && !akhir ? i : -1);
       lukis(Math.min(i, daftar.length - 2), campur, t, { uKe: akhir ? 1 : 0, uJari: 1 + Math.sin(t / 1300) * .04, uSel: (innerWidth < 821 ? 8 : 11) + puncak * 9, uFoto: kc < .01 ? -.2 : kc, uTitik: [a, b], uSkala: d });
     });
-    if (sudah) return; sudah = true; const ikut = e => { const r = $('#layar').getBoundingClientRect(); tx = (e.clientX - r.left) / r.width; ty = (e.clientY - r.top) / r.height; if (tahan <= 0 && ada < .05) { x = tx; y = ty; } tahan = 1600; }; $('#layar').addEventListener('pointermove', ikut, { passive: true }); $('#layar').addEventListener('pointerdown', ikut, { passive: true });
+    if (sudah) return; sudah = true; const ikut = e => { const r = $('#layar').getBoundingClientRect(), a = innerWidth < 821 ? 60 : 68; tx = (e.clientX - r.left) / r.width; ty = (e.clientY - r.top - a) / (r.height - a); if (tahan <= 0 && ada < .05) { x = tx; y = ty; } tahan = 1600; }; $('#layar').addEventListener('pointermove', ikut, { passive: true }); $('#layar').addEventListener('pointerdown', ikut, { passive: true });
   };
 })();

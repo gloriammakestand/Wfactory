@@ -68,10 +68,10 @@
     kepala(el) { G.tiap('kepala', () => akar.classList.toggle('pudar', el.getBoundingClientRect().bottom < 70)); },
     /* Deretan foto selebar kanvas yang digambar satu shader: foto a, foto b, dan nilai t di antaranya.
        Kalau WebGL tidak bisa dipakai, foto di dalam wadah cadangan bergantian memudar */
-    pentas(kanvas, cadangan, daftar, u, warna, seragam = {}) {
+    pentas(kanvas, cadangan, daftar, u, warna, seragam = {}, alas) {
       const A = kanvas.gl2 || (kanvas.gl2 = G.gl(kanvas, 'attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;v.y=1.-v.y;gl_Position=vec4(a,0.,1.);}', 'precision mediump float;varying vec2 v;uniform sampler2D uA,uB;uniform vec2 uUkur;uniform float uT,uWaktu;' + warna)); let T = {}, bentuk = 0, rusak = !A, lama = -1;
       cadangan.innerHTML = daftar.map(p => `<span>${u.rupa(p)}</span>`).join('');
-      const pakai = i => { if (rusak || T[i] || !daftar[i]) return; T[i] = 'antre'; const b = bentuk, s = 1024 / Math.max(1, bentuk); G.lukisan(daftar[i], u, bentuk > 1 ? 1024 : 1024 * bentuk, bentuk > 1 ? s : 1024).then(k => { if (b === bentuk) T[i] = A.tekstur(k); }).catch(() => { rusak = true; kanvas.hidden = true; }); };
+      const pakai = i => { if (rusak || T[i] || !daftar[i]) return; T[i] = 'antre'; const b = bentuk, s = 1024 / Math.max(1, bentuk); G.lukisan(daftar[i], u, bentuk > 1 ? 1024 : 1024 * bentuk, bentuk > 1 ? s : 1024, alas).then(k => { if (b === bentuk) T[i] = A.tekstur(k); }).catch(() => { rusak = true; kanvas.hidden = true; }); };
       if (A && !kanvas.siap) { kanvas.siap = 1; const { gl } = A, b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); const a = gl.getAttribLocation(A.P, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); }
       return (i, t, waktu, nilai = {}) => {
         const n = t > .5 ? i + 1 : i; if (n !== lama) { lama = n; [...cadangan.children].forEach((e, j) => e.classList.toggle('kini', j === n)); } if (rusak) return; const r = Math.round(kanvas.clientWidth / Math.max(1, kanvas.clientHeight) * 20) / 20; if (r !== bentuk) { bentuk = r; T = {}; } pakai(i); pakai(i + 1);
@@ -81,6 +81,8 @@
     },
     // Warna CSS menjadi [r, g, b] 0 sampai 1
     warna: s => { const x = G.kotakWarna || (G.kotakWarna = document.createElement('canvas').getContext('2d', { willReadFrequently: true })); x.fillStyle = s; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => v / 255); },
+    // Urutkan warna dari yang paling gelap. Dipakai desain yang butuh tinta dan kertas, juga pada palet bernuansa malam
+    gelapDulu: (...w) => w.map(s => { const [r, g, b] = G.warna(s); return [.2126 * r + .7152 * g + .0722 * b, s]; }).sort((a, b) => a[0] - b[0]).map(x => x[1]),
     /* WebGL seperlunya. Mengembalikan null kalau HP-nya tidak mendukung, supaya desain memakai foto biasa */
     gl(kanvas, verteks, warna) {
       const gl = kanvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true }); if (!gl) return null; const P = gl.createProgram();
