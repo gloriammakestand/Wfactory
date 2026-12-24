@@ -18,7 +18,7 @@
   }
   let acuan = null;
   async function bukaDesain(id, palet) {
-    const idLama = desain; desain = id; $('#desain').value = id; const dasar = await bacaDasar(id); let lama = null;
+    const idLama = desain; desain = id; $('#desain').value = id; WF.lihat('desain:' + id); const dasar = await bacaDasar(id); let lama = null;
     if (kunci && !C) { const r = await fetch('/api/pesanan?isi=1&k=' + encodeURIComponent(kunci)); if (r.ok) { const p = await r.json(); desain = p.desain; lama = p.isi; $('#desain').value = desain; $('#desain').disabled = true; $('#beli').textContent = 'Simpan'; } else { location.replace('/pesanan/?k=' + encodeURIComponent(kunci)); return; } }
     if (!lama) try { lama = JSON.parse(localStorage.getItem(simpanan())); } catch (e) { /* abaikan */ }
     const sebelum = C; C = sebelum ? { ...pindahkan(sebelum, acuan, idLama, dasar), ...(lama ? { warna: lama.warna, huruf: lama.huruf } : {}) } : lama || JSON.parse(JSON.stringify(dasar)); acuan = dasar; for (const k of ['hero', 'banner', 'tentang', 'bayar']) C[k] = C[k] || {};

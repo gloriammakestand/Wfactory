@@ -2,7 +2,7 @@
    Pekerjaan berat (menyusun ZIP, menghitung hash) dilakukan di browser supaya server tetap ringan.
    Rahasia di Cloudflare: KUNCI_BAYAR (atau MIDTRANS_SERVER_KEY), SANDI_ADMIN, CF_CLIENT_ID, CF_CLIENT_SECRET. Database: DB (D1). */
 import { DESAIN, INTI, DASBOR } from './_isi.js';
-import { kantor } from './kantor.js';
+import { kantor, beritahu, hariWIB } from './kantor.js';
 import { isiPrompt } from './prompt.js';
 
 const HARGA = { siap: 55000, ongkir: 80000, template: 49000, prompt: 15000, langganan: 200000 };
@@ -82,8 +82,12 @@ async function cekBayar(env, p) {
   const lunas = (t === 'settlement' || (t === 'capture' && (!d.fraud_status || d.fraud_status === 'accept'))) && Math.round(Number(d.gross_amount)) === p.harga;
   let s = p.status;
   if (lunas) s = 'lunas'; else if (['refund', 'chargeback', 'partial_refund'].includes(t)) s = 'kembali'; else if (p.status === 'tunggu' && ['expire', 'cancel', 'deny', 'failure'].includes(t)) s = 'batal';
-  if (s !== p.status) { if (p.untuk) await terapkan(env, p, s, d.payment_type || ''); else await env.DB.prepare('UPDATE pesanan SET status = ?, metode = ?, dibayar = COALESCE(dibayar, ?) WHERE kode = ?').bind(s, d.payment_type || '', s === 'lunas' ? Date.now() : null, p.kode).run(); }
+  if (s !== p.status) { if (p.untuk) await terapkan(env, p, s, d.payment_type || ''); else await env.DB.prepare('UPDATE pesanan SET status = ?, metode = ?, dibayar = COALESCE(dibayar, ?) WHERE kode = ?').bind(s, d.payment_type || '', s === 'lunas' ? Date.now() : null, p.kode).run(); if (s === 'lunas') await beritahu(env).catch(e => console.error('kabar', e.message)); }
   return s;
+}
+export async function cekUlang(env, kode) {
+  const p = await env.DB.prepare('SELECT kode, harga, status FROM pesanan WHERE kode = ?').bind(kode).first(); if (!p) throw new Galat(404, 'Pesanan tidak ditemukan.'); if (!bayarSiap(env)) throw new Galat(503, 'Pembayaran belum tersambung.');
+  const s = await cekBayar(env, p); for (const t of (await env.DB.prepare("SELECT * FROM tambahan WHERE untuk = ? AND status = 'tunggu'").bind(kode).all()).results) await cekBayar(env, t); return s;
 }
 /* ---------- Naik paket dan langganan ongkir ----------
    Dijalankan sebagai satu transaksi, dan hanya kalau status di database belum berubah, supaya dua kabar yang datang bersamaan tidak menambah langganan dua kali. */
@@ -160,6 +164,11 @@ async function lihatPrompt(k, env) {
   const p = await cariLunas(env, k, ['prompt'], 'desain, paket, status, isi'), r = await env.DB.prepare('SELECT kunci, nilai FROM atur WHERE kunci IN (?, ?)').bind('prompt:_umum', 'prompt:' + p.desain).all();
   const P = Object.fromEntries(r.results.map(x => [x.kunci.slice(7), x.nilai])); if (!P._umum || !P[p.desain]) throw new Galat(503, 'Prompt sedang diperbarui. Coba lagi sebentar.');
   return new Response(isiPrompt(P, p.desain, JSON.parse(p.isi)), { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
+/* Hitungan kunjungan harian untuk /admin/. Hanya angka, tanpa alamat IP atau penanda pengunjung. */
+async function lihat(req, env) {
+  const a = String((await badan(req, 200)).apa || ''); if (a !== 'depan' && !(a.startsWith('desain:') && Object.hasOwn(DESAIN, a.slice(7)))) throw new Galat(400, 'Tidak dikenal.');
+  await env.DB.prepare('INSERT INTO kunjung (hari, apa, n) VALUES (?, ?, 1) ON CONFLICT (hari, apa) DO UPDATE SET n = n + 1').bind(hariWIB(Date.now()), a).run(); return new Response(null, { status: 204 });
 }
 async function lihatPesanan(url, env) {
   const k = url.searchParams.get('k');
@@ -262,6 +271,7 @@ export async function tangani(req, env) {
     switch (rute) {
       case 'GET /harga': return json(await daftarHarga(env));
       case 'GET /info': return json(await info(env));
+      case 'POST /lihat': return await lihat(req, env);
       case 'POST /pesanan': return await pesananBaru(req, env);
       case 'GET /pesanan': return await lihatPesanan(url, env);
       case 'PUT /pesanan': { const p = await cariLunas(env, k, URUT, 'kode, paket, status, alamat, basis'); if (p.basis && p.alamat) throw new Galat(409, 'Toko ini sudah online. Ubah isinya dari dasbor tokomu.'); await env.DB.prepare('UPDATE pesanan SET isi = ? WHERE kode = ?').bind(periksaIsi((await badan(req)).isi), p.kode).run(); return json({ ok: true }); }

@@ -40,12 +40,14 @@ Proyek Pages `wfactory` menerima unggahan langsung dan tidak tersambung ke GitHu
 | `KUNCI_BAYAR` | rahasia | kunci ECDSA P-256 (PKCS8, base64) untuk menandatangani permintaan ke `GERBANG_BAYAR`. Pasangan umumnya `WFACTORY_KUNCI` di `payment-worker/wrangler.toml` |
 | `MIDTRANS_SERVER_KEY` | rahasia | pilihan lain kalau `GERBANG_BAYAR` atau `KUNCI_BAYAR` kosong: server key dengan izin Write untuk Snap Checkout dan Read untuk Core API. Awalan `SB-` otomatis memakai mode uji |
 | `MIDTRANS_MODE` | teks | isi `sandbox` kalau `MIDTRANS_SERVER_KEY` adalah kunci mode uji tanpa awalan `SB-`. Tidak berlaku untuk `GERBANG_BAYAR` |
-| `SANDI_ADMIN` | rahasia | kata sandi untuk `/admin/`, minimal 8 huruf atau angka |
+| `SANDI_ADMIN` | rahasia | kata sandi awal untuk `/admin/`. Setelah diganti dari `/admin/`, kata sandi baru yang berlaku. Mengisi nilai lain di sini membatalkannya, jadi bisa dipakai kalau lupa |
 | `CF_CLIENT_ID`, `CF_CLIENT_SECRET` | rahasia | OAuth client untuk tombol "Terbitkan lewat Cloudflare". Izin yang diminta: `account-settings.read page.read page.write d1.read d1.write`. Tanpa ini pembeli menempel token |
 
 Lewat `GERBANG_BAYAR` pembayarannya memakai mode Midtrans toko baju, yaitu Production, jadi uangnya asli.
 
 Harga, desain yang dijual, prompt, langganan ongkir, dan nomor bantuan diubah dari `/admin/`. Nomor bantuan dipakai semua tombol WhatsApp, termasuk Website custom. Bagian itu tidak tampil selama nomornya kosong. Semuanya tersimpan di tabel `atur`.
+
+`/admin/` berisi ringkasan penjualan, pesanan, pembeli, harga, dan prompt. Kunjungan dihitung per hari di tabel `kunjung` lewat `POST /api/lihat`, tanpa penanda pengunjung. Kabar ke HP memakai Web Push tanpa isi: HP dibangunkan, lalu `/admin/sw.js` mengambil isinya dari `/api/admin/kabar` memakai sesi yang sudah masuk. Kunci VAPID dibuat sendiri dan disimpan di tabel `atur`.
 
 Isi prompt mentah tidak disimpan di repo ini. Letaknya di tabel `atur` dengan kunci `prompt:_umum` dan `prompt:<desain>`.
 
