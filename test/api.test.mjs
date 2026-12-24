@@ -62,6 +62,7 @@ test('tiap paket hanya membuka bagiannya', async () => {
   const { lunas, panggil, e } = siapkan(); isiContoh(e.DB); const t = await lunas('template', 'rilis'), r = await lunas('prompt', 'gantungan'), s = await lunas('siap', 'lembar'), g = async (j, p) => (await panggil('GET', `${j}?k=${p.k}`)).s;
   assert.deepEqual([await g('/berkas', t), await g('/prompt', t), await g('/terbit/mulai', t)], [200, 403, 403]); assert.deepEqual([await g('/berkas', r), await g('/prompt', r)], [403, 200]); assert.deepEqual([await g('/berkas', s), await g('/prompt', s), await g('/terbit/mulai', s)], [200, 403, 503]);
   const b = (await panggil('GET', '/berkas?k=' + t.k)).d; assert.deepEqual(Object.keys(b.berkas).sort(), ['gaya.css', 'gaya.js', 'index.html', 'inti.css', 'inti.js']); assert.equal(b.isi.nama, contoh('rilis').nama);
+  const m = await lunas('template', 'kibar'); assert.ok((await panggil('GET', '/berkas?k=' + m.k)).d.berkas['gerak.js']);
 });
 test('prompt terisi penuh untuk semua desain', async () => {
   const { lunas, panggil, e } = siapkan(), kosong = await lunas('prompt', 'etalase'); assert.equal((await panggil('GET', '/prompt?k=' + kosong.k)).s, 503); isiContoh(e.DB); for (const d of ['etalase', 'lembar', 'gantungan', 'rilis']) { const p = await lunas('prompt', d), t = (await panggil('GET', '/prompt?k=' + p.k)).d, c = contoh(d); assert.doesNotMatch(t, /\{\{|undefined|null|NaN/); assert.ok(t.includes(c.nama) && c.produk.every(x => t.includes(x.nama)) && t.includes(c.warna.aksen) && t.includes('# Desain: ' + d), d); }

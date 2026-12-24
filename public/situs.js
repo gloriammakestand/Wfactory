@@ -2,7 +2,7 @@
 window.Situs = (() => {
   const enc = new TextEncoder(), aman = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const biner = u => Uint8Array.from(atob(u.slice(u.indexOf(',') + 1)), c => c.charCodeAt(0)), EXT = { webp: 'webp', png: 'png', jpeg: 'jpg', jpg: 'jpg', gif: 'gif' };
-  // d = { desain, berkas: {nama: isi}, isi: config, dasbor?: {nama: isi} }. Hasil: { 'index.html': Uint8Array, ... }
+  // d = { desain, berkas: {nama: isi}, isi: config, dasbor?: {nama: isi}, catat?: true }. Hasil: { 'index.html': Uint8Array, ... }
   async function susun(d) {
     const C = { desain: d.desain, ...JSON.parse(JSON.stringify(d.isi)) }, f = {}, bawaan = {}; let n = 0;
     // Foto unggahan menjadi file di folder foto. Foto contoh yang belum diganti ikut disalin dari demo
@@ -13,8 +13,14 @@ window.Situs = (() => {
     for (const k in d.dasbor) f[k] = enc.encode(d.dasbor[k]);
     // Daftar daerah untuk formulir alamat dan cek ongkir
     { const r = await fetch('/wilayah.json'); if (!r.ok) throw new Error('Daftar daerah gagal dimuat. Coba lagi sebentar.'); f['wilayah.json'] = new Uint8Array(await r.arrayBuffer()); }
+    if (d.catat && d.berkas['gerak.js']) C.catatanFoto = await catat(C, f, d.desain).catch(() => ({}));
     f['config.js'] = enc.encode('// Semua isi toko ada di sini. Ubah teks di antara tanda kutip, lalu simpan.\nwindow.TOKO = ' + JSON.stringify(C, null, 2).replace(/\u2028|\u2029/g, ' ') + ';\n');
     return f;
+  }
+  // Desain beranimasi membaca warna dan latar tiap foto produk. Itu tidak boleh kalau situsnya dibuka langsung dari folder, jadi hasilnya dicatat lebih dulu
+  async function catat(C, f, desain) {
+    if (!window.Gerak) await new Promise((ok, gagal) => { const s = document.createElement('script'); s.src = `/demo/${desain}/gerak.js`; s.onload = ok; s.onerror = gagal; document.head.append(s); });
+    const h = {}; await Promise.all([...new Set((C.produk || []).map(p => p.foto).filter(x => f[x]))].map(async x => { const u = URL.createObjectURL(new Blob([f[x]])), r = await window.Gerak.periksa(u); URL.revokeObjectURL(u); if (r.img) h[x] = [+r.tembus, +r.atas.toFixed(3), ...r.rgb.map(Math.round), +r.netral].join(' '); })); return h;
   }
   const BACA = `CARA MEMAKAI
 

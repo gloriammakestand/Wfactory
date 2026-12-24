@@ -27,7 +27,19 @@
     motif: ['Marcellus', 'Karla:wght@400;500;600'],
     mungil: ['Quicksand:wght@400;500;600', 'Quicksand:wght@400;500;600', 500],
     dahan: ['Buda:wght@300', 'Mulish:wght@400;500;600', 300],
-    majalah: ['Rufina:wght@400;700', 'Hanken Grotesk:wght@400;500;600']
+    majalah: ['Rufina:wght@400;700', 'Hanken Grotesk:wght@400;500;600'],
+    hampar: ['Epilogue:wght@300;400;500;600', 'Epilogue:wght@300;400;500;600', 400],
+    lipat: ['Oranienbaum', 'Commissioner:wght@400;500;600'],
+    jatuh: ['Bricolage Grotesque:wght@300;400;500;600', 'Bricolage Grotesque:wght@300;400;500;600', 500],
+    lensa: ['Outfit:wght@300;400;500;600', 'Outfit:wght@300;400;500;600', 300],
+    aksara: ['Anybody:wdth,wght@50..150,200..800', 'Onest:wght@400;500;600', 500],
+    mosaik: ['Sora:wght@300;400;500;600', 'Sora:wght@300;400;500;600', 300],
+    lorong: ['Host Grotesk:wght@300;400;500;600', 'Host Grotesk:wght@300;400;500;600', 300],
+    cair: ['Shippori Mincho:wght@400;500', 'Zen Kaku Gothic New:wght@400;500;700', 400],
+    kibar: ['Cormorant:wght@300;400;500', 'DM Sans:wght@400;500;600', 400],
+    warna: ['Big Shoulders Display:wght@500;600;700', 'Onest:wght@400;500;600', 700],
+    putar: ['Unbounded:wght@300;400;500', 'Onest:wght@400;500;600', 300],
+    tirai: ['Inter Tight:wght@400;500;600', 'Inter Tight:wght@400;500;600', 500]
   };
   const DASAR = {
     nama: 'Nama Toko', tagline: '', logo: '', huruf: 'etalase', animasi: 'penuh',
@@ -87,6 +99,8 @@ ${P.tali ? `<path d="${P.tali}" fill="${w}"/><path d="${P.tali}" fill="${hitam(g
   }
   // Kecilkan tulisan sablon yang lebih lebar dari dada baju
   const rapikan = () => $$('text.muat').forEach(t => { try { const l = t.getBBox().width; if (l > 178) t.setAttribute('font-size', parseFloat(t.getAttribute('font-size')) * 178 / l); } catch (e) { /* belum tampil */ } });
+  // Judul yang panjang mengecil sendiri supaya tetap muat di layar pembuka
+  const susut = (t, n = 30) => Math.max(.5, Math.min(1, n / Math.max(1, String(t || '').length))).toFixed(2);
   const rupa = p => { const f = gambarSah(p.foto); return f ? `<img class="foto" src="${aman(f)}" alt="${aman(p.nama)}" loading="lazy">` : baju(p); };
 
   /* ---------- Tema dan isi ---------- */
@@ -95,7 +109,7 @@ ${P.tali ? `<path d="${P.tali}" fill="${w}"/><path d="${P.tali}" fill="${hitam(g
     const g = document.documentElement.style, h = [...(HURUF[C.huruf] || HURUF.etalase)], nm = s => `"${s.split(':')[0]}"`;
     for (const k in w) { g.setProperty('--' + k, w[k]); g.setProperty('--di-' + k, k === 'latar' ? w.teks : diAtas(w[k])); }
     g.setProperty('--judul', nm(h[0]) + ', system-ui, sans-serif'); g.setProperty('--isi', nm(h[1]) + ', system-ui, sans-serif');
-    g.setProperty('--tebal', h[2] || 400); h.length = 2;
+    g.setProperty('--tebal', h[2] || 400); g.setProperty('--muat', susut((C.hero || {}).judul)); h.length = 2;
     const url = 'https://fonts.googleapis.com/css2?' + [...new Set(h)].map(x => 'family=' + x.replace(/ /g, '+')).join('&') + '&display=swap';
     let l = $('#huruf'); if (!l) { l = document.createElement('link'); l.id = 'huruf'; l.rel = 'stylesheet'; document.head.append(l); }
     if (l.getAttribute('href') !== url) { l.onload = () => Promise.all(h.map(x => document.fonts.load('400 40px ' + nm(x)).catch(() => 0))).then(() => dispatchEvent(new Event('huruf-siap'))); l.setAttribute('href', url); }
@@ -379,7 +393,7 @@ ${rinci}<div class="k-aksi">${p.lokal ? '' : '<label class="b-bukti"><span>Lampi
     C.produk = (C.produk || []).filter(p => !p.sembunyi).map(p => ({ ...p, harga: Number(p.harga) || 0, coret: Number(p.coret) || 0 }));
     pasangTema(); pasangIsi(); kerangka(); pasangRak(); muat(); hitung();
     const wa = nomorWA(), W = $('.wa'); W.hidden = !wa || C.tombolWa === false; W.href = `https://wa.me/${wa}?text=${encodeURIComponent(`Halo ${C.nama}, saya mau tanya.`)}`;
-    if (window.Desain) window.Desain(C, { $, $$, aman, rp, rupa, baju, kartu, kategori, ikon, gerak: document.documentElement.dataset.gerak });
+    if (window.Desain) window.Desain(C, { $, $$, aman, rp, rupa, baju, kartu, kategori, ikon, susut, gerak: document.documentElement.dataset.gerak });
     amati(); rapikan(); document.documentElement.classList.add('siap');
     if ($('#keranjang').open) menuju(langkah);
   }
