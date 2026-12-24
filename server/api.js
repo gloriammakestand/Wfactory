@@ -170,6 +170,7 @@ async function lihatPesanan(url, env) {
   let tunggu = null; if (p.status === 'lunas') { const t = await env.DB.prepare("SELECT * FROM tambahan WHERE untuk = ? AND status = 'tunggu' AND dibuat > ? ORDER BY dibuat DESC LIMIT 1").bind(p.kode, kini - 864e5).first(); if (t) {
     if (bayarSiap(env) && kini - t.dicek > 4000) { await env.DB.prepare('UPDATE tambahan SET dicek = ? WHERE kode = ?').bind(kini, t.kode).run(); t.status = await cekBayar(env, t); }
     if (t.status === 'tunggu') tunggu = { ke: t.ke, harga: t.harga, bayar: t.bayar }; else Object.assign(p, await env.DB.prepare('SELECT paket, langganan FROM pesanan WHERE kode = ?').bind(p.kode).first()); } }
+  if (p.status === 'lunas') p.harga += (await env.DB.prepare("SELECT COALESCE(SUM(harga), 0) AS n FROM tambahan WHERE untuk = ? AND status = 'lunas' AND ke <> 'langganan'").bind(p.kode).first()).n; // total yang sudah dibayar untuk paketnya
   const i = p.status === 'lunas' ? await info(env) : null, L = i && p.paket === 'ongkir' ? { harga: i.harga.langganan, buka: i.langganan, sampai: p.langganan || 0, terpakai: await pakaiBulan(env, p.kode), batas: LANGGANAN.batas } : null;
   return json({ kode: p.kode, desain: p.desain, paket: p.paket, harga: p.harga, nama: p.nama, status: p.status, bayar: p.status === 'tunggu' ? p.bayar : '', alamat: p.alamat || '', tombolIzin: !!env.CF_CLIENT_ID, tunggu, naik: i ? pilihanNaik(p, i.harga) : [], langganan: L, bantuan: i ? i.bantuan : '', dasbor: p.status === 'lunas' && p.alamat && p.basis ? `${p.alamat}/kelola/#kunci=${await kunciDasbor(p.k)}` : '' });
 }
