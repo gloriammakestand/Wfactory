@@ -1,0 +1,31 @@
+(function () {
+  const G = window.Gerak; let sudah = false, maju = 0, umur = 0, versi = 0, titik = null, ada = 0;
+  window.Desain = (C, u) => {
+    const { $ } = u, P = C.produk, n = Math.min(7, P.length), L = P.slice(0, n), M = $('#alat'), k = $('#kanvas'), x = k.getContext('2d'), w = C.warna, mati = u.gerak === 'mati'; M.style.setProperty('--n', n); G.terbaca('cerita', $('#cerita'), C.tentang.teks); if (mati) return G.diam($('#ket'), P.slice(0, 8), u); $('#ket').classList.remove('diam-isi');
+    const daftar = [G.awal(C), ...L], no = ++versi, pilih = G.keterangan($('#ket'), L, u); let T = {}, S = {};
+    // Pita lusi polos: warna palet yang berselang, dipakai sebelum foto pertama masuk
+    const polos = () => { const c = document.createElement('canvas'), y = c.getContext('2d'); c.width = S.a; c.height = S.b; const W = [w.aksen, w.kedua, w.teks, w.kedua]; for (let i = 0; i < S.K; i++) { y.fillStyle = W[i % 4]; y.fillRect(i * S.s, 0, S.s + 1, S.b); } return c; };
+    const ukur = () => { const W = k.clientWidth, H = k.clientHeight, hp = W < 821, d = Math.min(1.75, devicePixelRatio || 1), K = hp ? 7 : 8, bar = hp ? 8 : 10, s = Math.floor(Math.min(hp ? (W - 64) / K : W * .43 / K, (H - (hp ? 60 + 250 : 68 + 100)) / bar)); S = { W, H, hp, d, K, bar, s, a: K * s, b: bar * s, x: hp ? (W - K * s) / 2 : W - K * s - W * .07, y: hp ? 60 + 34 : 68 + (H - 68 - bar * s) / 2 }; k.width = Math.round(W * d); k.height = Math.round(H * d); T = { polos: polos() }; };
+    ukur(); window.tenun = { ukur }; const siap = i => { if (T[i] || !daftar[i]) return; T[i] = 1; const z = T; G.lukisan(daftar[i], u, Math.round(S.a * S.d), Math.round(S.b * S.d)).then(c => { if (no === versi && z === T) T[i] = c; }); }, isi = i => i < 0 ? T.polos : T[i] && T[i] !== 1 ? T[i] : null;
+    G.babak('alat', M, p => { maju = p; }, { diam: 0, lama: 170 });
+    // A pita tegak, B pita mendatar. t 0 sampai .5 pita B masuk, t .5 sampai 1 pita A ditarik keluar
+    const anyam = (A, B, t, ayun) => {
+      const { K, bar, s, a, b, x: X, y: Y } = S, masuk = j => { const p = G.antara(t, j / bar * .26, j / bar * .26 + .24); return (1 - p) * (a + 60) * (j % 2 ? 1 : -1); }, tarik = i => { const p = G.antara(t, .5 + i / K * .22, .5 + i / K * .22 + .28); return p * (b + 60) * (i % 2 ? 1 : -1); }, potong = (I, sx, sy, dx, dy, lw, lt) => { const f = I.width / a; x.drawImage(I, sx * f, sy * f, lw * f, lt * f, dx, dy, lw, lt); };
+      // Ujung benang di sekeliling anyaman
+      x.lineWidth = 1; x.strokeStyle = w.aksen; x.globalAlpha = .75; x.beginPath(); for (let i = 0; i < K * 5; i++) { const q = X + (i + .5) * s / 5, g = 13 + Math.sin(i * 2.7) * 5; x.moveTo(q, Y); x.lineTo(q + Math.sin(ayun + i * .7) * 2.4, Y - g); x.moveTo(q, Y + b); x.lineTo(q + Math.sin(ayun * 1.1 + i * .5) * 2.4, Y + b + g); } x.stroke(); x.globalAlpha = 1;
+      x.save(); x.beginPath(); x.rect(X, Y, a, b); x.clip(); if (t < .5 || !B) potong(A, 0, 0, X, Y, a, b); if (B) for (let j = 0; j < bar; j++) { const g = masuk(j); if (Math.abs(g) < a) potong(B, 0, j * s, X + g, Y + j * s, a, s); }
+      const kuat = Math.min(1, t * 6, (1 - t) * 6); if (B && t > 0) for (let i = 0; i < K; i++) { const g = tarik(i); if (Math.abs(g) >= b) continue; for (let j = 0; j < bar; j++) { if ((i + j) % 2) continue; const cx = X + i * s, cy = Y + j * s; x.save(); x.beginPath(); x.rect(cx, cy, s, s); x.clip(); potong(A, i * s, 0, cx, Y + g, s, b); x.restore(); } }
+      // Bayangan tipis di persilangan supaya pitanya terasa naik turun
+      if (B && kuat > 0) for (let i = 0; i < K; i++) for (let j = 0; j < bar; j++) { const cx = X + i * s, cy = Y + j * s, tegak = (i + j) % 2 === 0; if (tegak ? Math.abs(tarik(i)) > b * .9 : t > .5 && Math.abs(tarik(i)) > b * .9) continue; if (!tegak && Math.abs(masuk(j)) > a * .5) continue; if (tegak && Math.abs(masuk(j)) > a * .5) continue; const l = tegak ? x.createLinearGradient(cx, cy, cx, cy + s) : x.createLinearGradient(cx, cy, cx + s, cy); l.addColorStop(0, `rgb(0 0 0/${.42 * kuat})`); l.addColorStop(.2, '#0000'); l.addColorStop(.5, `rgb(255 255 255/${.07 * kuat})`); l.addColorStop(.8, '#0000'); l.addColorStop(1, `rgb(0 0 0/${.42 * kuat})`); x.fillStyle = l; x.fillRect(cx, cy, s, s); }
+      x.restore();
+    };
+    // Di dekat kursor, pita barang berikutnya mengintip di sela anyaman
+    const intip = (B, z) => { if (!titik || z < .02 || !B) return; const { K, bar, s, x: X, y: Y, a } = S, f = B.width / a; for (let i = 0; i < K; i++) for (let j = 0; j < bar; j++) { if ((i + j) % 2 === 0) continue; const cx = X + i * s, cy = Y + j * s, d = Math.hypot(cx + s / 2 - titik[0], cy + s / 2 - titik[1]) / s, q = G.jepit(1.9 - d * .72) * z; if (q <= .02) continue; const h = s * q; x.drawImage(B, i * s * f, (j * s + (s - h) / 2) * f, s * f, h * f, cx, cy + (s - h) / 2, s, h); const l = x.createLinearGradient(cx, cy, cx + s, cy); l.addColorStop(0, `rgb(0 0 0/${.4 * q})`); l.addColorStop(.2, '#0000'); l.addColorStop(.8, '#0000'); l.addColorStop(1, `rgb(0 0 0/${.4 * q})`); x.fillStyle = l; x.fillRect(cx, cy + (s - h) / 2, s, h); } };
+    G.tiap('tenun', (dt, t) => {
+      if (!G.tampak(M)) return; umur += dt; if (k.clientWidth !== S.W || Math.abs(k.clientHeight - S.H) > 90) ukur(); const N = n + 1, m = Math.min(N - .001, maju * (N - .25)), i = Math.floor(m), f = m - i; siap(i); siap(i + 1); x.setTransform(S.d, 0, 0, S.d, 0, 0); x.clearRect(0, 0, S.W, S.H); ada = G.kejar(ada, titik ? 1 : 0, dt, 260); document.documentElement.classList.toggle('sudah', m > .66);
+      // Pembuka: foto pertama dianyam ke pita polos mengikuti waktu, dan berhenti sebagai anyaman sampai digulir
+      const A = isi(i), B = isi(i + 1), g = i === 0 ? G.jepit((f - .02) / .3) : 0, mula = i === 0 && g < 1; if (mula) anyam(T.polos, A, Math.min(.5, umur / 3600) + g * .5, t / 700); else if (A) { const q = i < N - 1 ? G.jepit((f - .5) / .5) : 0; anyam(A, B, B ? q : 0, t / 700); if (q === 0) intip(B, ada); } pilih(i > 0 && f < .78 ? i - 1 : f >= .78 && i < n ? i : -1);
+    });
+    if (sudah) return; sudah = true; k.parentElement.addEventListener('pointermove', e => { const r = k.getBoundingClientRect(); titik = [e.clientX - r.left, e.clientY - r.top]; }, { passive: true }); k.parentElement.addEventListener('pointerleave', () => { titik = null; });
+  };
+})();
