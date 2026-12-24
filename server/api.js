@@ -150,7 +150,11 @@ async function izinToken(req, url, env) {
 const SKEMA_TOKO = `CREATE TABLE IF NOT EXISTS toko (id INTEGER PRIMARY KEY CHECK (id = 1), isi TEXT NOT NULL, versi INTEGER NOT NULL, diubah INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS sandi (id INTEGER PRIMARY KEY CHECK (id = 1), garam TEXT NOT NULL, hash TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS foto (id TEXT PRIMARY KEY, tipe TEXT NOT NULL, isi TEXT NOT NULL, dibuat INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS coba (ip TEXT NOT NULL, waktu INTEGER NOT NULL);`;
+CREATE TABLE IF NOT EXISTS coba (ip TEXT NOT NULL, waktu INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS pesanan (id TEXT PRIMARY KEY, kunci TEXT NOT NULL, status TEXT NOT NULL, cara TEXT NOT NULL, nama TEXT NOT NULL, wa TEXT NOT NULL, alamat TEXT NOT NULL, catatan TEXT, barang TEXT NOT NULL, subtotal INTEGER NOT NULL, ongkir INTEGER NOT NULL, unik INTEGER NOT NULL, total INTEGER NOT NULL, bayar TEXT, dicek INTEGER NOT NULL DEFAULT 0, ip TEXT, dibuat INTEGER NOT NULL, diubah INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS pesanan_waktu ON pesanan (dibuat);
+CREATE TABLE IF NOT EXISTS bukti (id TEXT PRIMARY KEY, tipe TEXT NOT NULL, isi TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS rahasia (id TEXT PRIMARY KEY, isi TEXT NOT NULL);`;
 const RUTE_TOKO = JSON.stringify({ version: 1, include: ['/', '/api/*', '/foto/u/*'], exclude: [] }), HEADER_TOKO = '/*\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: SAMEORIGIN\n  Referrer-Policy: strict-origin-when-cross-origin\n/kelola/*\n  Referrer-Policy: no-referrer\n';
 const slug = s => String(s).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '') || 'toko';
 async function siapkanProyek(req, url, env) {

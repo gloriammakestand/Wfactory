@@ -1,6 +1,6 @@
 /* Server kecil milik satu toko. Menyajikan isi toko dari database dan melayani dasbor di /kelola/.
    Berjalan di akun Cloudflare pemilik toko. DB = database D1, KUNCI = rahasia dari halaman pesanan Wfactory. */
-const JAM = 36e5, LAMA_MASUK = 30 * 24 * JAM, BATAS_ISI = 500000, BATAS_FOTO = 1300000, MAKS_PRODUK = 100;
+const JAM = 36e5, LAMA_MASUK = 30 * 24 * JAM, BATAS_ISI = 500000, BATAS_FOTO = 1300000, BATAS_BUKTI = 900000, MAKS_PRODUK = 100, HARI = 24 * JAM;
 const TIPE = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png' };
 
 class Galat extends Error { constructor(status, pesan) { super(pesan); this.status = status; } }
@@ -49,12 +49,12 @@ async function badan(req, batas = 4000) {
   const t = await req.text(); if (t.length > batas) throw new Galat(413, 'Isi toko terlalu besar.');
   try { return JSON.parse(t) || {}; } catch (e) { throw new Galat(400, 'Kiriman tidak terbaca.'); }
 }
-async function lihatIsi(req, env) {
+async function isiToko(req, env) {
   const t = await env.DB.prepare('SELECT isi, versi FROM toko WHERE id = 1').first();
-  if (t) return json({ isi: JSON.parse(t.isi), versi: t.versi });
+  if (t) return { isi: JSON.parse(t.isi), versi: t.versi };
   // Belum pernah diubah dari dasbor, jadi pakai isi saat situs diterbitkan
   const awal = await (await env.ASSETS.fetch(new URL('/config.js', req.url))).text();
-  return json({ isi: JSON.parse(awal.slice(awal.indexOf('{'), awal.lastIndexOf('}') + 1)), versi: 0 });
+  return { isi: JSON.parse(awal.slice(awal.indexOf('{'), awal.lastIndexOf('}') + 1)), versi: 0 };
 }
 function periksa(isi) {
   if (!isi || typeof isi !== 'object' || Array.isArray(isi)) throw new Galat(400, 'Isi toko tidak terbaca.');
@@ -80,22 +80,110 @@ async function bersihkan(env, isi, kini) {
 
 /* ---------- Foto ---------- */
 const jenisFoto = b => b[0] === 0xff && b[1] === 0xd8 ? 'image/jpeg' : b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e ? 'image/png' : String.fromCharCode(...b.subarray(0, 4)) === 'RIFF' && String.fromCharCode(...b.subarray(8, 12)) === 'WEBP' ? 'image/webp' : '';
-async function unggahFoto(req, env) {
-  if (Number(req.headers.get('Content-Length') || 0) > BATAS_FOTO) throw new Galat(413, 'Foto terlalu besar.');
-  const b = new Uint8Array(await req.arrayBuffer()); if (b.length > BATAS_FOTO) throw new Galat(413, 'Foto terlalu besar.');
+async function bacaFoto(req, batas) {
+  if (Number(req.headers.get('Content-Length') || 0) > batas) throw new Galat(413, 'Foto terlalu besar.');
+  const b = new Uint8Array(await req.arrayBuffer()); if (b.length > batas) throw new Galat(413, 'Foto terlalu besar.'); if (!b.length) return null;
   const tipe = jenisFoto(b); if (!tipe) throw new Galat(400, 'File itu bukan foto JPG, PNG, atau WebP.');
-  let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
+  let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return { b, tipe, isi: btoa(s) };
+}
+const kirimFoto = (f, simpan) => new Response(Uint8Array.from(atob(f.isi), c => c.charCodeAt(0)), { headers: { 'Content-Type': f.tipe, 'Cache-Control': simpan, 'X-Content-Type-Options': 'nosniff' } });
+async function unggahFoto(req, env) {
+  const f = await bacaFoto(req, BATAS_FOTO); if (!f) throw new Galat(400, 'File itu bukan foto JPG, PNG, atau WebP.'); const { b, tipe } = f;
   const id = (await hash(b)).slice(0, 32);
-  await env.DB.prepare('INSERT INTO foto (id, tipe, isi, dibuat) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (id) DO UPDATE SET dibuat = ?4').bind(id, tipe, btoa(s), Date.now()).run();
+  await env.DB.prepare('INSERT INTO foto (id, tipe, isi, dibuat) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (id) DO UPDATE SET dibuat = ?4').bind(id, tipe, f.isi, Date.now()).run();
   return json({ alamat: `foto/u/${id}.${TIPE[tipe]}` }, 201);
 }
 async function lihatFoto(req, url, env, ctx) {
   const id = (url.pathname.match(/^\/foto\/u\/([0-9a-f]{32})\.(webp|jpg|png)$/) || [])[1], kosong = () => new Response('Foto tidak ditemukan', { status: 404, headers: { 'Cache-Control': 'no-store' } }); if (!id) return kosong();
   const kunci = new Request(url.origin + url.pathname), ada = await caches.default.match(kunci); if (ada) return ada;
   const f = await env.DB.prepare('SELECT tipe, isi FROM foto WHERE id = ?').bind(id).first(); if (!f) return kosong();
-  const r = new Response(Uint8Array.from(atob(f.isi), c => c.charCodeAt(0)), { headers: { 'Content-Type': f.tipe, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' } });
+  const r = kirimFoto(f, 'public, max-age=31536000, immutable');
   ctx.waitUntil(caches.default.put(kunci, r.clone())); return r;
 }
+
+/* ---------- Pesanan ----------
+   Transfer: pembeli membayar ke QRIS atau rekening milik toko dengan jumlah berkode unik. Pemilik mencocokkannya dengan uang masuk, lalu menandai lunas.
+   Midtrans: hanya kalau pemilik toko memasang kunci Midtrans miliknya. Lunasnya dicatat sendiri.
+   Status: baru, cek (pembeli bilang sudah bayar), lunas, kirim, batal. */
+const STATUS = ['baru', 'cek', 'lunas', 'kirim', 'batal'], KOLOM = 'id, kunci, status, cara, subtotal, ongkir, unik, total, bayar, dicek, dibuat';
+const tulisan = (v, n) => String(v ?? '').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim().slice(0, n), uang = v => Math.max(0, Math.round(Number(v) || 0));
+const bolehTransfer = b => !!(b && (b.qris || (Array.isArray(b.rekening) && b.rekening.some(r => r && r.nomor))));
+const ringkas = p => ({ id: p.id, status: p.status, cara: p.cara, subtotal: p.subtotal, ongkir: p.ongkir, unik: p.unik, total: p.total, bayar: p.status === 'baru' ? p.bayar || '' : '' });
+async function buatPesanan(req, url, env, ctx) {
+  const b = await badan(req, 12000), { isi: C } = await isiToko(req, env), kini = Date.now(), cara = b.cara === 'midtrans' ? 'midtrans' : 'transfer', mid = cara === 'midtrans' ? await kunciMidtrans(env) : null;
+  if (cara === 'midtrans' ? !mid : !bolehTransfer(C.bayar)) throw new Galat(409, 'Cara bayar itu belum dibuka toko ini. Muat ulang halaman lalu coba lagi.');
+  const nama = tulisan(b.nama, 80), wa = tulisan(b.wa, 24).replace(/\D/g, '').replace(/^0/, '62'), alamat = tulisan(b.alamat, 400);
+  if (!nama || !alamat) throw new Galat(400, 'Nama dan alamat belum diisi.'); if (wa.length < 9 || wa.length > 15) throw new Galat(400, 'Nomor WhatsApp belum benar.');
+  if (!Array.isArray(b.barang) || !b.barang.length || b.barang.length > 40) throw new Galat(400, 'Keranjang masih kosong.');
+  // Harga selalu diambil dari isi toko, bukan dari kiriman pembeli
+  const barang = b.barang.map(x => {
+    const p = C.produk.find(p => p.nama === (x && x.nama) && !p.sembunyi), n = Math.round(Number(x && x.jumlah)); if (!p || p.habis) throw new Galat(409, `${tulisan(x && x.nama, 60) || 'Barang itu'} sudah tidak tersedia. Muat ulang halaman toko.`);
+    if (!(n >= 1 && n <= 99)) throw new Galat(400, 'Jumlah barang belum benar.'); return { nama: p.nama, ukuran: tulisan(x.ukuran, 20), jumlah: n, harga: uang(p.harga) };
+  });
+  const ip = (await hash('pesan' + (req.headers.get('CF-Connecting-IP') || ''))).slice(0, 24); if ((await env.DB.prepare('SELECT COUNT(*) AS n FROM pesanan WHERE ip = ? AND dibuat > ?').bind(ip, kini - JAM).first()).n >= 12) throw new Galat(429, 'Terlalu banyak pesanan dari perangkat ini. Coba lagi satu jam lagi.');
+  const subtotal = barang.reduce((a, x) => a + x.harga * x.jumlah, 0), ongkir = uang(C.bayar.ongkir), dasar = subtotal + ongkir; if (!subtotal) throw new Galat(409, 'Harga barang ini belum diisi toko.');
+  const acak = n => crypto.getRandomValues(new Uint32Array(1))[0] % n; let unik = 0;
+  if (!mid) { // Jumlah tiap pesanan yang belum lunas dibuat berbeda supaya mudah dicocokkan
+    const pakai = new Set((await env.DB.prepare("SELECT total FROM pesanan WHERE status IN ('baru', 'cek') AND total > ? AND total < ?").bind(dasar, dasar + 1000).all()).results.map(x => x.total)); unik = 1 + acak(499); for (let i = 0; i < 998 && pakai.has(dasar + unik); i++) unik = unik % 999 + 1;
+  }
+  const p = { id: Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[acak(31)]).join(''), kunci: hex(crypto.getRandomValues(new Uint8Array(16))), status: 'baru', cara, subtotal, ongkir, unik, total: dasar + unik, bayar: '', dibuat: kini };
+  if (mid) p.bayar = await buatBayar(mid, url, p, nama, wa);
+  await env.DB.prepare('INSERT INTO pesanan (id, kunci, status, cara, nama, wa, alamat, catatan, barang, subtotal, ongkir, unik, total, bayar, ip, dibuat, diubah) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?16)').bind(p.id, p.kunci, p.status, cara, nama, wa, alamat, tulisan(b.catatan, 300), JSON.stringify(barang), subtotal, ongkir, unik, p.total, p.bayar, ip, kini).run();
+  // Pesanan yang tidak pernah dibayar tidak perlu disimpan lama
+  ctx.waitUntil(env.DB.prepare("DELETE FROM pesanan WHERE status = 'baru' AND dibuat < ?").bind(kini - 7 * HARI).run().catch(e => console.error(e)));
+  return json({ ...ringkas(p), kunci: p.kunci }, 201);
+}
+async function pesananPembeli(url, env) {
+  const p = await env.DB.prepare(`SELECT ${KOLOM} FROM pesanan WHERE id = ?`).bind(url.searchParams.get('id') || '').first(); if (!p || !sama(p.kunci, url.searchParams.get('kunci'))) throw new Galat(404, 'Pesanan itu tidak ditemukan.');
+  if (p.cara === 'midtrans' && p.status === 'baru' && Date.now() - p.dicek > 4000) p.status = await cekBayar(env, p); return p;
+}
+async function kabarBayar(req, url, env) {
+  const p = await pesananPembeli(url, env); if (p.cara !== 'transfer' || !['baru', 'cek'].includes(p.status)) return json(ringkas(p));
+  const f = await bacaFoto(req, BATAS_BUKTI), l = [env.DB.prepare("UPDATE pesanan SET status = 'cek', diubah = ? WHERE id = ? AND status IN ('baru', 'cek')").bind(Date.now(), p.id)];
+  if (f) l.push(env.DB.prepare('INSERT INTO bukti (id, tipe, isi) VALUES (?1, ?2, ?3) ON CONFLICT (id) DO UPDATE SET tipe = ?2, isi = ?3').bind(p.id, f.tipe, f.isi)); await env.DB.batch(l); return json(ringkas({ ...p, status: 'cek' }));
+}
+async function daftarPesanan(env) {
+  const l = (await env.DB.prepare('SELECT p.id, p.status, p.cara, p.nama, p.wa, p.alamat, p.catatan, p.barang, p.subtotal, p.ongkir, p.unik, p.total, p.dibuat, b.id AS bukti FROM pesanan p LEFT JOIN bukti b ON b.id = p.id ORDER BY p.dibuat DESC LIMIT 300').all()).results;
+  return json({ pesanan: l.map(p => ({ ...p, barang: JSON.parse(p.barang), bukti: !!p.bukti })) });
+}
+async function ubahPesanan(req, env) {
+  const b = await badan(req); if (!STATUS.includes(b.status)) throw new Galat(400, 'Status pesanan tidak dikenal.');
+  if (!await env.DB.prepare('UPDATE pesanan SET status = ?, diubah = ? WHERE id = ? RETURNING id').bind(b.status, Date.now(), String(b.id || '')).first()) throw new Galat(404, 'Pesanan itu tidak ditemukan.'); return json({ ok: true });
+}
+async function lihatBukti(url, env) { const f = await env.DB.prepare('SELECT tipe, isi FROM bukti WHERE id = ?').bind(url.pathname.slice(11)).first(); if (!f) throw new Galat(404, 'Bukti bayar tidak ditemukan.'); return kirimFoto(f, 'private, no-store'); }
+
+/* ---------- Midtrans milik pemilik toko ----------
+   Kuncinya disimpan terenkripsi di database toko dan tidak pernah dikirim kembali ke browser. */
+const aes = async env => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', enc.encode('midtrans:' + env.KUNCI)), 'AES-GCM', false, ['encrypt', 'decrypt']);
+const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))), dari64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), alamatMid = (m, k) => `https://${k}${m.uji ? '.sandbox' : ''}.midtrans.com`;
+const kepalaMid = m => ({ Accept: 'application/json', 'Content-Type': 'application/json', Authorization: 'Basic ' + btoa(m.kunci + ':') }), nomorMid = p => `${p.id}-${p.dibuat.toString(36)}`;
+async function kunciMidtrans(env) {
+  const r = await env.DB.prepare("SELECT isi FROM rahasia WHERE id = 'midtrans'").first(); if (!r) return null; const [iv, c] = r.isi.split('.');
+  try { return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: dari64(iv) }, await aes(env), dari64(c)))); } catch (e) { return null; }
+}
+async function pasangMidtrans(req, env) {
+  const kunci = String((await badan(req)).kunci || '').trim(); if (!kunci) { await env.DB.prepare("DELETE FROM rahasia WHERE id = 'midtrans'").run(); return json({ aktif: false }); }
+  if (!/^[\w-]{20,120}$/.test(kunci)) throw new Galat(400, 'Itu bukan Server Key Midtrans. Salin dari Pengaturan, Access Keys, di dasbor Midtrans.'); if (/client/i.test(kunci)) throw new Galat(400, 'Itu Client Key. Yang dipakai di sini Server Key.');
+  // Tanyakan pesanan yang tidak ada: jawaban 401 berarti kuncinya salah
+  let m = null; for (const uji of kunci.startsWith('SB-') ? [true] : [false, true]) {
+    const r = await fetch(alamatMid({ uji }, 'api') + '/v2/cek-kunci/status', { headers: kepalaMid({ kunci }) }).catch(() => null), d = r && await r.json().catch(() => null); if (!d) throw new Galat(502, 'Midtrans tidak menjawab. Coba lagi sebentar.'); if (String(d.status_code) !== '401') { m = { kunci, uji }; break; }
+  }
+  if (!m) throw new Galat(400, 'Midtrans menolak kunci itu. Periksa lagi Server Key-nya.');
+  const iv = crypto.getRandomValues(new Uint8Array(12)), c = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(env), enc.encode(JSON.stringify(m)));
+  await env.DB.prepare("INSERT INTO rahasia (id, isi) VALUES ('midtrans', ?1) ON CONFLICT (id) DO UPDATE SET isi = ?1").bind(`${b64(iv)}.${b64(c)}`).run(); return json({ aktif: true, uji: m.uji });
+}
+async function buatBayar(m, url, p, nama, wa) {
+  const r = await fetch(alamatMid(m, 'app') + '/snap/v1/transactions', { method: 'POST', headers: { ...kepalaMid(m), 'X-Override-Notification': url.origin + '/api/midtrans' }, body: JSON.stringify({ transaction_details: { order_id: nomorMid(p), gross_amount: p.total }, customer_details: { first_name: nama.slice(0, 60), phone: wa }, expiry: { unit: 'hours', duration: 24 }, callbacks: { finish: url.origin + '/?pesanan=' + p.id } }) }).catch(() => null), d = r && await r.json().catch(() => ({}));
+  if (!r || !r.ok || !/^https:\/\//.test(d.redirect_url || '')) { console.error('midtrans', r && r.status, JSON.stringify(d || '').slice(0, 300)); throw new Galat(502, 'Pembayaran otomatis sedang bermasalah. Coba lagi atau pilih cara lain.'); } return d.redirect_url;
+}
+// Status selalu ditanyakan langsung ke Midtrans, bukan dipercaya dari isi kabar yang masuk
+async function cekBayar(env, p) {
+  const m = await kunciMidtrans(env); if (!m) return p.status; await env.DB.prepare('UPDATE pesanan SET dicek = ? WHERE id = ?').bind(Date.now(), p.id).run();
+  const r = await fetch(`${alamatMid(m, 'api')}/v2/${nomorMid(p)}/status`, { headers: kepalaMid(m) }).catch(() => null), d = r ? await r.json().catch(() => ({})) : {}, t = d.transaction_status; if (!t || d.order_id !== nomorMid(p)) return p.status;
+  const lunas = (t === 'settlement' || (t === 'capture' && (!d.fraud_status || d.fraud_status === 'accept'))) && Math.round(Number(d.gross_amount)) === p.total, s = lunas ? 'lunas' : ['expire', 'cancel', 'deny', 'failure'].includes(t) ? 'batal' : p.status;
+  if (s !== p.status) await env.DB.prepare("UPDATE pesanan SET status = ?, diubah = ? WHERE id = ? AND status = 'baru'").bind(s, Date.now(), p.id).run(); return s;
+}
+async function kabarMidtrans(req, env) { const id = String((await badan(req, 20000)).order_id || '').split('-')[0], p = await env.DB.prepare(`SELECT ${KOLOM} FROM pesanan WHERE id = ?`).bind(id).first(); if (p && p.cara === 'midtrans' && p.status === 'baru') await cekBayar(env, p); return json({ ok: true }); }
 
 /* ---------- Halaman depan ----------
    Isi toko ditanam langsung di halaman supaya tampil tanpa permintaan kedua. Kalau database bermasalah, halaman asli tetap tampil. */
@@ -120,12 +208,21 @@ export default {
       if (rute === 'POST /api/masuk') return await masuk(req, env);
       if (rute === 'POST /api/sandi') return await gantiSandi(req, env);
       if (rute === 'POST /api/keluar') return json({ ok: true }, 200, kue('', 0));
+      if (rute === 'POST /api/pesan') return await buatPesanan(req, url, env, ctx);
+      if (rute === 'GET /api/pesan') return json(ringkas(await pesananPembeli(url, env)));
+      if (rute === 'POST /api/pesan/bukti') return await kabarBayar(req, url, env);
+      if (rute === 'POST /api/midtrans') return await kabarMidtrans(req, env);
       const s = await ambilSandi(env), sah = await sudahMasuk(req, env, s);
       if (rute === 'GET /api/keadaan') return json({ siap: !!s, masuk: sah, garam: s ? s.garam : '' });
       if (!sah) throw new Galat(401, 'Sesi masukmu sudah berakhir. Masuk lagi.');
-      if (rute === 'GET /api/isi') return await lihatIsi(req, env);
+      if (rute === 'GET /api/isi') return json(await isiToko(req, env));
       if (rute === 'PUT /api/isi') return await simpanIsi(req, env, ctx);
       if (rute === 'POST /api/foto') return await unggahFoto(req, env);
+      if (rute === 'GET /api/pesanan') return await daftarPesanan(env);
+      if (rute === 'POST /api/pesanan') return await ubahPesanan(req, env);
+      if (rute === 'PUT /api/midtrans') return await pasangMidtrans(req, env);
+      if (rute === 'GET /api/midtrans') { const m = await kunciMidtrans(env); return json({ aktif: !!m, uji: !!(m && m.uji) }); }
+      if (rute.startsWith('GET /api/bukti/')) return await lihatBukti(url, env);
       throw new Galat(404, 'Tidak ditemukan.');
     } catch (e) {
       if (!(e instanceof Galat)) console.error(e && e.stack || e);

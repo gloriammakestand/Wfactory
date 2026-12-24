@@ -1,6 +1,6 @@
 // Menyusun dist/ untuk Cloudflare Pages: toko, demo tiap desain beserta contoh dasbornya, dan isi paket untuk server.
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-const DESAIN = ['kapas', 'blok', 'sisi', 'bingkai', 'lari', 'pahat', 'senja', 'katalog', 'etalase', 'lembar', 'gantungan', 'rilis'], baca = p => readFileSync(new URL(p, import.meta.url), 'utf8');
+const DESAIN = ['kapas', 'blok', 'sisi', 'bingkai', 'lari', 'pahat', 'senja', 'katalog', 'serat', 'gulung', 'kerah', 'lengkung', 'motif', 'mungil', 'dahan', 'majalah', 'etalase', 'lembar', 'gantungan', 'rilis'], baca = p => readFileSync(new URL(p, import.meta.url), 'utf8');
 process.chdir(new URL('.', import.meta.url).pathname);
 rmSync('dist', { recursive: true, force: true }); mkdirSync('dist/demo', { recursive: true }); cpSync('public', 'dist', { recursive: true });
 const teks = map => Object.fromEntries(readdirSync(map).filter(f => /\.(html|css|js)$/.test(f) && f !== 'config.js').map(f => [f, baca(`${map}/${f}`)])), isi = {}, TANPA_INDEKS = '<meta name="robots" content="noindex">';

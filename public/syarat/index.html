@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Syarat, pengembalian dana, dan privasi, Wfactory</title><meta name="description" content="Yang kamu dapat dari tiap paket Wfactory, kapan uang dikembalikan, dan data apa yang kami simpan.">
+<link rel="canonical" href="https://web.fucktherules.my.id/syarat/">
+<meta name="theme-color" content="#f3f5f6">
+<link rel="icon" href="/ikon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/gaya.css">
+</head>
+<body>
+<header class="atas"><a class="merek" href="/">Wfactory</a><a class="kecil" href="/#desain">Lihat desain</a></header>
+<main class="baca">
+<h1>Syarat, pengembalian dana, dan privasi</h1>
+<p>Berlaku mulai 24 Desember 2026. Dengan membayar, kamu menyetujui isi halaman ini.</p>
+<section id="paket"><h2>Yang kamu beli</h2><div><p><b>Siap pakai</b> berisi situs toko yang diterbitkan ke akun Cloudflare milikmu, dasbor untuk mengelolanya, dan salinan filenya.</p><p><b>Template</b> berisi file situs dalam bentuk ZIP sesuai isi yang kamu atur di editor. Kamu memasangnya sendiri di hosting pilihanmu.</p><p><b>Prompt mentah</b> berisi teks prompt. Hasilnya bergantung pada AI yang kamu pakai, jadi bisa berbeda dari demo.</p></div></section>
+<section id="pakai"><h2>Cara memakainya</h2><div><p>Satu pembelian untuk satu toko. Kamu bebas mengubah isi, warna, dan kodenya untuk toko itu.</p><p>File template dan prompt tidak boleh dijual lagi atau dibagikan sebagai template.</p><p>Foto di demo hanya contoh. Pastikan kamu berhak memakai foto dan merek yang kamu pasang, dan barang yang kamu jual tidak melanggar hukum.</p></div></section>
+<section id="bayar"><h2>Harga dan pembayaran</h2><div><p>Harga dalam rupiah dan dibayar sekali, tanpa langganan. Pembayaran diproses oleh Midtrans.</p><p>Halaman pesananmu terbuka setelah pembayaran diterima. Simpan tautannya. Kalau hilang, cari lagi di <a href="/pesanan/">Cek pesanan</a> dengan kode pesanan dan email.</p><p>Hosting gratis dan nama domain disediakan pihak lain, dengan ketentuan mereka sendiri. Nama domain sendiri tidak termasuk dalam harga.</p></div></section>
+<section id="kembali"><h2>Pengembalian dana</h2><div><p>Uangmu kembali penuh kalau situsnya tidak bisa diterbitkan, filenya tidak bisa dibuka, atau isinya jauh berbeda dari demo, dan kami tidak berhasil memperbaikinya dalam 3 hari kerja setelah kamu melapor.</p><p>Lapor paling lambat 7 hari setelah membayar, sertakan kode pesananmu. Uang dikembalikan lewat cara bayar yang sama atau transfer bank.</p><p>Karena barangnya digital, uang tidak dikembalikan kalau filenya sudah diunduh atau situsnya sudah online dan berjalan baik, lalu kamu berubah pikiran.</p></div></section>
+<section id="privasi"><h2>Privasi</h2><div><p>Kami menyimpan nama, email, isi toko yang kamu atur, dan status pembayaranmu, supaya pesanan bisa dibuka lagi. Alamat internetmu hanya disimpan dalam bentuk acak untuk mencegah pesanan palsu.</p><p>Pesanan yang tidak dibayar dihapus setelah 7 hari. Data kartu dan rekeningmu hanya diproses Midtrans dan tidak pernah kami terima.</p><p>Izin ke akun Cloudflare milikmu hanya dipakai saat menerbitkan dan tersimpan paling lama 15 menit di browsermu sendiri. Kata sandi dasbor, produk, pesanan, dan data pembelimu tersimpan di akun Cloudflare milikmu, bukan di server kami.</p><p>Datamu tidak dijual dan tidak dipakai untuk iklan. Kamu boleh meminta datamu dihapus kapan saja.</p></div></section>
+<section id="hubungi"><h2>Hubungi kami</h2><div><p id="kontak">Sertakan kode pesanan yang berawalan WF supaya cepat ditemukan.</p></div></section>
+</main>
+<footer><p class="merek">Wfactory</p><nav><a href="/#desain">Desain</a><a href="/pesanan/">Cek pesanan</a></nav></footer>
+<script>
+fetch('/api/info').then(r => r.ok ? r.json() : null).then(i => { if (!i || !i.bantuan) return; const a = document.createElement('a'); a.href = `https://wa.me/${i.bantuan}?text=${encodeURIComponent('Halo Wfactory, saya mau bertanya soal pesanan saya.')}`; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Tulis lewat WhatsApp'; document.getElementById('kontak').prepend(a, '. '); }).catch(() => {});
+</script>
+</body>
+</html>

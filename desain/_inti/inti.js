@@ -1,4 +1,4 @@
-/* Inti toko: tema, katalog, keranjang, dan pemesanan lewat WhatsApp.
+/* Inti toko: tema, katalog, keranjang, pembayaran QRIS atau transfer, dan pemesanan lewat WhatsApp.
    Isi toko ada di config.js. File ini tidak perlu diubah. */
 (function () {
   'use strict';
@@ -19,13 +19,22 @@
     bingkai: ['Libre Caslon Display', 'Karla:wght@400;500;600'],
     lari: ['Saira Semi Condensed:wght@400;500;600', 'Saira:wght@400;500;600', 500],
     pahat: ['Afacad:wght@400;500;600', 'Afacad:wght@400;500;600', 400],
-    senja: ['Forum', 'Figtree:wght@400;500;600']
+    senja: ['Forum', 'Figtree:wght@400;500;600'],
+    serat: ['Red Hat Display:wght@400;500;600', 'Red Hat Text:wght@400;500;600', 500],
+    gulung: ['Antic Didone', 'Nunito Sans:wght@400;500;600'],
+    kerah: ['Schibsted Grotesk:wght@400;500;600', 'Schibsted Grotesk:wght@400;500;600', 400],
+    lengkung: ['Bellefair', 'Mulish:wght@400;500;600'],
+    motif: ['Marcellus', 'Karla:wght@400;500;600'],
+    mungil: ['Quicksand:wght@400;500;600', 'Quicksand:wght@400;500;600', 500],
+    dahan: ['Buda:wght@300', 'Mulish:wght@400;500;600', 300],
+    majalah: ['Rufina:wght@400;700', 'Hanken Grotesk:wght@400;500;600']
   };
   const DASAR = {
     nama: 'Nama Toko', tagline: '', logo: '', huruf: 'etalase', animasi: 'penuh',
     warna: { latar: '#ffffff', teks: '#111111', aksen: '#c0262d', kedua: '#dddddd' },
     hero: { judul: '', teks: '', tombol: 'Lihat koleksi', foto: '' }, pengumuman: [], tentang: { judul: '', teks: '', foto: '' }, banner: { judul: '', teks: '', tombol: '', foto: '' },
-    ukuran: ['S', 'M', 'L', 'XL'], produk: [], wa: '', instagram: '', tiktok: '', marketplace: '', alamat: '', jam: '', rilis: ''
+    ukuran: ['S', 'M', 'L', 'XL'], produk: [], wa: '', instagram: '', tiktok: '', marketplace: '', alamat: '', jam: '', rilis: '',
+    bayar: { qris: '', atasNama: '', rekening: [], ongkir: 0, midtrans: false }
   };
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -124,7 +133,7 @@ ${P.tali ? `<path d="${P.tali}" fill="${w}"/><path d="${P.tali}" fill="${hitam(g
   }
   function pasangRak() {
     const semua = C.produk.map((p, i) => ({ p, i })), K = semuaKategori(); if (saring && !K.includes(saring)) saring = '';
-    $$('[data-foto]').forEach(e => { const f = gambarSah(ambil(C, e.dataset.foto)), p = C.produk[Number(e.dataset.cadangan) || 0]; e.classList.toggle('bergambar', !!(f || (p && gambarSah(p.foto)))); e.innerHTML = f ? `<img class="foto" src="${aman(f)}" alt="">` : p ? rupa(p).replace(' loading="lazy"', '') : ''; });
+    $$('[data-foto]').forEach(e => { const f = gambarSah(ambil(C, e.dataset.foto)), p = C.produk[Number(e.dataset.cadangan) || 0]; e.classList.toggle('bergambar', !!(f || (p && gambarSah(p.foto)))); const awal = !!e.closest('main > :first-child'), g = f ? `<img class="foto" src="${aman(f)}" alt="" loading="lazy">` : p ? rupa(p) : ''; e.innerHTML = awal ? g.replace(' loading="lazy"', e.dataset.foto === 'hero.foto' ? ' fetchpriority="high"' : '') : g; });
     $$('[data-banner]').forEach(e => { e.hidden = !(C.banner.judul || C.banner.foto); });
     $$('[data-menu]').forEach(e => { e.innerHTML = K.slice(0, Number(e.dataset.maks) || 5).map(k => `<a href="#koleksi" data-saring="${aman(k)}">${aman(k)}</a>`).join(''); });
     // Tiap kategori diwakili foto produk pertamanya
@@ -184,27 +193,80 @@ ${uk.length ? `<fieldset><legend>Ukuran</legend><div class="ukuran">${uk.map(u =
 
   /* ---------- Keranjang ---------- */
   const kunci = () => 'keranjang:' + location.pathname.replace(/index\.html$/, '');
-  function muat() { try { keranjang = JSON.parse(localStorage.getItem(kunci())) || []; } catch (e) { keranjang = []; } }
+  function muat() { const baca = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }; keranjang = baca(kunci()) || []; if (!pesananku) pesananku = baca(kunciPesanan()); }
   function simpan() { try { localStorage.setItem(kunci(), JSON.stringify(keranjang)); } catch (e) { /* mode privat */ } hitung(); }
   const barisSah = () => keranjang.map(k => ({ ...k, p: C.produk.find(p => p.nama === k.nama) })).filter(k => k.p && !k.p.habis);
   function hitung() { const n = barisSah().reduce((a, k) => a + k.jumlah, 0); $$('[data-jumlah]').forEach(e => { e.textContent = n; e.classList.toggle('ada', n > 0); }); }
-  function bukaKeranjang() { gambarKeranjang(); const d = $('#keranjang'); if (!d.open) d.showModal(); rapikan(); }
+  const jumlahkan = b => b.reduce((a, k) => a + k.p.harga * k.jumlah, 0);
+  function bukaKeranjang() { gambarKeranjang(); layarBayar(!!pesananku && !barisSah().length); const d = $('#keranjang'); if (!d.open) d.showModal(); rapikan(); }
   function gambarKeranjang() {
-    const b = barisSah(), total = b.reduce((a, k) => a + k.p.harga * k.jumlah, 0);
-    $('#keranjang .k-isi').innerHTML = b.length ? b.map(k => `<div class="k-baris"><div class="k-gambar">${rupa(k.p)}</div><div><strong>${aman(k.nama)}</strong><span>${k.ukuran ? 'Ukuran ' + aman(k.ukuran) + ', ' : ''}${rp(k.p.harga)}</span><div class="jumlah"><button type="button" data-ubah="-1" data-n="${aman(k.nama)}" data-u="${aman(k.ukuran)}" aria-label="Kurangi">&minus;</button><output>${k.jumlah}</output><button type="button" data-ubah="1" data-n="${aman(k.nama)}" data-u="${aman(k.ukuran)}" aria-label="Tambah">+</button></div></div></div>`).join('') : '<p class="k-kosong">Keranjang masih kosong. Pilih baju dulu, lalu pesan dari sini.</p>';
-    $('#keranjang .k-total b').textContent = rp(total); $('#keranjang form').hidden = !b.length;
+    const b = barisSah(), ongkir = C.bayar.ongkir, F = $('#keranjang form'), cara = caraBayar(), wa = nomorWA();
+    $('#keranjang .k-isi').innerHTML = (pesananku && b.length ? `<button type="button" class="taut" data-lihat-pesanan>Lihat pesanan ${aman(pesananku.id || 'terakhir')}</button>` : '') + (b.length ? b.map(k => `<div class="k-baris"><div class="k-gambar">${rupa(k.p)}</div><div><strong>${aman(k.nama)}</strong><span>${k.ukuran ? 'Ukuran ' + aman(k.ukuran) + ', ' : ''}${rp(k.p.harga)}</span><div class="jumlah"><button type="button" data-ubah="-1" data-n="${aman(k.nama)}" data-u="${aman(k.ukuran)}" aria-label="Kurangi">&minus;</button><output>${k.jumlah}</output><button type="button" data-ubah="1" data-n="${aman(k.nama)}" data-u="${aman(k.ukuran)}" aria-label="Tambah">+</button></div></div></div>`).join('') : '<p class="k-kosong">Keranjang masih kosong. Pilih baju dulu, lalu pesan dari sini.</p>');
+    $('.k-total', F).innerHTML = `${ongkir ? `<span>Ongkir</span><span>${rp(ongkir)}</span>` : ''}<span>Total${cara.length && !ongkir ? ', belum ongkir' : ''}</span><b>${rp(jumlahkan(b) + ongkir)}</b>`; F.hidden = !b.length;
+    const w = F.elements.wa; w.closest('label').hidden = !cara.length; w.required = !!cara.length;
+    const t = [...cara, ...(wa || !cara.length ? [['wa', 'Pesan lewat WhatsApp']] : [])]; $('.k-aksi', F).innerHTML = t.map((x, n) => `<button class="${n ? 'tombol-garis' : 'utama'}" value="${x[0]}">${x[1]}</button>`).join('');
   }
-  function pesan(e) {
-    e.preventDefault(); const f = new FormData(e.target), b = barisSah(), wa = nomorWA(), info = $('#keranjang .k-pesan');
-    if (!wa) { info.textContent = 'Nomor WhatsApp toko belum diisi.'; return; }
-    const total = b.reduce((a, k) => a + k.p.harga * k.jumlah, 0);
-    const t = [`Halo ${C.nama}, saya mau pesan:`, '', ...b.map(k => `- ${k.nama}${k.ukuran ? ' (' + k.ukuran + ')' : ''} x${k.jumlah} = ${rp(k.p.harga * k.jumlah)}`), '', `Total: ${rp(total)} (belum ongkir)`, '', `Nama: ${f.get('nama')}`, `Alamat: ${f.get('alamat')}`];
-    if (f.get('catatan')) t.push(`Catatan: ${f.get('catatan')}`);
-    window.open(`https://wa.me/${wa}?text=${encodeURIComponent(t.join('\n'))}`, '_blank', 'noopener');
+
+  /* ---------- Pembayaran ----------
+     Uang langsung ke QRIS atau rekening toko. Kalau toko punya server, pesanan ikut tercatat di dasbor.
+     Tanpa server, pembeli mengirim bukti bayarnya lewat WhatsApp. */
+  let pesananku = null; const PRATINJAU = parent !== window, kunciPesanan = () => kunci().replace('keranjang', 'pesanan');
+  const ingat = p => { pesananku = p; try { if (p) localStorage.setItem(kunciPesanan(), JSON.stringify(p)); else localStorage.removeItem(kunciPesanan()); } catch (e) { /* mode privat */ } };
+  function caraBayar() {
+    const b = C.bayar, q = gambarSah(b.qris), r = b.rekening.length;
+    return [b.midtrans && ['midtrans', 'Bayar online'], (q || r) && ['transfer', q && r ? 'Bayar lewat QRIS atau transfer' : q ? 'Bayar lewat QRIS' : 'Bayar lewat transfer bank']].filter(Boolean);
+  }
+  async function kirimServer(jalur, isi) {
+    const r = await fetch('api/' + jalur, isi === undefined ? { cache: 'no-store' } : { method: 'POST', body: isi }); if (!/json/.test(r.headers.get('Content-Type') || '')) return null;
+    const d = await r.json(); if (!r.ok) throw new Error(d.galat || 'Ada gangguan. Coba lagi sebentar.'); return d;
+  }
+  const alamatPesanan = j => `${j}?id=${encodeURIComponent(pesananku.id)}&kunci=${encodeURIComponent(pesananku.kunci)}`;
+  const tautanWA = t => `https://wa.me/${nomorWA()}?text=${encodeURIComponent(t)}`;
+  function suratPesanan(f, b) {
+    const ongkir = C.bayar.ongkir, t = [`Halo ${C.nama}, saya mau pesan:`, '', ...b.map(k => `- ${k.nama}${k.ukuran ? ' (' + k.ukuran + ')' : ''} x${k.jumlah} = ${rp(k.p.harga * k.jumlah)}`), ''];
+    if (ongkir) t.push(`Ongkir: ${rp(ongkir)}`); t.push(`Total: ${rp(jumlahkan(b) + ongkir)}${ongkir ? '' : ' (belum ongkir)'}`, '', `Nama: ${f.get('nama')}`, `Alamat: ${f.get('alamat')}`); if (f.get('catatan')) t.push(`Catatan: ${f.get('catatan')}`); return t.join('\n');
+  }
+  async function pesan(e) {
+    e.preventDefault(); const f = new FormData(e.target), b = barisSah(), info = $('#keranjang .k-pesan'), tombol = $$('.k-aksi button', e.target), cara = (e.submitter || tombol[0]).value; info.textContent = '';
+    if (cara === 'wa') { if (!nomorWA()) { info.textContent = 'Nomor WhatsApp toko belum diisi.'; return; } window.open(tautanWA(suratPesanan(f, b)), '_blank', 'noopener'); return; }
+    const total = jumlahkan(b) + C.bayar.ongkir, lokal = { lokal: true, cara, status: 'baru', subtotal: jumlahkan(b), ongkir: C.bayar.ongkir, unik: 0, total, surat: suratPesanan(f, b) };
+    tombol.forEach(x => { x.disabled = true; });
+    try {
+      const p = PRATINJAU ? null : await kirimServer('pesan', JSON.stringify({ cara, nama: f.get('nama'), wa: f.get('wa'), alamat: f.get('alamat'), catatan: f.get('catatan'), barang: b.map(k => ({ nama: k.nama, ukuran: k.ukuran, jumlah: k.jumlah })) }));
+      if (!p && cara === 'midtrans') throw new Error('Pembayaran online hanya jalan di toko yang sudah terbit.');
+      ingat(p || lokal); if (p) { keranjang = []; simpan(); if (p.bayar) { location.href = p.bayar; return; } } layarBayar(true); $('#keranjang').scrollTop = 0;
+    } catch (x) { info.textContent = x instanceof TypeError ? 'Tidak ada koneksi. Periksa internetmu lalu coba lagi.' : x.message; }
+    tombol.forEach(x => { x.disabled = false; });
+  }
+  const KEADAAN = { cek: ['Menunggu dicek toko', 'Toko akan mencocokkan pembayaranmu, lalu menyiapkan pesanan.'], lunas: ['Pembayaran diterima', 'Pesananmu sedang disiapkan.'], kirim: ['Pesanan dikirim', 'Pesananmu sudah dalam perjalanan.'], batal: ['Pesanan dibatalkan', 'Kalau kamu sudah membayar, hubungi toko dan sebutkan kode pesanannya.'] };
+  function layarBayar(buka) {
+    const d = $('#keranjang'), B = $('.k-bayar', d), p = pesananku; buka = buka && !!p; B.hidden = !buka; $('.k-isi', d).hidden = buka; $('h2', d).textContent = buka ? 'Pesanan' : 'Keranjang'; if (buka) $('form', d).hidden = true; else { gambarKeranjang(); return; }
+    const b = C.bayar, q = gambarSah(b.qris), wa = nomorWA(), k = KEADAAN[p.status], salin = (v, l) => `<button type="button" class="taut" data-salin="${aman(v)}">${l}</button>`, kode = p.id ? `<p class="b-kode">Kode pesanan <b>${aman(p.id)}</b></p>` : '';
+    const rinci = `<dl><dt>Barang</dt><dd>${rp(p.subtotal)}</dd>${p.ongkir ? `<dt>Ongkir</dt><dd>${rp(p.ongkir)}</dd>` : ''}${p.unik ? `<dt>Kode unik</dt><dd>${rp(p.unik)}</dd>` : ''}<dt>Total</dt><dd>${rp(p.total)}</dd></dl>`;
+    const kabari = wa ? `<a class="${p.lokal && !k ? 'utama' : 'tombol-garis'}" data-kabari target="_blank" rel="noopener" href="${aman(tautanWA(p.lokal ? `${p.surat}\n\nSaya sudah membayar ${rp(p.total)}. Ini buktinya:` : `Halo ${C.nama}, saya mau tanya soal pesanan ${p.id} sebesar ${rp(p.total)}.`))}">${p.lokal && !k ? 'Kirim bukti lewat WhatsApp' : 'Tanya lewat WhatsApp'}</a>` : '';
+    B.innerHTML = k ? `${kode}<h3>${k[0]}</h3><p>${k[1]}</p>${rinci}<div class="k-aksi">${kabari}<button type="button" class="taut" data-lagi-belanja>Belanja lagi</button></div>`
+      : p.cara === 'midtrans' ? `${kode}<h3>Menunggu pembayaran</h3><p>Kalau baru saja membayar, tunggu sebentar lalu buka lagi keranjang ini.</p>${rinci}<div class="k-aksi">${tautanSah(p.bayar) ? `<a class="utama" href="${aman(p.bayar)}">Lanjutkan bayar</a>` : ''}${kabari}<button type="button" class="taut" data-lagi-belanja>Belanja lagi</button></div>`
+      : `${kode}<div class="b-jumlah"><span>Bayar persis</span><strong>${rp(p.total)}</strong>${salin(p.total, 'Salin jumlah')}</div>${p.unik ? '<p>Tiga angka terakhir dipakai toko untuk mengenali pembayaranmu, jadi jangan dibulatkan.</p>' : p.ongkir ? '' : '<p>Belum termasuk ongkir. Toko akan mengabarimu lewat WhatsApp.</p>'}
+${q ? `<figure><img src="${aman(q)}" alt="Kode QRIS ${aman(b.atasNama || C.nama)}"><figcaption>${b.atasNama ? `QRIS a.n. ${aman(b.atasNama)}` : 'QRIS'}<a class="taut" href="${aman(q)}" download="qris">Simpan gambar</a></figcaption></figure><p>Bayar dari HP yang sama? Simpan gambarnya, lalu unggah di menu QRIS aplikasi bank atau dompet digitalmu.</p>` : ''}
+${b.rekening.length ? `<ul>${b.rekening.map(r => `<li><span>${aman(r.bank)}</span><b>${aman(r.nomor)}</b>${salin(String(r.nomor).replace(/[^\d]/g, ''), 'Salin')}<span>a.n. ${aman(r.nama)}</span></li>`).join('')}</ul>` : ''}
+${rinci}<div class="k-aksi">${p.lokal ? '' : '<label class="b-bukti"><span>Lampirkan bukti bayar</span><input type="file" accept="image/*"></label><button type="button" class="utama" data-sudah>Saya sudah bayar</button>'}${kabari}<button type="button" class="taut" data-lagi-belanja>Kembali belanja</button></div>`;
+    B.insertAdjacentHTML('beforeend', '<p class="b-info" role="status"></p>');
+  }
+  async function segarkan() { if (!pesananku || pesananku.lokal || PRATINJAU) return; try { const p = await kirimServer(alamatPesanan('pesan')); if (p && p.status !== pesananku.status) { ingat({ ...pesananku, ...p }); if (!$('.k-bayar').hidden) layarBayar(true); } } catch (e) { if (/tidak ditemukan/.test(e.message)) { ingat(null); layarBayar(false); } } }
+  async function kecilkan(file) { const g = await createImageBitmap(file, { imageOrientation: 'from-image' }), s = Math.min(1, 1400 / Math.max(g.width, g.height)), k = document.createElement('canvas'); k.width = Math.round(g.width * s); k.height = Math.round(g.height * s); k.getContext('2d').drawImage(g, 0, 0, k.width, k.height); return new Promise(o => k.toBlob(o, 'image/jpeg', .74)); }
+  async function klikBayar(e) {
+    const t = e.target.closest('[data-salin],[data-sudah],[data-lagi-belanja],[data-kabari]'), info = $('.k-bayar .b-info'); if (!t) return; const d = t.dataset;
+    if (d.salin) { const l = t.textContent; try { await navigator.clipboard.writeText(d.salin); t.textContent = 'Tersalin'; } catch (x) { t.textContent = d.salin; } setTimeout(() => { t.textContent = l; }, 1600); }
+    if ('kabari' in d && pesananku.lokal) { keranjang = []; simpan(); }
+    if ('lagiBelanja' in d) { if (pesananku.lokal || ['lunas', 'kirim', 'batal'].includes(pesananku.status)) ingat(null); layarBayar(false); $('#keranjang').close(); }
+    if ('sudah' in d) {
+      const f = $('.b-bukti input').files[0]; t.disabled = true; info.textContent = f ? 'Mengirim bukti bayar.' : '';
+      try { const p = await kirimServer(alamatPesanan('pesan/bukti'), f ? await kecilkan(f).catch(() => { throw new Error('Foto buktinya tidak terbaca. Pakai JPG atau PNG.'); }) : ''); if (!p) throw new Error('Ada gangguan. Coba lagi sebentar.'); ingat({ ...pesananku, ...p }); layarBayar(true); $('#keranjang').scrollTop = 0; } catch (x) { info.textContent = x instanceof TypeError ? 'Tidak ada koneksi. Periksa internetmu lalu coba lagi.' : x.message; t.disabled = false; }
+    }
   }
   function kerangka() {
     if ($('#rincian')) return;
-    document.body.insertAdjacentHTML('beforeend', `<dialog id="rincian" aria-label="Rincian produk"></dialog><dialog id="keranjang" aria-label="Keranjang"><header><h2>Keranjang</h2><button class="tutup" data-tutup aria-label="Tutup">${ikon('tutup')}</button></header><div class="k-isi"></div><form><p class="k-total">Total <b></b></p><label>Nama penerima<input name="nama" required autocomplete="name"></label><label>Alamat lengkap<textarea name="alamat" rows="2" required autocomplete="street-address"></textarea></label><label>Catatan (boleh kosong)<input name="catatan"></label><button class="utama">Pesan lewat WhatsApp</button><p class="k-pesan" role="status"></p></form></dialog>`);
+    document.body.insertAdjacentHTML('beforeend', `<dialog id="rincian" aria-label="Rincian produk"></dialog><dialog id="keranjang" aria-label="Keranjang"><header><h2>Keranjang</h2><button class="tutup" data-tutup aria-label="Tutup">${ikon('tutup')}</button></header><div class="k-isi"></div><div class="k-bayar" hidden></div><form><div class="k-total"></div><label>Nama penerima<input name="nama" required autocomplete="name"></label><label>Nomor WhatsApp<input name="wa" type="tel" inputmode="tel" autocomplete="tel"></label><label>Alamat lengkap<textarea name="alamat" rows="2" required autocomplete="street-address"></textarea></label><label>Catatan (boleh kosong)<input name="catatan"></label><p class="k-pesan" role="status"></p><div class="k-aksi"></div></form></dialog>`);
     document.body.insertAdjacentHTML('beforeend', `<dialog id="cari" aria-label="Cari barang"><header><input type="search" placeholder="Cari barang" aria-label="Cari barang" autocomplete="off"><button class="tutup" data-tutup aria-label="Tutup">${ikon('tutup')}</button></header><div class="k-isi"></div></dialog><a class="wa" target="_blank" rel="noopener">${ikon('wa')}<span>Tanya</span></a>`);
     $$('[data-ikon]').forEach(e => { e.insertAdjacentHTML('afterbegin', ikon(e.dataset.ikon)); });
     $('#cari input').addEventListener('input', e => gambarCari(e.target.value));
@@ -231,24 +293,27 @@ ${uk.length ? `<fieldset><legend>Ukuran</legend><div class="ukuran">${uk.map(u =
       const k = keranjang.find(x => x.nama === b.dataset.n && x.ukuran === b.dataset.u); if (!k) return;
       k.jumlah += Number(b.dataset.ubah); if (k.jumlah < 1) keranjang.splice(keranjang.indexOf(k), 1); simpan(); gambarKeranjang();
     });
-    $('#keranjang form').addEventListener('submit', pesan);
-    document.addEventListener('click', e => { const p = e.target.closest('[data-produk]'); if (p) { e.preventDefault(); buka(Number(p.dataset.produk)); } if (e.target.closest('[data-buka-keranjang]')) bukaKeranjang(); });
+    $('#keranjang form').addEventListener('submit', pesan); $('.k-bayar').addEventListener('click', klikBayar);
+    $('.k-bayar').addEventListener('change', e => { if (e.target.files) $('.b-bukti span').textContent = e.target.files[0] ? e.target.files[0].name : 'Lampirkan bukti bayar'; });
+    document.addEventListener('click', e => { const p = e.target.closest('[data-produk]'); if (p) { e.preventDefault(); buka(Number(p.dataset.produk)); } if (e.target.closest('[data-buka-keranjang]')) { bukaKeranjang(); segarkan(); } if (e.target.closest('[data-lihat-pesanan]')) { layarBayar(true); segarkan(); } });
   }
 
   function mulai(isi) {
     // Di editor isi dipasang berulang kali, jadi animasi masuk cukup sekali
     document.documentElement.classList.toggle('ulang', sudahMulai); sudahMulai = true;
-    C = { ...DASAR, ...isi, warna: { ...DASAR.warna, ...(isi.warna || {}) }, hero: { ...DASAR.hero, ...(isi.hero || {}) }, tentang: { ...DASAR.tentang, ...(isi.tentang || {}) }, banner: { ...DASAR.banner, ...(isi.banner || {}) } };
+    C = { ...DASAR, ...isi, warna: { ...DASAR.warna, ...(isi.warna || {}) }, hero: { ...DASAR.hero, ...(isi.hero || {}) }, tentang: { ...DASAR.tentang, ...(isi.tentang || {}) }, banner: { ...DASAR.banner, ...(isi.banner || {}) }, bayar: { ...DASAR.bayar, ...(isi.bayar || {}) } };
+    C.bayar.rekening = (Array.isArray(C.bayar.rekening) ? C.bayar.rekening : []).filter(r => r && r.nomor); C.bayar.ongkir = Math.max(0, Number(C.bayar.ongkir) || 0);
     C.produk = (C.produk || []).filter(p => !p.sembunyi).map(p => ({ ...p, harga: Number(p.harga) || 0, coret: Number(p.coret) || 0 }));
     pasangTema(); pasangIsi(); kerangka(); pasangRak(); muat(); hitung();
     const wa = nomorWA(), W = $('.wa'); W.hidden = !wa || C.tombolWa === false; W.href = `https://wa.me/${wa}?text=${encodeURIComponent(`Halo ${C.nama}, saya mau tanya.`)}`;
     if (window.Desain) window.Desain(C, { $, $$, aman, rp, rupa, baju, kartu, kategori, ikon, gerak: document.documentElement.dataset.gerak });
     amati(); rapikan(); document.documentElement.classList.add('siap');
+    if ($('#keranjang').open) { if ($('.k-bayar').hidden) gambarKeranjang(); else layarBayar(true); }
   }
   // Dasbor toko memakai gambar baju yang sama, tanpa menjalankan toko di halamannya
   if ('kelola' in document.documentElement.dataset) { window.Toko = { rupa, rapikan, HURUF, JENIS }; return; }
   // Pratinjau di editor dan dasbor: terima isi baru tanpa memuat ulang halaman
   addEventListener('message', e => { if (e.source === parent && parent !== window && e.origin === location.origin && e.data && e.data.tipe === 'wf-isi') { const y = scrollY; mulai(e.data.isi); scrollTo(0, y); } });
   addEventListener('huruf-siap', rapikan);
-  document.addEventListener('DOMContentLoaded', () => { mulai(window.TOKO || {}); if (parent !== window) parent.postMessage({ tipe: 'wf-siap' }, '*'); });
+  document.addEventListener('DOMContentLoaded', () => { mulai(window.TOKO || {}); if (parent !== window) parent.postMessage({ tipe: 'wf-siap' }, '*'); if (pesananku && /[?&]pesanan=/.test(location.search)) { history.replaceState(null, '', location.pathname); keranjang = []; simpan(); bukaKeranjang(); segarkan(); } });
 })();

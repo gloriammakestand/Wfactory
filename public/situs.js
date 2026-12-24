@@ -18,7 +18,8 @@ window.Situs = (() => {
 
 1. Buka index.html dengan klik dua kali untuk melihat situsmu.
 2. Isi toko (nama, warna, produk, harga, nomor WhatsApp) ada di config.js. Buka dengan Notepad atau aplikasi teks lain, ubah teks di antara tanda kutip, lalu simpan.
-3. Foto produk ada di folder foto. Untuk mengganti, taruh foto baru di folder itu dan tulis namanya di config.js, misalnya "foto/kaos-merah.jpg".
+3. Untuk menerima QRIS, taruh gambar QRIS-mu di folder foto lalu tulis alamatnya di config.js bagian bayar, misalnya "qris": "foto/qris.png". Nomor rekening ditulis di bagian yang sama. Pembeli membayar, lalu mengirim bukti lewat WhatsApp.
+4. Foto produk ada di folder foto. Untuk mengganti, taruh foto baru di folder itu dan tulis namanya di config.js, misalnya "foto/kaos-merah.jpg".
 
 MEMASANG DI INTERNET
 
