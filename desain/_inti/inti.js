@@ -28,6 +28,16 @@
     mungil: ['Quicksand:wght@400;500;600', 'Quicksand:wght@400;500;600', 500],
     dahan: ['Buda:wght@300', 'Mulish:wght@400;500;600', 300],
     majalah: ['Rufina:wght@400;700', 'Hanken Grotesk:wght@400;500;600'],
+    hampar: ['Epilogue:wght@300;400;500;600', 'Epilogue:wght@300;400;500;600', 400],
+    lipat: ['Oranienbaum', 'Commissioner:wght@400;500;600'],
+    jatuh: ['Bricolage Grotesque:wght@300;400;500;600', 'Bricolage Grotesque:wght@300;400;500;600', 500],
+    lensa: ['Outfit:wght@300;400;500;600', 'Outfit:wght@300;400;500;600', 300],
+    aksara: ['Anybody:wdth,wght@50..150,200..800', 'Onest:wght@400;500;600', 500],
+    mosaik: ['Sora:wght@300;400;500;600', 'Sora:wght@300;400;500;600', 300],
+    lorong: ['Host Grotesk:wght@300;400;500;600', 'Host Grotesk:wght@300;400;500;600', 300],
+    cair: ['Shippori Mincho:wght@400;500', 'Zen Kaku Gothic New:wght@400;500;700', 400],
+    kibar: ['Cormorant:wght@300;400;500', 'DM Sans:wght@400;500;600', 400],
+    warna: ['Big Shoulders Display:wght@500;600;700', 'Onest:wght@400;500;600', 700],
     putar: ['Unbounded:wght@300;400;500', 'Onest:wght@400;500;600', 300],
     tirai: ['Inter Tight:wght@400;500;600', 'Inter Tight:wght@400;500;600', 500]
   };

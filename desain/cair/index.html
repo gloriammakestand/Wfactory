@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toko</title>
+<!--META-->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="inti.css"><link rel="stylesheet" href="gaya.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="riak" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".012 .02" numOctaves="2" seed="4"/><feDisplacementMap id="riakkuat" in="SourceGraphic" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+<section class="kolam babak" id="kolam"><div class="lekat" id="permukaan">
+  <div class="dasar" id="dasar"></div><canvas id="air" aria-hidden="true"></canvas>
+  <header class="atas"><button class="menu-btn" data-buka-cari="menu" data-ikon="menu" aria-label="Menu"></button><a class="logo" href="#" data-logo></a><nav data-menu data-maks="4"></nav><div class="alat"><button data-buka-cari data-ikon="cari" aria-label="Cari"></button><button data-buka-keranjang data-ikon="tas" aria-label="Keranjang"><b data-jumlah>0</b></button></div></header>
+  <div class="babakan" id="babakan"></div><div class="garis" id="garis" aria-hidden="true"></div>
+</div></section>
+<section class="tentang"><h2 data-isi="tentang.judul"></h2><p id="cerita"></p><div class="janji" data-pesan></div></section>
+<main id="koleksi" class="koleksi"><div class="koleksi-atas"><h2>Semua barang</h2><div class="saringan" data-saringan></div></div><div class="rak" data-rak="semua"></div></main>
+<footer class="kaki" id="kontak"><p class="logo" data-logo></p><div data-kontak></div><div><p data-isi="alamat"></p><p data-isi="jam"></p></div></footer>
+<script src="config.js"></script><script src="gerak.js"></script><script src="gaya.js"></script><script src="inti.js"></script>
+</body>
+</html>

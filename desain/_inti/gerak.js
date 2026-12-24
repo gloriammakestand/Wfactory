@@ -31,26 +31,26 @@
       el.addEventListener('click', e => { if (jauh > 6) { e.preventDefault(); e.stopPropagation(); jauh = 0; } }, true); el.addEventListener('dragstart', e => e.preventDefault());
     },
     muat: src => new Promise((ok, gagal) => { const i = new Image(); if (/^https:/.test(src)) i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = gagal; i.src = src; }),
-    /* Baca foto kecil-kecilan: apakah latarnya tembus pandang, dan warna yang paling menonjol */
+    /* Baca foto kecil-kecilan: apakah latarnya tembus pandang, seberapa jauh barangnya dari tepi atas, dan warna yang paling menonjol */
     periksa(src) {
       if (!ingat.has(src)) ingat.set(src, G.muat(src).then(img => {
         const L = 36, T = 45, k = document.createElement('canvas'), x = k.getContext('2d', { willReadFrequently: true }); k.width = L; k.height = T; x.drawImage(img, 0, 0, L, T); const d = x.getImageData(0, 0, L, T).data, a = (i, j) => d[(j * L + i) * 4 + 3];
-        const tembus = [a(0, 0), a(L - 1, 0), a(0, T - 1), a(L - 1, T - 1), a(0, T >> 1), a(L - 1, T >> 1)].filter(v => v < 30).length > 2, H = Array.from({ length: 24 }, () => [0, 0, 0, 0]), R = [0, 0, 0, 0];
+        const tembus = [a(0, 0), a(L - 1, 0), a(0, T - 1), a(L - 1, T - 1), a(0, T >> 1), a(L - 1, T >> 1)].filter(v => v < 30).length > 2, H = Array.from({ length: 24 }, () => [0, 0, 0, 0]), R = [0, 0, 0, 0]; let atas = 0; while (tembus && atas < T >> 1 && ![...Array(L).keys()].some(i => a(i, atas) > 14)) atas++;
         for (let j = 0; j < T; j++) for (let i = 0; i < L; i++) { const n = (j * L + i) * 4; if (d[n + 3] < 160) continue; const [r, g, b] = [d[n], d[n + 1], d[n + 2]], mx = Math.max(r, g, b), c = mx - Math.min(r, g, b), pusat = tembus ? 1 : Math.exp(-(((i / L - .5) * 3.4) ** 2 + ((j / T - .5) * 2.6) ** 2)); R[0] += r * pusat; R[1] += g * pusat; R[2] += b * pusat; R[3] += pusat; if (c < 22) continue; const h = (mx === r ? ((g - b) / c + 6) % 6 : mx === g ? (b - r) / c + 2 : (r - g) / c + 4) * 4 | 0, w = pusat * c / 255; const o = H[h % 24]; o[0] += r * w; o[1] += g * w; o[2] += b * w; o[3] += w; }
-        const P = H.reduce((p, o) => o[3] > p[3] ? o : p), pilih = P[3] > R[3] * .035 ? P : R, z = pilih[3] || 1; return { img, tembus, rgb: [pilih[0] / z, pilih[1] / z, pilih[2] / z], netral: pilih === R };
-      }).catch(() => ({ img: null, tembus: false, rgb: [120, 120, 120], netral: true }))); return ingat.get(src);
+        const P = H.reduce((p, o) => o[3] > p[3] ? o : p), pilih = P[3] > R[3] * .035 ? P : R, z = pilih[3] || 1; return { img, tembus, atas: atas / T, rgb: [pilih[0] / z, pilih[1] / z, pilih[2] / z], netral: pilih === R };
+      }).catch(() => ({ img: null, tembus: false, atas: 0, rgb: [120, 120, 120], netral: true }))); return ingat.get(src);
     },
-    // Warna penuh dari barangnya: { tembus, latar, teks }. Rona mengikuti barang, terangnya dijaga supaya tulisan di atasnya terbaca
+    // Warna penuh dari barangnya: { tembus, latar, teks, balik }. Rona mengikuti barang, terangnya dijaga supaya tulisan di atasnya terbaca
     async nada(p) {
       const h = /^#[0-9a-f]{6}$/i.test(p.warna || '') ? parseInt(p.warna.slice(1), 16) : 0xd9d5cd, x = p.foto ? await G.periksa(p.foto) : { tembus: true, rgb: [h >> 16, h >> 8 & 255, h & 255] };
       const [r, g, b] = x.rgb.map(v => v / 255), M = Math.max(r, g, b), c = M - Math.min(r, g, b), l = M - c / 2, polos = c < .09, rona = c ? (M === r ? ((g - b) / c + 6) % 6 : M === g ? (b - r) / c + 2 : (r - g) / c + 4) * 60 : 40;
       const s = polos ? Math.min(.14, c * 2) : jepit(c / (1 - Math.abs(2 * l - 1)) * 1.05, .22, .66), t = polos ? jepit(l * .92, .2, .8) : jepit(l * 1.15, .34, .64), q = s * Math.min(t, 1 - t), k = n => { const m = (n + rona / 30) % 12; return t - q * Math.max(-1, Math.min(m - 3, 9 - m, 1)); }, terang = .2126 * k(0) ** 2.2 + .7152 * k(8) ** 2.2 + .0722 * k(4) ** 2.2;
-      return { tembus: x.tembus, latar: `rgb(${[0, 8, 4].map(n => Math.round(k(n) * 255)).join(' ')})`, teks: terang > .3 ? '#15161a' : '#ffffff' };
+      return { tembus: x.tembus, latar: `rgb(${[0, 8, 4].map(n => Math.round(k(n) * 255)).join(' ')})`, teks: terang > .3 ? '#15161a' : '#ffffff', balik: terang > .3 ? '#ffffff' : '#15161a' };
     },
     /* WebGL seperlunya. Mengembalikan null kalau HP-nya tidak mendukung, supaya desain memakai foto biasa */
     gl(kanvas, verteks, warna) {
       const gl = kanvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true }); if (!gl) return null; const P = gl.createProgram();
-      for (const [j, s] of [[gl.VERTEX_SHADER, verteks], [gl.FRAGMENT_SHADER, warna]]) { const o = gl.createShader(j); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(o)); return null; } gl.attachShader(P, o); } gl.linkProgram(P); gl.useProgram(P); const U = {};
+      for (const [j, s] of [[gl.VERTEX_SHADER, verteks], [gl.FRAGMENT_SHADER, warna]]) { const o = gl.createShader(j); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(o)); return null; } gl.attachShader(P, o); } gl.linkProgram(P); if (!gl.getProgramParameter(P, gl.LINK_STATUS)) { console.error(gl.getProgramInfoLog(P)); return null; } gl.useProgram(P); const U = {};
       return { gl, P, u: n => n in U ? U[n] : (U[n] = gl.getUniformLocation(P, n)), tekstur(img) { const t = gl.createTexture(), m = 1024, s = Math.min(1, m / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height)), k = document.createElement('canvas'); k.width = Math.max(1, Math.round((img.naturalWidth || img.width) * s)); k.height = Math.max(1, Math.round((img.naturalHeight || img.height) * s)); k.getContext('2d').drawImage(img, 0, 0, k.width, k.height); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, k); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, a, b); t.rasio = k.width / k.height; return t; },
         ukuran(maks = 1.75) { const d = Math.min(maks, devicePixelRatio || 1), w = Math.round(kanvas.clientWidth * d), h = Math.round(kanvas.clientHeight * d); if (kanvas.width !== w || kanvas.height !== h) { kanvas.width = w; kanvas.height = h; } gl.viewport(0, 0, w, h); return [w, h]; } };
     }
