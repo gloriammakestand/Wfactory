@@ -24,7 +24,7 @@ test('harga bisa diganti dari database', async () => {
   const { w, beli, e, panggil } = siapkan(); e.DB.asli.exec("INSERT INTO atur VALUES ('harga:prompt', '20000')"); await beli('prompt'); assert.equal(w.transaksi[0].b.transaction_details.gross_amount, 20000); assert.equal((await panggil('GET', '/harga')).d.prompt, 20000);
 });
 test('pesanan yang tidak lengkap ditolak tanpa memanggil Midtrans', async () => {
-  const { w, beli } = siapkan(); for (const x of [{ email: 'salah' }, { nama: ' ' }, { paket: 'gratis' }, { desain: '__proto__' }, { paket: 'constructor' }, { isi: null }, { isi: { nama: 'A', produk: Array(25).fill({}) } }]) assert.equal((await beli('siap', 'etalase', x)).s, 400, JSON.stringify(x).slice(0, 60)); assert.equal(w.transaksi.length, 0);
+  const { w, beli } = siapkan(); for (const x of [{ email: 'salah' }, { nama: ' ' }, { paket: 'gratis' }, { desain: '__proto__' }, { paket: 'constructor' }, { isi: null }, { isi: { nama: 'A', produk: Array(41).fill({}) } }]) assert.equal((await beli('siap', 'etalase', x)).s, 400, JSON.stringify(x).slice(0, 60)); assert.equal(w.transaksi.length, 0);
 });
 test('foto terlalu besar ditolak', async () => { const { beli } = siapkan(), i = contoh('etalase'); i.logo = 'data:image/png;base64,' + 'A'.repeat(1.8e6); assert.equal((await beli('siap', 'etalase', { isi: i })).s, 413); });
 test('pesanan baru dibatasi per jaringan', async () => { const { beli } = siapkan(); let s; for (let i = 0; i < 13; i++) s = (await beli()).s; assert.equal(s, 429); });
@@ -64,13 +64,14 @@ const siapUnggah = async (panggil, p, c) => {
 };
 test('terbit lewat tombol izin Cloudflare', async () => {
   const { lunas, panggil, w, e } = siapkan({ CF_CLIENT_ID: 'id', CF_CLIENT_SECRET: 'rahasia' }), p = await lunas('siap', 'etalase'), lain = await lunas('siap', 'etalase');
-  const m = await panggil('GET', '/terbit/mulai?k=' + p.k), u = new URL(m.h.get('Location')), st = u.searchParams.get('state'); assert.equal(u.searchParams.get('scope'), 'account-settings.read page.read page.write'); assert.equal(u.searchParams.get('redirect_uri'), ASAL + '/api/terbit/kembali');
+  const m = await panggil('GET', '/terbit/mulai?k=' + p.k), u = new URL(m.h.get('Location')), st = u.searchParams.get('state'); assert.equal(u.searchParams.get('scope'), 'account-settings.read page.read page.write d1.read d1.write'); assert.equal(u.searchParams.get('redirect_uri'), ASAL + '/api/terbit/kembali');
   assert.equal((await panggil('GET', `/terbit/kembali?code=kode-baik&state=${st}`)).s, 400); assert.equal((await panggil('GET', `/terbit/kembali?code=kode-baik&state=${st}`, undefined, { Cookie: 'wf_state=' + '0'.repeat(32) })).s, 400);
   const r = await panggil('GET', `/terbit/kembali?code=kode-baik&state=${st}`, undefined, { Cookie: cookie(m) }); assert.equal(r.h.get('Location'), `${ASAL}/pesanan/?k=${p.k}&izin=ok`); const c = cookie(r); assert.match(r.h.get('Set-Cookie'), /HttpOnly; Secure/); assert.ok(!c.includes(w.token[0]));
   assert.equal((await panggil('GET', `/terbit/kembali?code=kode-baik&state=${st}`, undefined, { Cookie: cookie(m) })).s, 400);
   assert.equal((await panggil('POST', '/terbit/proyek?k=' + lain.k, {}, { Cookie: c })).s, 401); assert.equal((await panggil('POST', '/terbit/proyek?k=' + p.k, {})).s, 401);
   const h = await siapUnggah(panggil, p, c); assert.equal(h.s, 200, JSON.stringify(h.d)); assert.match(h.d.alamat, /^https:\/\/[a-z0-9-]+\.pages\.dev$/); assert.equal((await panggil('GET', '/pesanan?k=' + p.k)).d.alamat, h.d.alamat); assert.equal(w.rilis[0].branch, 'main');
-  await siapUnggah(panggil, p, c).catch(() => {}); assert.equal(Object.keys(w.proyek).length, 1); assert.ok(!JSON.stringify(e.DB.asli.prepare('SELECT * FROM pesanan').all()).includes(w.token[0]));
+  const pr = Object.values(w.proyek)[0], r0 = w.rilis[0], lihat = (await panggil('GET', '/pesanan?k=' + p.k)).d; assert.equal(r0.meta.main_module, '_worker.js'); assert.match(r0.server, /export default/); assert.deepEqual(r0.rute.include, ['/', '/api/*', '/foto/u/*']); assert.equal(pr.setelan.d1_databases.DB.id, 'basis-1'); assert.equal(pr.setelan.env_vars.KUNCI.type, 'secret_text'); assert.equal(lihat.dasbor, `${h.d.alamat}/kelola/#kunci=${pr.setelan.env_vars.KUNCI.value}`); assert.ok(!lihat.dasbor.includes(p.k)); assert.equal((await panggil('PUT', '/pesanan?k=' + p.k, { isi: contoh('etalase') })).s, 409);
+  await siapUnggah(panggil, p, c).catch(() => {}); assert.equal(Object.keys(w.proyek).length, 1); assert.equal(Object.keys(w.basis).length, 1); assert.ok(!JSON.stringify(e.DB.asli.prepare('SELECT * FROM pesanan').all()).includes(w.token[0]));
 });
 test('izin yang dibatalkan atau gagal kembali ke halaman pesanan', async () => {
   const { lunas, panggil } = siapkan({ CF_CLIENT_ID: 'id', CF_CLIENT_SECRET: 'rahasia' }), p = await lunas('siap', 'etalase'); for (const [q, hasil] of [['error=access_denied', 'batal'], ['code=basi', 'gagal']]) { const m = await panggil('GET', '/terbit/mulai?k=' + p.k), st = new URL(m.h.get('Location')).searchParams.get('state'); assert.equal((await panggil('GET', `/terbit/kembali?${q}&state=${st}`, undefined, { Cookie: cookie(m) })).h.get('Location'), `${ASAL}/pesanan/?k=${p.k}&izin=${hasil}`); }
@@ -79,4 +80,13 @@ test('terbit dengan token tempelan, nama proyek yang sudah dipakai diberi akhira
   const { lunas, panggil, w } = siapkan(), p = await lunas('siap', 'etalase'); assert.equal((await panggil('POST', '/terbit/token?k=' + p.k, { token: 'b'.repeat(40) })).s, 400); assert.equal((await panggil('POST', '/terbit/token?k=' + p.k, { token: 'pendek' })).s, 400);
   const t = await panggil('POST', '/terbit/token?k=' + p.k, { token: ` ${w.token[0]} ` }); assert.equal(t.s, 200); const nama = contoh('etalase').nama.toLowerCase().replace(/[^a-z0-9]+/g, '-'); w.terpakai.push(nama);
   const h = await siapUnggah(panggil, p, cookie(t)); assert.equal(h.s, 200, JSON.stringify(h.d)); assert.match(h.d.alamat, new RegExp(`^https://${nama}-[0-9a-f]{4}\\.pages\\.dev$`));
+});
+
+test('admin: masuk, batas percobaan, harga, dan desain yang disembunyikan', async () => {
+  const S = 'sandi-admin-uji', { panggil, beli, lunas, w } = siapkan({ SANDI_ADMIN: S }); assert.equal((await panggil('GET', '/admin/data')).s, 401); assert.equal((await siapkan().panggil('POST', '/admin/masuk', { sandi: '' })).s, 503); globalThis.fetch = w.fetch;
+  assert.equal((await panggil('POST', '/admin/masuk', { sandi: 'salah' })).s, 401); const m = await panggil('POST', '/admin/masuk', { sandi: S }), c = { Cookie: cookie(m) }; assert.equal(m.s, 200); assert.match(m.h.get('Set-Cookie'), /HttpOnly; Secure; SameSite=Strict/);
+  await lunas('siap', 'etalase'); await beli('template', 'lembar'); const d = (await panggil('GET', '/admin/data', undefined, c)).d; assert.equal(d.pesanan.length, 2); assert.deepEqual({ ...d.hitung }, { n: 1, total: 55000, bulan: 55000, nbulan: 1 }); assert.equal(d.uji, true);
+  assert.equal((await panggil('PUT', '/admin/atur', { harga: { prompt: 20000 } })).s, 401); assert.equal((await panggil('PUT', '/admin/atur', { harga: { prompt: 5 } }, c)).s, 400); assert.equal((await panggil('PUT', '/admin/atur', { harga: { lain: 5000 } }, c)).s, 400);
+  assert.equal((await panggil('PUT', '/admin/atur', { harga: { prompt: 20000 }, sembunyi: ['rilis', 'ngawur'], bantuan: '0812-3456-789' }, c)).s, 200); assert.deepEqual((await panggil('GET', '/info')).d, { harga: { siap: 55000, template: 49000, prompt: 20000 }, sembunyi: ['rilis'], bantuan: '628123456789' }); assert.equal((await beli('siap', 'rilis')).s, 400);
+  assert.equal((await panggil('GET', '/admin/data', undefined, { Cookie: cookie(m).slice(0, -1) + (cookie(m).endsWith('0') ? '1' : '0') })).s, 401); for (let i = 0; i < 7; i++) await panggil('POST', '/admin/masuk', { sandi: 'x' }); assert.equal((await panggil('POST', '/admin/masuk', { sandi: S })).s, 429);
 });

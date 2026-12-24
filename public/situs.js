@@ -2,13 +2,15 @@
 window.Situs = (() => {
   const enc = new TextEncoder(), aman = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const biner = u => Uint8Array.from(atob(u.slice(u.indexOf(',') + 1)), c => c.charCodeAt(0)), EXT = { webp: 'webp', png: 'png', jpeg: 'jpg', jpg: 'jpg', gif: 'gif' };
-  // d = { berkas: {nama: isi}, isi: config }. Hasil: { 'index.html': Uint8Array, ... }
-  function susun(d) {
-    const C = JSON.parse(JSON.stringify(d.isi)), f = {}; let n = 0;
-    const foto = u => { const m = /^data:image\/(\w+);base64,/.exec(u || ''); if (!m || !EXT[m[1]]) return /^(https:\/\/|foto\/)/.test(u || '') ? u : ''; const a = `foto/${++n}.${EXT[m[1]]}`; f[a] = biner(u); return a; };
-    C.logo = foto(C.logo); (C.produk || []).forEach(p => { p.foto = foto(p.foto); });
+  // d = { desain, berkas: {nama: isi}, isi: config, dasbor?: {nama: isi} }. Hasil: { 'index.html': Uint8Array, ... }
+  async function susun(d) {
+    const C = { desain: d.desain, ...JSON.parse(JSON.stringify(d.isi)) }, f = {}, bawaan = {}; let n = 0;
+    // Foto unggahan menjadi file di folder foto. Foto contoh yang belum diganti ikut disalin dari demo
+    const jalan = o => { for (const k in o) { const v = o[k]; if (v && typeof v === 'object') jalan(v); else if (typeof v === 'string') { const m = /^data:image\/(\w+);base64,/.exec(v); if (m) { if (!EXT[m[1]]) { o[k] = ''; continue; } const a = `foto/${++n}.${EXT[m[1]]}`; f[a] = biner(v); o[k] = a; } else if (/^foto\/[\w-]+\.webp$/.test(v)) bawaan[v] = `/demo/${d.desain}/${v}`; else { const l = /^\/demo\/(\w+)\/foto\/([\w-]+\.webp)$/.exec(v); if (l) { o[k] = `foto/${l[1]}-${l[2]}`; bawaan[o[k]] = v; } } } } };
+    jalan(C); await Promise.all(Object.entries(bawaan).map(async ([v, u]) => { const r = await fetch(u); if (r.ok) f[v] = new Uint8Array(await r.arrayBuffer()); }));
     const judul = C.nama + (C.tagline ? ' | ' + C.tagline : ''), ket = (C.hero && C.hero.teks) || C.tagline || C.nama, meta = `<meta name="description" content="${aman(ket)}">\n<meta property="og:title" content="${aman(judul)}">\n<meta property="og:description" content="${aman(ket)}">\n<meta property="og:type" content="website">`;
     for (const k in d.berkas) f[k] = enc.encode(k === 'index.html' ? d.berkas[k].replace('<title>Toko</title>', () => `<title>${aman(judul)}</title>`).replace('<!--META-->', () => meta) : d.berkas[k]);
+    for (const k in d.dasbor) f[k] = enc.encode(d.dasbor[k]);
     f['config.js'] = enc.encode('// Semua isi toko ada di sini. Ubah teks di antara tanda kutip, lalu simpan.\nwindow.TOKO = ' + JSON.stringify(C, null, 2).replace(/\u2028|\u2029/g, ' ') + ';\n');
     return f;
   }

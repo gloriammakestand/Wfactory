@@ -11,12 +11,20 @@
     ramping: ['Jost:wght@300;400;500;600', 'Jost:wght@300;400;500;600', 300],
     klasik: ['Bodoni Moda:opsz,wght@6..96,400', 'Karla:wght@400;500;600'],
     tegas: ['Archivo:wght@400;500;600', 'Archivo:wght@400;500;600', 500],
-    mesin: ['Chivo Mono:wght@300;400', 'Chivo:wght@400;500;600', 300]
+    mesin: ['Chivo Mono:wght@300;400', 'Chivo:wght@400;500;600', 300],
+    kapas: ['Albert Sans:wght@300;400;500;600', 'Albert Sans:wght@300;400;500;600', 300],
+    blok: ['Familjen Grotesk:wght@400;500;600', 'Familjen Grotesk:wght@400;500;600', 500],
+    sisi: ['Gilda Display', 'Mulish:wght@400;500;600'],
+    katalog: ['Hanken Grotesk:wght@400;500;600', 'Hanken Grotesk:wght@400;500;600', 500],
+    bingkai: ['Libre Caslon Display', 'Karla:wght@400;500;600'],
+    lari: ['Saira Semi Condensed:wght@400;500;600', 'Saira:wght@400;500;600', 500],
+    pahat: ['Afacad:wght@400;500;600', 'Afacad:wght@400;500;600', 400],
+    senja: ['Forum', 'Figtree:wght@400;500;600']
   };
   const DASAR = {
     nama: 'Nama Toko', tagline: '', logo: '', huruf: 'etalase', animasi: 'penuh',
     warna: { latar: '#ffffff', teks: '#111111', aksen: '#c0262d', kedua: '#dddddd' },
-    hero: { judul: '', teks: '', tombol: 'Lihat koleksi' }, pengumuman: [], tentang: { judul: '', teks: '' },
+    hero: { judul: '', teks: '', tombol: 'Lihat koleksi', foto: '' }, pengumuman: [], tentang: { judul: '', teks: '', foto: '' }, banner: { judul: '', teks: '', tombol: '', foto: '' },
     ukuran: ['S', 'M', 'L', 'XL'], produk: [], wa: '', instagram: '', tiktok: '', marketplace: '', alamat: '', jam: '', rilis: ''
   };
   const $ = (s, r = document) => r.querySelector(s);
@@ -34,6 +42,8 @@
 
   /* ---------- Gambar baju bawaan, dipakai kalau produk belum punya foto ----------
      b badan, d bagian dalam kerah, k kerah atau bagian depan, j jahitan, g lipatan gelap, t lipatan terang, c titik sablon */
+  const GAMBAR = { cari: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>', tas: '<path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/>', panah: '<path d="M4 12h16M14 6l6 6-6 6"/>', menu: '<path d="M3 8h18M3 16h18"/>', tutup: '<path d="M5 5l14 14M19 5L5 19"/>', wa: '<path d="M4 20l1.2-4A8 8 0 1 1 8.3 18.9zM9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.700-2.200-1.100-.9.9c-1.200-.5-2-1.300-2.500-2.500l.9-.9-1.100-2.200z"/>' };
+  const ikon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${GAMBAR[n]}</svg>`;
   let nomor = 0;
   const LIPAT = { g: 'M104 188C128 228 132 320 120 426M296 188C274 232 270 320 282 426M146 108C142 136 126 160 104 180M256 108C258 134 272 158 298 178', t: 'M164 130C180 210 174 320 166 426M236 140C240 226 236 330 226 426' };
   const POLA = {
@@ -90,6 +100,7 @@ ${P.tali ? `<path d="${P.tali}" fill="${w}"/><path d="${P.tali}" fill="${hitam(g
     $$('[data-logo]').forEach(e => { const l = gambarSah(C.logo); e.innerHTML = l ? `<img src="${aman(l)}" alt="${aman(C.nama)}">` : aman(C.nama); });
     $$('[data-jalan]').forEach(e => { const t = (C.pengumuman || []).filter(Boolean); e.hidden = !t.length; const s = t.map(x => `<span>${aman(x)}</span>`).join(''); e.innerHTML = `<div class="jalan"><div>${s.repeat(4)}</div><div aria-hidden="true">${s.repeat(4)}</div></div>`; });
     $$('[data-pesan]').forEach(e => { const t = (C.pengumuman || []).filter(Boolean).slice(0, 4); e.hidden = !t.length; e.innerHTML = t.map(x => `<span>${aman(x)}</span>`).join(''); });
+    $$('[data-kabar]').forEach(e => { const t = (C.pengumuman || []).filter(Boolean); e.hidden = !t.length; e.innerHTML = t.map((x, i) => `<span${i ? '' : ' class="aktif"'}>${aman(x)}</span>`).join(''); });
     $$('[data-kontak]').forEach(e => {
       const wa = nomorWA(), b = [];
       if (wa) b.push(`<a href="https://wa.me/${wa}" target="_blank" rel="noopener">WhatsApp</a>`);
@@ -102,9 +113,44 @@ ${P.tali ? `<path d="${P.tali}" fill="${w}"/><path d="${P.tali}" fill="${hitam(g
   }
   const nomorWA = () => String(C.wa || '').replace(/\D/g, '').replace(/^0/, '62');
 
+  /* ---------- Bagian siap pakai: foto besar, kategori, rak produk, dan pencarian ----------
+     Desain cukup menaruh atributnya di index.html. Kategori kosong diisi dari jenis barangnya. */
+  const JENIS = { kaos: 'Kaos', panjang: 'Lengan panjang', hoodie: 'Hoodie', topi: 'Topi', tas: 'Tas' };
+  const kategori = p => String(p.kategori || JENIS[p.jenis] || '').trim(), semuaKategori = () => [...new Set(C.produk.map(kategori).filter(Boolean))];
+  let saring = '', urut = '', banyak = 1;
+  function kartu(p, i, n = 0) {
+    const dua = gambarSah((p.galeri || [])[0]), hemat = p.coret > p.harga ? Math.round((1 - p.harga / p.coret) * 100) : 0, label = p.habis ? 'Habis' : p.label || (hemat ? `Hemat ${hemat}%` : '');
+    return `<button class="kartu${p.habis ? ' habis' : ''}" data-produk="${i}" data-muncul style="--t:${n % 4}"><span class="g">${rupa(p)}${dua && gambarSah(p.foto) ? `<img class="foto dua" src="${aman(dua)}" alt="" loading="lazy">` : ''}${label ? `<span class="label">${aman(label)}</span>` : ''}</span><span class="n">${aman(p.nama)}</span><span class="h">${rp(p.harga)}${hemat ? ` <s>${rp(p.coret)}</s>` : ''}</span></button>`;
+  }
+  function pasangRak() {
+    const semua = C.produk.map((p, i) => ({ p, i })), K = semuaKategori(); if (saring && !K.includes(saring)) saring = '';
+    $$('[data-foto]').forEach(e => { const f = gambarSah(ambil(C, e.dataset.foto)), p = C.produk[Number(e.dataset.cadangan) || 0]; e.classList.toggle('bergambar', !!(f || (p && gambarSah(p.foto)))); e.innerHTML = f ? `<img class="foto" src="${aman(f)}" alt="">` : p ? rupa(p).replace(' loading="lazy"', '') : ''; });
+    $$('[data-banner]').forEach(e => { e.hidden = !(C.banner.judul || C.banner.foto); });
+    $$('[data-menu]').forEach(e => { e.innerHTML = K.slice(0, Number(e.dataset.maks) || 5).map(k => `<a href="#koleksi" data-saring="${aman(k)}">${aman(k)}</a>`).join(''); });
+    // Tiap kategori diwakili foto produk pertamanya
+    $$('[data-ubin]').forEach(e => { const l = K.slice(0, Number(e.dataset.ubin) || 3); e.style.setProperty('--n', l.length); e.hidden = l.length < 2; e.innerHTML = l.map((k, n) => { const p = C.produk.find(x => kategori(x) === k && gambarSah(x.foto)) || C.produk.find(x => kategori(x) === k); return `<a class="ubin" href="#koleksi" data-saring="${aman(k)}" data-muncul style="--t:${n}"><span class="g">${rupa(p)}</span><span class="n">${aman(k)}</span></a>`; }).join(''); });
+    $$('[data-rak]').forEach(e => { if (e.dataset.rak !== 'semua') e.innerHTML = semua.slice(Number(e.dataset.mulai) || 0, (Number(e.dataset.mulai) || 0) + (Number(e.dataset.rak) || 8)).map((x, n) => kartu(x.p, x.i, n)).join(''); });
+    $$('[data-saringan]').forEach(e => { e.hidden = K.length < 2; e.innerHTML = ['', ...K].map(k => `<button type="button" data-saring="${aman(k)}" aria-pressed="${k === saring}">${aman(k || 'Semua')}${'hitung' in e.dataset ? ` <i>${k ? semua.filter(x => kategori(x.p) === k).length : semua.length}</i>` : ''}</button>`).join(''); });
+    $$('[data-panah]').forEach(e => { e.innerHTML = `<button type="button" data-geser="-1" aria-label="Sebelumnya">${ikon('panah')}</button><button type="button" data-geser="1" aria-label="Berikutnya">${ikon('panah')}</button>`; });
+    rakSemua();
+  }
+  function rakSemua() {
+    const l = C.produk.map((p, i) => ({ p, i })).filter(x => !saring || kategori(x.p) === saring); if (urut) l.sort((a, b) => urut === 'murah' ? a.p.harga - b.p.harga : b.p.harga - a.p.harga);
+    $$('[data-rak=semua]').forEach(e => {
+      const m = (Number(e.dataset.maks) || 12) * banyak; e.innerHTML = l.slice(0, m).map((x, n) => kartu(x.p, x.i, n)).join('');
+      let t = e.nextElementSibling; if (!t || !t.matches('.lagi')) { t = document.createElement('p'); t.className = 'lagi'; t.innerHTML = '<button type="button" class="taut" data-lagi>Tampilkan lebih banyak</button>'; e.after(t); } t.hidden = l.length <= m;
+    });
+    $$('[data-saringan] [data-saring]').forEach(b => b.setAttribute('aria-pressed', b.dataset.saring === saring)); $$('[data-hasil]').forEach(e => { e.textContent = l.length + ' barang'; }); rapikan();
+  }
+  function gantiSaring(k) { saring = k; banyak = 1; rakSemua(); amati(); }
+  function gambarCari(q) {
+    const kata = q.toLowerCase().split(/\s+/).filter(Boolean), l = kata.length ? C.produk.map((p, i) => ({ p, i })).filter(x => { const t = [x.p.nama, kategori(x.p), x.p.ket, x.p.label].join(' ').toLowerCase(); return kata.every(k => t.includes(k)); }).slice(0, 12) : [];
+    $('#cari .k-isi').innerHTML = l.length ? l.map(x => `<button class="k-baris" type="button" data-produk="${x.i}"><span class="k-gambar">${rupa(x.p)}</span><span><strong>${aman(x.p.nama)}</strong><span>${x.p.habis ? 'Habis' : rp(x.p.harga)}</span></span></button>`).join('') : kata.length ? '<p class="k-kosong">Tidak ada barang dengan kata itu. Coba kata lain.</p>' : semuaKategori().map(k => `<a class="c-kategori" href="#koleksi" data-saring="${aman(k)}">${aman(k)}</a>`).join(''); rapikan();
+  }
+
   function amati() {
     const penuh = document.documentElement.dataset.gerak !== 'mati' && !document.documentElement.classList.contains('ulang');
-    const el = $$('[data-muncul]');
+    const el = $$('[data-muncul]:not(.tampak)');
     if (!penuh) return el.forEach(e => e.classList.add('tampak'));
     const o = new IntersectionObserver(m => m.forEach(x => { if (x.isIntersecting) { x.target.classList.add('tampak'); o.unobserve(x.target); } }), { rootMargin: '0px 0px -8% 0px', threshold: .08 });
     el.forEach(e => o.observe(e));
@@ -113,10 +159,10 @@ ${P.tali ? `<path d="${P.tali}" fill="${w}"/><path d="${P.tali}" fill="${hitam(g
   /* ---------- Rincian produk ---------- */
   function buka(i) {
     const p = C.produk[i]; if (!p) return;
-    const uk = p.ukuran && p.ukuran.length ? p.ukuran : (p.jenis === 'topi' || p.jenis === 'tas' ? [] : C.ukuran);
+    const uk = Array.isArray(p.ukuran) ? p.ukuran : (p.jenis === 'topi' || p.jenis === 'tas' ? [] : C.ukuran), foto = [p.foto, ...(p.galeri || [])].map(gambarSah).filter(Boolean);
     pilihan = { i, ukuran: uk.length === 1 ? uk[0] : '', jumlah: 1 };
     const d = $('#rincian');
-    d.innerHTML = `<button class="tutup" data-tutup aria-label="Tutup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><div class="r-gambar">${rupa(p)}</div><div class="r-isi">
+    d.innerHTML = `<button class="tutup" data-tutup aria-label="Tutup">${ikon('tutup')}</button><div class="r-gambar">${rupa(p)}${foto.length > 1 ? `<div class="r-foto">${foto.map((f, n) => `<button type="button" data-gambar="${aman(f)}" aria-label="Foto ${n + 1}" aria-pressed="${!n}"><img src="${aman(f)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}</div><div class="r-isi">
 <h2>${aman(p.nama)}</h2><p class="r-harga">${rp(p.harga)}${p.coret > p.harga ? ` <s>${rp(p.coret)}</s>` : ''}</p>${p.ket ? `<p class="r-ket">${aman(p.ket)}</p>` : ''}
 ${uk.length ? `<fieldset><legend>Ukuran</legend><div class="ukuran">${uk.map(u => `<button type="button" data-ukuran="${aman(u)}" aria-pressed="${pilihan.ukuran === u}">${aman(u)}</button>`).join('')}</div></fieldset>` : ''}
 <div class="r-aksi"><div class="jumlah"><button type="button" data-kurang aria-label="Kurangi">&minus;</button><output>1</output><button type="button" data-tambah aria-label="Tambah">+</button></div>
@@ -125,6 +171,7 @@ ${uk.length ? `<fieldset><legend>Ukuran</legend><div class="ukuran">${uk.map(u =
   }
   function klikRincian(e) {
     const d = $('#rincian'), b = e.target.closest('button'); if (e.target === d || (b && 'tutup' in b.dataset)) return d.close(); if (!b || !pilihan) return;
+    if (b.dataset.gambar) { $('.foto', d).src = b.dataset.gambar; $$('[data-gambar]', d).forEach(x => x.setAttribute('aria-pressed', x === b)); }
     if (b.dataset.ukuran) { pilihan.ukuran = b.dataset.ukuran; $$('[data-ukuran]', d).forEach(x => x.setAttribute('aria-pressed', x === b)); $('.r-pesan', d).textContent = ''; }
     if ('kurang' in b.dataset || 'tambah' in b.dataset) { pilihan.jumlah = Math.min(99, Math.max(1, pilihan.jumlah + ('tambah' in b.dataset ? 1 : -1))); $('output', d).textContent = pilihan.jumlah; }
     if ('masuk' in b.dataset) {
@@ -157,7 +204,26 @@ ${uk.length ? `<fieldset><legend>Ukuran</legend><div class="ukuran">${uk.map(u =
   }
   function kerangka() {
     if ($('#rincian')) return;
-    document.body.insertAdjacentHTML('beforeend', `<dialog id="rincian" aria-label="Rincian produk"></dialog><dialog id="keranjang" aria-label="Keranjang"><header><h2>Keranjang</h2><button class="tutup" data-tutup aria-label="Tutup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header><div class="k-isi"></div><form><p class="k-total">Total <b></b></p><label>Nama penerima<input name="nama" required autocomplete="name"></label><label>Alamat lengkap<textarea name="alamat" rows="2" required autocomplete="street-address"></textarea></label><label>Catatan (boleh kosong)<input name="catatan"></label><button class="utama">Pesan lewat WhatsApp</button><p class="k-pesan" role="status"></p></form></dialog>`);
+    document.body.insertAdjacentHTML('beforeend', `<dialog id="rincian" aria-label="Rincian produk"></dialog><dialog id="keranjang" aria-label="Keranjang"><header><h2>Keranjang</h2><button class="tutup" data-tutup aria-label="Tutup">${ikon('tutup')}</button></header><div class="k-isi"></div><form><p class="k-total">Total <b></b></p><label>Nama penerima<input name="nama" required autocomplete="name"></label><label>Alamat lengkap<textarea name="alamat" rows="2" required autocomplete="street-address"></textarea></label><label>Catatan (boleh kosong)<input name="catatan"></label><button class="utama">Pesan lewat WhatsApp</button><p class="k-pesan" role="status"></p></form></dialog>`);
+    document.body.insertAdjacentHTML('beforeend', `<dialog id="cari" aria-label="Cari barang"><header><input type="search" placeholder="Cari barang" aria-label="Cari barang" autocomplete="off"><button class="tutup" data-tutup aria-label="Tutup">${ikon('tutup')}</button></header><div class="k-isi"></div></dialog><a class="wa" target="_blank" rel="noopener">${ikon('wa')}<span>Tanya</span></a>`);
+    $$('[data-ikon]').forEach(e => { e.insertAdjacentHTML('afterbegin', ikon(e.dataset.ikon)); });
+    $('#cari input').addEventListener('input', e => gambarCari(e.target.value));
+    $('#cari').addEventListener('click', e => { if (e.target.id === 'cari' || e.target.closest('[data-tutup],[data-saring],[data-produk]')) $('#cari').close(); });
+    document.addEventListener('click', e => {
+      const s = e.target.closest('[data-saring]'); if (s) gantiSaring(s.dataset.saring); if (e.target.closest('[data-lagi]')) { banyak++; rakSemua(); amati(); }
+      if (e.target.closest('[data-buka-cari]')) { const d = $('#cari'), i = $('input', d); i.value = ''; gambarCari(''); d.showModal(); if (e.target.closest('[data-buka-cari]').dataset.bukaCari !== 'menu') i.focus(); }
+    });
+    document.addEventListener('change', e => { if (e.target.matches('[data-urut]')) { urut = e.target.value; rakSemua(); amati(); } });
+    // Rel: seret dengan tetikus, geser dengan jari, atau tekan panah
+    let tarik = null, jauh = 0; const majuRel = r => { const g = r.parentElement.querySelector('.rel-garis'); if (g) { g.style.setProperty('--lihat', Math.min(1, r.clientWidth / r.scrollWidth)); g.style.setProperty('--maju', r.scrollLeft / Math.max(1, r.scrollWidth - r.clientWidth)); } };
+    document.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('rel')) majuRel(e.target); }, true); addEventListener('resize', () => $$('.rel').forEach(majuRel)); addEventListener('huruf-siap', () => $$('.rel').forEach(majuRel));
+    document.addEventListener('pointerdown', e => { const r = e.pointerType === 'mouse' && e.target.closest('.rel'); jauh = 0; if (r) tarik = { r, x: e.clientX, s: r.scrollLeft }; });
+    addEventListener('pointermove', e => { if (!tarik) return; jauh = Math.abs(e.clientX - tarik.x); if (jauh > 5) { tarik.r.classList.add('seret'); tarik.r.scrollLeft = tarik.s - (e.clientX - tarik.x); } });
+    addEventListener('pointerup', () => { if (tarik) tarik.r.classList.remove('seret'); tarik = null; }); document.addEventListener('click', e => { if (jauh > 5 && e.target.closest('.rel')) { e.preventDefault(); e.stopPropagation(); jauh = 0; } }, true); document.addEventListener('dragstart', e => { if (e.target.closest('.rel')) e.preventDefault(); });
+    document.addEventListener('click', e => { const b = e.target.closest('[data-geser]'); if (b) { const r = b.closest('section').querySelector('.rel'); r.scrollBy({ left: Number(b.dataset.geser) * r.clientWidth * .7, behavior: document.documentElement.dataset.gerak === 'mati' ? 'auto' : 'smooth' }); } });
+    // Kepala halaman tahu kapan foto besar sudah lewat
+    const lewat = () => document.documentElement.classList.toggle('lewat', scrollY > 40); addEventListener('scroll', lewat, { passive: true }); lewat();
+    let k = 0; setInterval(() => { const l = $$('[data-kabar]>span'); if (l.length < 2 || document.hidden) return; k++; $$('[data-kabar]').forEach(b => [...b.children].forEach((x, i) => x.classList.toggle('aktif', i === k % b.children.length))); }, 4200);
     $('#rincian').addEventListener('click', klikRincian);
     $('#keranjang').addEventListener('click', e => {
       if (e.target.id === 'keranjang' || e.target.closest('[data-tutup]')) return $('#keranjang').close();
@@ -172,14 +238,17 @@ ${uk.length ? `<fieldset><legend>Ukuran</legend><div class="ukuran">${uk.map(u =
   function mulai(isi) {
     // Di editor isi dipasang berulang kali, jadi animasi masuk cukup sekali
     document.documentElement.classList.toggle('ulang', sudahMulai); sudahMulai = true;
-    C = { ...DASAR, ...isi, warna: { ...DASAR.warna, ...(isi.warna || {}) }, hero: { ...DASAR.hero, ...(isi.hero || {}) }, tentang: { ...DASAR.tentang, ...(isi.tentang || {}) } };
-    C.produk = (C.produk || []).map(p => ({ ...p, harga: Number(p.harga) || 0, coret: Number(p.coret) || 0 }));
-    pasangTema(); pasangIsi(); kerangka(); muat(); hitung();
-    if (window.Desain) window.Desain(C, { $, $$, aman, rp, rupa, baju, gerak: document.documentElement.dataset.gerak });
+    C = { ...DASAR, ...isi, warna: { ...DASAR.warna, ...(isi.warna || {}) }, hero: { ...DASAR.hero, ...(isi.hero || {}) }, tentang: { ...DASAR.tentang, ...(isi.tentang || {}) }, banner: { ...DASAR.banner, ...(isi.banner || {}) } };
+    C.produk = (C.produk || []).filter(p => !p.sembunyi).map(p => ({ ...p, harga: Number(p.harga) || 0, coret: Number(p.coret) || 0 }));
+    pasangTema(); pasangIsi(); kerangka(); pasangRak(); muat(); hitung();
+    const wa = nomorWA(), W = $('.wa'); W.hidden = !wa || C.tombolWa === false; W.href = `https://wa.me/${wa}?text=${encodeURIComponent(`Halo ${C.nama}, saya mau tanya.`)}`;
+    if (window.Desain) window.Desain(C, { $, $$, aman, rp, rupa, baju, kartu, kategori, ikon, gerak: document.documentElement.dataset.gerak });
     amati(); rapikan(); document.documentElement.classList.add('siap');
   }
-  // Pratinjau di editor Wfactory: terima isi baru tanpa memuat ulang halaman
-  addEventListener('message', e => { if (e.source === parent && parent !== window && e.data && e.data.tipe === 'wf-isi') { const y = scrollY; mulai(e.data.isi); scrollTo(0, y); } });
+  // Dasbor toko memakai gambar baju yang sama, tanpa menjalankan toko di halamannya
+  if ('kelola' in document.documentElement.dataset) { window.Toko = { rupa, rapikan, HURUF, JENIS }; return; }
+  // Pratinjau di editor dan dasbor: terima isi baru tanpa memuat ulang halaman
+  addEventListener('message', e => { if (e.source === parent && parent !== window && e.origin === location.origin && e.data && e.data.tipe === 'wf-isi') { const y = scrollY; mulai(e.data.isi); scrollTo(0, y); } });
   addEventListener('huruf-siap', rapikan);
   document.addEventListener('DOMContentLoaded', () => { mulai(window.TOKO || {}); if (parent !== window) parent.postMessage({ tipe: 'wf-siap' }, '*'); });
 })();
