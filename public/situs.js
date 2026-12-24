@@ -11,8 +11,8 @@ window.Situs = (() => {
     const judul = C.nama + (C.tagline ? ' | ' + C.tagline : ''), ket = (C.hero && C.hero.teks) || C.tagline || C.nama, meta = `<meta name="description" content="${aman(ket)}">\n<meta property="og:title" content="${aman(judul)}">\n<meta property="og:description" content="${aman(ket)}">\n<meta property="og:type" content="website">`;
     for (const k in d.berkas) f[k] = enc.encode(k === 'index.html' ? d.berkas[k].replace('<title>Toko</title>', () => `<title>${aman(judul)}</title>`).replace('<!--META-->', () => meta) : d.berkas[k]);
     for (const k in d.dasbor) f[k] = enc.encode(d.dasbor[k]);
-    // Daftar daerah untuk cek ongkir ikut di semua situs berdasbor, jadi naik paket tidak perlu menerbitkan ulang
-    if (Object.keys(d.dasbor || {}).length) { const r = await fetch('/wilayah.json'); if (!r.ok) throw new Error('Daftar daerah gagal dimuat. Coba lagi sebentar.'); f['wilayah.json'] = new Uint8Array(await r.arrayBuffer()); }
+    // Daftar daerah untuk formulir alamat dan cek ongkir
+    { const r = await fetch('/wilayah.json'); if (!r.ok) throw new Error('Daftar daerah gagal dimuat. Coba lagi sebentar.'); f['wilayah.json'] = new Uint8Array(await r.arrayBuffer()); }
     f['config.js'] = enc.encode('// Semua isi toko ada di sini. Ubah teks di antara tanda kutip, lalu simpan.\nwindow.TOKO = ' + JSON.stringify(C, null, 2).replace(/\u2028|\u2029/g, ' ') + ';\n');
     return f;
   }
