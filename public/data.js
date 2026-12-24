@@ -1,22 +1,22 @@
 // Daftar desain, palet, dan paket. Harga yang dipakai saat membayar tetap dihitung di server.
 window.WF = {
   desain: [
-    { id: 'tribun', nama: 'Tribun', untuk: 'Kaos bola dan streetwear', ket: 'Judul raksasa yang menghentak masuk, syal berjalan, dan kartu stiker pemain.', palet: [
-      { nama: 'Marun langit', w: ['#eef1f2', '#1c0f18', '#8a1538', '#a6d3ec'] },
-      { nama: 'Hijau kapur', w: ['#f1f3ea', '#12231b', '#146b43', '#f3c63f'] },
-      { nama: 'Biru oranye', w: ['#eef0f6', '#131a3a', '#21409a', '#ff8a3d'] } ] },
-    { id: 'lembar', nama: 'Lembar', untuk: 'Label pakaian yang tenang', ket: 'Tirai foto terbuka perlahan, lalu lookbook bergeser ke samping saat digulir.', palet: [
+    { id: 'etalase', nama: 'Etalase', untuk: 'Kaos polos dan label baru', ket: 'Satu baju per layar. Latarnya ikut berganti warna saat digulir.', palet: [
+      { nama: 'Kabut', w: ['#f4f5f5', '#1c2126', '#1f2a35', '#d5dbdf'] },
+      { nama: 'Pasir', w: ['#f3f0ed', '#2a2420', '#5a4636', '#dcd0c6'] },
+      { nama: 'Embun', w: ['#eff4f1', '#1d2a25', '#2f4a40', '#cddbd3'] } ] },
+    { id: 'lembar', nama: 'Lembar', untuk: 'Label pakaian dan butik', ket: 'Tirai foto terbuka perlahan, lalu lookbook bergeser ke samping.', palet: [
       { nama: 'Lumut', w: ['#eceeec', '#22302c', '#38564b', '#c3cfd6'] },
       { nama: 'Bata senja', w: ['#f0ecec', '#34211f', '#8e4a3c', '#d9c4c0'] },
       { nama: 'Nila', w: ['#ebedf2', '#1f2440', '#3b4680', '#c9cde0'] } ] },
-    { id: 'gantungan', nama: 'Gantungan', untuk: 'Distro dan kaos warna-warni', ket: 'Baju tergantung di rak sungguhan dan berayun waktu raknya digeser.', palet: [
-      { nama: 'Nanas', w: ['#ffd23f', '#231a4c', '#e4402f', '#7fd1c7'] },
-      { nama: 'Permen karet', w: ['#ffc2d6', '#3a1440', '#d1286a', '#8fd6f2'] },
-      { nama: 'Daun muda', w: ['#cdeb8b', '#143a34', '#ee6b3b', '#fff3c9'] } ] },
-    { id: 'rilis', nama: 'Rilis', untuk: 'Rilisan terbatas dan pre-order', ket: 'Lampu sorot mengikuti kursor, hitung mundur, dan sisa stok yang terus terlihat.', palet: [
-      { nama: 'Ungu malam', w: ['#150f2b', '#f4eefb', '#ffb22e', '#5a3bc9'] },
-      { nama: 'Laut dalam', w: ['#06202b', '#e6f4f4', '#ff7a59', '#0f7f8c'] },
-      { nama: 'Merah panggung', w: ['#27080f', '#fdeeea', '#ffd1a8', '#b01f35'] } ] }
+    { id: 'gantungan', nama: 'Gantungan', untuk: 'Distro dan toko kecil', ket: 'Semua baju tergantung di satu rak dan berayun pelan saat digeser.', palet: [
+      { nama: 'Mawar tanah', w: ['#ecdfda', '#35272a', '#7a4038', '#d3bdb5'] },
+      { nama: 'Langit pagi', w: ['#dfe7ec', '#23303a', '#3c5a70', '#bccbd5'] },
+      { nama: 'Daun sirih', w: ['#e1e7da', '#28301f', '#4d5f3a', '#c3cfb5'] } ] },
+    { id: 'rilis', nama: 'Rilis', untuk: 'Rilisan terbatas dan pre-order', ket: 'Lampu mengikuti kursor, lengkap dengan hitung mundur dan sisa stok.', palet: [
+      { nama: 'Malam', w: ['#10151c', '#e8edf2', '#d3dde7', '#2c3c50'] },
+      { nama: 'Hutan', w: ['#0f1715', '#e6eee9', '#c9dccf', '#274239'] },
+      { nama: 'Anggur', w: ['#1a1015', '#f2e8ec', '#e3ccd4', '#4d2a39'] } ] }
   ],
   paket: [
     { id: 'siap', nama: 'Siap pakai', harga: 55000, ket: 'Situs langsung online di akun Cloudflare gratis milikmu, plus file lengkapnya.' },

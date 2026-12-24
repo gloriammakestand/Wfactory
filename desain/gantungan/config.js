@@ -1,25 +1,24 @@
 // Semua isi toko ada di sini. Ubah teks di antara tanda kutip, lalu simpan.
 window.TOKO = {
-  nama: "Distro Nanas",
-  tagline: "Kaos cerah untuk hari biasa",
+  nama: "Rak Tiga",
+  tagline: "Butik kecil di ujung gang",
   logo: "",
   huruf: "gantungan",
   animasi: "penuh",
-  warna: { latar: "#ffd23f", teks: "#231a4c", aksen: "#e4402f", kedua: "#7fd1c7" },
-  hero: { judul: "Kaos cerah untuk hari biasa", teks: "Geser raknya, pilih yang bikin senyum. Semua disablon tangan, satu warna satu hari.", tombol: "Lihat semua baju" },
-  pengumuman: ["Sablon tangan", "Tukar ukuran gratis", "Beli tiga gratis stiker", "Kirim tiap hari"],
-  tentang: { judul: "Disablon sambil dengar radio", teks: "Kami bertiga, satu meja sablon, dan terlalu banyak tinta sisa. Karena itu warnanya begini. Kalau ada baju yang kamu suka tapi ukurannya habis, kirim pesan saja, biasanya masih bisa kami buatkan." },
-  ukuran: ["S", "M", "L", "XL", "XXL"],
+  warna: { latar: "#ecdfda", teks: "#35272a", aksen: "#7a4038", kedua: "#d3bdb5" },
+  hero: { judul: "Butik kecil dengan satu rak baju", teks: "Yang tergantung di sini semuanya siap kirim. Geser raknya, lalu pilih yang kamu suka.", tombol: "Lihat semua baju" },
+  pengumuman: ["Siap kirim hari ini", "Tukar ukuran gratis", "Dibungkus kain"],
+  tentang: { judul: "Kenapa cuma satu rak", teks: "Toko kami tiga kali empat meter dan hanya muat satu rak. Jadi setiap baju baru yang masuk harus lebih baik dari baju yang kami keluarkan." },
+  ukuran: ["S", "M", "L", "XL"],
   produk: [
-    { nama: "Kaos Matahari", harga: 119000, jenis: "kaos", warna: "#fdf6e6", cetak: "matahari", tinta: "#e4402f", label: "Favorit", ket: "Matahari terbenam di atas laut yang rapi." },
-    { nama: "Kaos Kembang", harga: 119000, jenis: "kaos", warna: "#e4402f", cetak: "bunga", tinta: "#ffd23f", ket: "Satu bunga besar, tidak kurang tidak lebih." },
-    { nama: "Hoodie Kolam", harga: 239000, jenis: "hoodie", warna: "#2c9c9c", cetak: "cincin", tinta: "#fdf6e6", ket: "Hoodie tebal warna kolam renang." },
-    { nama: "Kaos Kilat", harga: 119000, coret: 139000, jenis: "kaos", warna: "#4b3fae", cetak: "petir", tinta: "#ffd23f", label: "Diskon", ket: "Buat yang selalu terburu-buru." },
-    { nama: "Lengan Panjang Jeruk", harga: 149000, jenis: "panjang", warna: "#f58a2c", cetak: "garis", tinta: "#231a4c", ket: "Garis yang makin tipis ke bawah." },
-    { nama: "Topi Siang", harga: 89000, jenis: "topi", warna: "#f3a5bd", cetak: "cincin", tinta: "#e4402f", ket: "Pelindung dari matahari di kaos sebelah." },
-    { nama: "Tas Belanja Nanas", harga: 69000, jenis: "tas", warna: "#fdf6e6", cetak: "tulisan", tulisan: "NANAS", tinta: "#2c9c9c", ket: "Kuat untuk nanas sungguhan." },
-    { nama: "Kaos Malam", harga: 119000, jenis: "kaos", warna: "#231a4c", cetak: "bola", tinta: "#7fd1c7", habis: true, ket: "Nonton bareng sampai pagi." }
+    { nama: "Kaos Beras", harga: 159000, jenis: "kaos", warna: "#f6f1ea", cetak: "bunga", tinta: "#7a4038", ket: "Bunga garis tipis di dada, sablon satu warna." },
+    { nama: "Kaos Delima", harga: 159000, jenis: "kaos", warna: "#8d4a42", cetak: "", ket: "Merah matang yang makin lembut setelah dicuci." },
+    { nama: "Hoodie Susu", harga: 319000, jenis: "hoodie", warna: "#d9cabf", cetak: "", ket: "Fleece ringan, enak untuk malam di teras." },
+    { nama: "Lengan Panjang Zaitun", harga: 199000, jenis: "panjang", warna: "#767a5f", cetak: "saku", tinta: "#f6f1ea", ket: "Hijau tua dengan label kecil di dada kiri." },
+    { nama: "Kaos Senja", harga: 159000, coret: 179000, jenis: "kaos", warna: "#c98f78", cetak: "matahari", tinta: "#f6f1ea", ket: "Setengah matahari di atas dua garis laut." },
+    { nama: "Topi Kopi", harga: 119000, jenis: "topi", warna: "#5b453f", cetak: "", ket: "Katun tebal tanpa rangka, bisa dilipat." },
+    { nama: "Tas Kain", harga: 89000, jenis: "tas", warna: "#f1e9df", cetak: "tulisan", tulisan: "rak tiga", tinta: "#35272a", ket: "Pembungkus belanjaan yang bisa dipakai lagi." }
   ],
-  wa: "6281234567890", instagram: "distronanas", tiktok: "distronanas", marketplace: "",
-  alamat: "Jl. Contoh No. 21, Bandung", jam: "Setiap hari, 11.00 sampai 21.00"
+  wa: "6281234567890", instagram: "raktiga", tiktok: "", marketplace: "",
+  alamat: "Jl. Contoh No. 21, Bandung", jam: "Setiap hari, 11.00 sampai 20.00"
 };

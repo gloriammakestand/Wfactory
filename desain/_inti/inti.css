@@ -1,62 +1,73 @@
-/* Dasar bersama: keranjang, rincian produk, tombol. Gaya tiap desain ada di gaya.css */
-:root{--sudut:0px;--garis:color-mix(in srgb,var(--teks) 18%,transparent);--redup:color-mix(in srgb,var(--teks) 68%,var(--latar))}
+/* Dasar bersama: tombol, formulir, keranjang, dan rincian produk. Gaya tiap desain ada di gaya.css */
+:root{--sudut:0px;--garis:color-mix(in srgb,var(--teks) 16%,transparent);--redup:color-mix(in srgb,var(--teks) 66%,var(--latar));--halus:cubic-bezier(.22,.7,.16,1)}
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;overflow-x:clip}
 html[data-gerak=mati]{scroll-behavior:auto}
-body{margin:0;background:var(--latar);color:var(--teks);font-family:var(--isi);font-size:16px;line-height:1.55;overflow-x:clip;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--latar);color:var(--teks);font-family:var(--isi);font-size:16px;line-height:1.6;overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3,p,figure{margin:0}
-h1,h2,h3{font-synthesis-weight:none;font-family:var(--judul);line-height:1;text-wrap:balance}
+h1,h2,h3{font-synthesis-weight:none;font-family:var(--judul);font-weight:var(--tebal,400);line-height:1.1;text-wrap:balance}
 a{color:inherit}
 button,input,textarea{font:inherit;color:inherit}
-button{cursor:pointer;background:none;border:0;padding:0}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit}
 [hidden]{display:none!important}
-:focus-visible{outline:3px solid var(--aksen);outline-offset:3px}
+:focus-visible{outline:1.5px solid var(--teks);outline-offset:4px}
 img,svg{display:block;max-width:100%}
 .baju{width:100%;height:auto;overflow:visible}
 .foto{width:100%;height:100%;object-fit:cover}
 [data-logo] img{height:1.5em;width:auto}
-.jalan{display:flex;width:max-content;animation:jalan 40s linear infinite}
+.jalan{display:flex;width:max-content;animation:jalan 70s linear infinite}
 .jalan>div{display:flex;flex-shrink:0}
 @keyframes jalan{to{transform:translateX(-50%)}}
-.utama{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 26px;background:var(--aksen);color:var(--di-aksen);border-radius:var(--sudut);font-weight:700;text-decoration:none;transition:transform .2s,filter .2s}
-.utama:hover{filter:brightness(1.1)}.utama:active{transform:scale(.97)}.utama:disabled{opacity:.45;cursor:not-allowed}
+
+/* Tombol utama dan tautan bergaris */
+.utama{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 30px;background:var(--aksen);color:var(--di-aksen);border-radius:var(--sudut);font-weight:500;text-decoration:none;transition:opacity .3s}
+.utama:hover{opacity:.84}.utama:disabled{opacity:.4;cursor:not-allowed}
+.taut{display:inline-block;text-decoration:none;font-weight:500;padding:9px 0 5px;background:linear-gradient(currentColor,currentColor) 0 100%/100% 1px no-repeat;transition:background-size .5s var(--halus)}
+.taut:hover,button:hover>.taut,button:hover .taut{background-size:36% 1px}
+
+/* Jendela rincian */
 dialog{border:0;padding:0;background:var(--latar);color:var(--teks);max-width:none;max-height:none}
-dialog::backdrop{background:rgba(10,8,14,.55)}
-.tutup{width:44px;height:44px;font-size:28px;line-height:1;border-radius:50%}
-.tutup:hover{background:var(--garis)}
-#rincian{width:min(920px,calc(100vw - 32px));max-height:calc(100dvh - 32px);margin:auto;border-radius:var(--sudut);overflow:auto}
-#rincian[open]{display:grid;grid-template-columns:1.05fr 1fr}
-#rincian .tutup{position:absolute;right:8px;top:8px;z-index:2}
-.r-gambar{background:var(--kedua);display:grid;place-items:center;min-height:300px}
-.r-gambar .baju{width:78%}
-.r-isi{padding:clamp(24px,4vw,44px);display:flex;flex-direction:column;gap:18px;justify-content:center}
-.r-isi h2{font-size:clamp(1.8rem,3.4vw,2.7rem);padding-right:28px}
-.r-harga{font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums}.r-harga s{font-weight:400;font-size:1rem;color:var(--redup)}
-.r-ket{color:var(--redup);max-width:46ch}
-fieldset{border:0;padding:0;margin:0}legend{padding:0;font-weight:600;margin-bottom:8px}
-.ukuran{display:flex;flex-wrap:wrap;gap:8px}
-.ukuran button{min-width:48px;height:46px;padding:0 12px;border:1.5px solid var(--garis);border-radius:var(--sudut);font-weight:600}
-.ukuran button:hover{border-color:var(--teks)}.ukuran button[aria-pressed=true]{background:var(--teks);color:var(--latar);border-color:var(--teks)}
-.r-aksi{display:flex;gap:10px;flex-wrap:wrap}.r-aksi .utama{flex:1;white-space:nowrap}
-.jumlah{display:inline-flex;align-items:center;border:1.5px solid var(--garis);border-radius:var(--sudut)}
-.jumlah button{width:42px;height:47px;font-size:20px}.jumlah output{min-width:26px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
-.r-pesan,.k-pesan{min-height:1.4em;font-weight:600;color:var(--teks);font-size:.95rem}
-#keranjang{width:min(440px,100vw);height:100dvh;margin:0 0 0 auto;padding:22px clamp(18px,4vw,28px)}
+dialog::backdrop{background:color-mix(in srgb,#0c0e14 38%,transparent)}
+.tutup{width:44px;height:44px;display:grid;place-items:center}
+.tutup svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.2;transition:rotate .5s var(--halus)}.tutup:hover svg{rotate:90deg}
+#rincian{width:min(940px,calc(100vw - 40px));max-height:calc(100dvh - 40px);margin:auto;border-radius:var(--sudut);overflow:auto;box-shadow:0 0 0 1px var(--garis)}
+#rincian[open]{display:grid;grid-template-columns:1fr 1fr}
+#rincian .tutup{position:absolute;right:10px;top:10px;z-index:2}
+.r-gambar{background:color-mix(in srgb,var(--kedua) 55%,var(--latar));display:grid;place-items:center;min-height:300px}
+.r-gambar .baju{width:70%}
+.r-isi{padding:clamp(28px,4.6vw,56px);display:flex;flex-direction:column;gap:22px;justify-content:center}
+.r-isi h2{font-size:clamp(1.7rem,2.8vw,2.3rem);padding-right:28px}
+.r-harga{font-variant-numeric:tabular-nums;margin-top:-10px}.r-harga s{color:var(--redup);margin-left:8px}
+.r-ket{color:var(--redup);max-width:44ch}
+fieldset{border:0;padding:0;margin:0}legend{padding:0;color:var(--redup);font-size:.94rem;margin-bottom:6px}
+.ukuran{display:flex;flex-wrap:wrap;gap:4px;margin-left:-12px}
+.ukuran button{position:relative;min-width:46px;height:46px;padding:0 12px;text-align:center;color:var(--redup);transition:color .3s}
+.ukuran button::after{content:"";position:absolute;left:12px;right:12px;bottom:8px;height:1px;background:currentColor;transform:scaleX(0);transition:transform .4s var(--halus)}
+.ukuran button:hover,.ukuran button[aria-pressed=true]{color:var(--teks)}.ukuran button[aria-pressed=true]{font-weight:600}.ukuran button[aria-pressed=true]::after{transform:none}
+.r-aksi{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.r-aksi .utama{flex:1;white-space:nowrap}
+.jumlah{display:inline-flex;align-items:center;margin-left:-12px}
+.jumlah button{width:40px;height:46px;font-size:18px;font-weight:300;text-align:center;color:var(--redup)}.jumlah button:hover{color:var(--teks)}.jumlah output{min-width:22px;text-align:center;font-variant-numeric:tabular-nums}
+.r-pesan,.k-pesan{min-height:1.5em;font-size:.94rem;margin-top:-8px}
+
+/* Keranjang */
+#keranjang{width:min(440px,100vw);height:100dvh;margin:0 0 0 auto;padding:20px clamp(20px,4vw,34px) 28px;border-left:1px solid var(--garis)}
 #keranjang[open]{display:flex;flex-direction:column}
-#keranjang header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}#keranjang h2{font-size:1.9rem}
+#keranjang header{display:flex;justify-content:space-between;align-items:center;margin:0 -12px 14px 0}#keranjang h2{font-size:1.6rem}
 .k-isi{flex:1;overflow:auto}
-.k-baris{display:grid;grid-template-columns:84px 1fr;gap:16px;padding:14px 0;border-bottom:1px solid var(--garis)}
-.k-gambar{background:var(--kedua);aspect-ratio:1;display:grid;place-items:center;border-radius:var(--sudut);overflow:hidden}.k-gambar .baju{width:80%}
-.k-baris strong,.k-baris span{display:block}.k-baris span{color:var(--redup);font-size:.93rem;margin-bottom:8px}
-.k-baris .jumlah button{width:36px;height:34px}
-.k-kosong{color:var(--redup);padding:28px 0;max-width:32ch}
-#keranjang form{display:grid;gap:10px;padding-top:14px}
-#keranjang label{display:grid;gap:4px;font-size:.9rem;font-weight:600}
-#keranjang input,#keranjang textarea{border:1.5px solid var(--garis);border-radius:var(--sudut);background:transparent;padding:10px 12px;font-weight:400;font-size:16px;resize:vertical}
-.k-total{display:flex;justify-content:space-between;font-size:1.1rem}
-html:not([data-gerak=mati]) dialog[open]{animation:naik .35s cubic-bezier(.2,.8,.2,1)}
-html:not([data-gerak=mati]) #keranjang[open]{animation-name:geser}
-@keyframes naik{from{opacity:0;transform:translateY(24px)}}@keyframes geser{from{transform:translateX(100%)}}
-@media(max-width:700px){#rincian{width:100vw;max-height:92dvh;margin:auto 0 0}#rincian[open]{display:block}.r-gambar{min-height:0;height:38dvh}.r-gambar .baju{width:auto;height:34dvh}.r-isi{padding:22px 20px 26px}}
+.k-baris{display:grid;grid-template-columns:78px 1fr;gap:18px;padding:18px 0;border-top:1px solid var(--garis)}
+.k-gambar{background:color-mix(in srgb,var(--kedua) 55%,var(--latar));aspect-ratio:4/5;display:grid;place-items:center;border-radius:var(--sudut);overflow:hidden}.k-gambar .baju{width:78%}
+.k-baris strong,.k-baris span{display:block}.k-baris strong{font-weight:500}.k-baris span{color:var(--redup);font-size:.94rem}
+.k-baris .jumlah button{height:38px}
+.k-kosong{color:var(--redup);padding:22px 0;border-top:1px solid var(--garis);max-width:34ch}
+#keranjang form{display:grid;gap:14px;padding-top:18px;border-top:1px solid var(--garis)}
+#keranjang label{display:grid;font-size:.9rem;color:var(--redup)}
+#keranjang input,#keranjang textarea{border:0;border-bottom:1px solid var(--garis);border-radius:0;background:transparent;color:var(--teks);padding:6px 0 9px;font-size:16px;resize:none;transition:border-color .3s}
+#keranjang input:focus,#keranjang textarea:focus{outline:0;border-color:var(--teks)}
+#keranjang .utama{margin-top:6px}
+.k-total{display:flex;justify-content:space-between}.k-total b{font-weight:500;font-variant-numeric:tabular-nums}
+html:not([data-gerak=mati]) dialog[open],html:not([data-gerak=mati]) dialog[open]::backdrop{animation:pudar .45s var(--halus)}
+html:not([data-gerak=mati]) #keranjang[open]{animation:geser .6s var(--halus)}
+@keyframes pudar{from{opacity:0}}@keyframes geser{from{transform:translateX(100%)}}
+@media(max-width:700px){#rincian{width:100vw;max-height:94dvh;margin:auto 0 0}#rincian[open]{display:block}.r-gambar{min-height:0;height:40dvh}.r-gambar .baju{width:auto;height:33dvh}.r-isi{padding:26px 22px 30px;gap:18px}}
 html.ulang .masuk-sekali,html.ulang .masuk-sekali *,html.ulang .masuk-sekali::after{animation:none!important}
 html[data-gerak=mati] *,html[data-gerak=mati] *::before,html[data-gerak=mati] *::after{animation:none!important;transition:none!important}

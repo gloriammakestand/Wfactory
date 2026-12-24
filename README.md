@@ -22,6 +22,6 @@ Perintah build `node build.mjs`, folder hasil `dist`.
 
 Harga bisa diganti tanpa mengubah kode lewat tabel `atur`, misalnya `harga:prompt` dengan nilai `15000`.
 
-Isi prompt mentah tidak disimpan di repo ini. Letaknya di tabel `atur` dengan kunci `prompt:_umum`, `prompt:tribun`, `prompt:lembar`, `prompt:gantungan`, dan `prompt:rilis`.
+Isi prompt mentah tidak disimpan di repo ini. Letaknya di tabel `atur` dengan kunci `prompt:_umum`, `prompt:etalase`, `prompt:lembar`, `prompt:gantungan`, dan `prompt:rilis`.
 
 Template di repo ini dijual lewat Wfactory dan bukan perangkat lunak bebas.
