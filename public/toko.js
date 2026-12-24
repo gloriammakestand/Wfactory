@@ -18,10 +18,16 @@
     const id = a.dataset.id, d = desain.find(x => x.id === id), l = a.querySelector('.layar'); l.innerHTML = alat(id, n); l.style.setProperty('--w', d.palet[n].w[3]);
     a.querySelector('.atur').href = `/atur/?desain=${id}&palet=${n}`; a.querySelectorAll('[data-n]').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === String(n)));
   };
+  // Tombol pembuka sisanya: deretan layar HP dari desain berikutnya berjalan pelan di belakang tombol. Gambarnya baru diunduh saat hampir terlihat
+  let dekat = null;
+  function intip(sisa) {
+    const e = $('#lagi'); e.innerHTML = `<span class="barisan" aria-hidden="true"></span><span class="tombol">Lihat ${sisa.length} desain lainnya<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M8 2v11.5M3 8.7l5 4.8 5-4.8"/></svg></span>`;
+    if (dekat) dekat.disconnect(); dekat = new IntersectionObserver((l, o) => { if (!l.some(x => x.isIntersecting)) return; o.disconnect(); const g = Array.from({ length: 12 }, (_, i) => `<img src="/gambar/${sisa[i % sisa.length].id}-0-hp.webp" alt="" width="360" height="779">`).join(''); e.firstChild.innerHTML = `<span>${g + g}</span>`; }, { rootMargin: '900px 0px' }); dekat.observe(e);
+  }
   function daftar() {
     const l = desain.filter(d => !sembunyi.includes(d.id)), ada = JENIS.filter(j => !j[0] || l.some(d => cocok(d, j[0]))); if (!ada.some(j => j[0] === jenis)) jenis = ''; $('#jumlah').textContent = `${kata(l.length)} desain`;
     $('#saring').innerHTML = ada.length > 2 ? ada.map(j => `<button data-jenis="${j[0]}" aria-pressed="${j[0] === jenis}">${j[1]}</button>`).join('') : '';
-    const m = l.filter(d => !jenis || cocok(d, jenis)), potong = !semua && m.length > AWAL + 1; $('#lagi').hidden = !potong; $('#lagi').textContent = `Tampilkan ${m.length - AWAL} desain lainnya`;
+    const m = l.filter(d => !jenis || cocok(d, jenis)), potong = !semua && m.length > AWAL + 1; $('#lagi').hidden = !potong; if (potong) intip(m.slice(AWAL));
     $('#daftar').innerHTML = (potong ? m.slice(0, AWAL) : m).map(d => `<article class="satu" data-id="${d.id}"><a class="layar" href="/demo/${d.id}/" target="_blank" rel="noopener" aria-label="Buka demo ${d.nama}"></a><div class="judul"><h3>${d.nama}</h3><div class="palet" role="group" aria-label="Warna ${d.nama}">${d.palet.map((p, i) => `<button data-n="${i}" aria-label="${p.nama}" title="${p.nama}"><i style="--a:${p.w[0]};--b:${p.w[2]}"></i></button>`).join('')}</div></div><p>${d.untuk}. ${d.ket}</p><div class="aksi"><a class="tombol atur">Atur dan beli</a><a class="tombol garis" href="/demo/${d.id}/" target="_blank" rel="noopener">Lihat demo</a></div></article>`).join('');
     document.querySelectorAll('.satu').forEach(a => tampil(a, 0));
   }
