@@ -1,7 +1,7 @@
 /* Dasbor pemilik Wfactory di /admin/: penjualan, pembeli, harga, desain yang dijual, prompt, nomor bantuan, dan kabar ke HP.
    Masuk memakai SANDI_ADMIN, rahasia yang diisi langsung di Cloudflare. */
 import { DESAIN } from './_isi.js';
-import { Galat, json, hash, sama, badan, info, bayarSiap, modeUji, cekUlang } from './api.js';
+import { Galat, json, hash, sama, badan, info, bayarSiap, modeUji, cekUlang, kuota, pakaiSemua } from './api.js';
 const UMUR = 7 * 864e5, PROMPT = () => ['_umum', ...Object.keys(DESAIN)];
 
 /* Kata sandi awal ada di SANDI_ADMIN. Setelah diganti dari /admin/, yang berlaku adalah sidiknya di tabel atur, dicampur rahasia server
@@ -32,21 +32,23 @@ async function gantiSandi(req, env) {
   return json({ ok: true }, 200, await sesi(env, { isi }));
 }
 async function data(env) {
-  const [pesanan, hitung, prompt, i, tambahan, kunjung, kabar, sandi] = await Promise.all([
+  const [pesanan, hitung, prompt, i, tambahan, kunjung, kabar, sandi, jatah, terpakai] = await Promise.all([
     env.DB.prepare("SELECT kode, k, desain, paket, harga, nama, email, status, metode, dibuat, dibayar, alamat, langganan, catatan, json_extract(isi, '$.nama') AS toko, json_extract(isi, '$.wa') AS wa FROM pesanan ORDER BY dibuat DESC LIMIT 1000").all(),
     // Bulan berjalan dihitung menurut jam WIB
     env.DB.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(harga), 0) AS total, COALESCE(SUM(CASE WHEN dibayar >= ?1 THEN harga END), 0) AS bulan, COUNT(CASE WHEN dibayar >= ?1 THEN 1 END) AS nbulan FROM (SELECT harga, dibayar FROM pesanan WHERE status = 'lunas' UNION ALL SELECT harga, dibayar FROM tambahan WHERE status = 'lunas')").bind(awalBulan()).first(),
     env.DB.prepare("SELECT kunci, nilai FROM atur WHERE kunci LIKE 'prompt:%'").all(), info(env), env.DB.prepare("SELECT kode, untuk, ke, harga, metode, dibayar FROM tambahan WHERE status = 'lunas' ORDER BY dibayar DESC LIMIT 1000").all(),
-    env.DB.prepare('SELECT hari, apa, n FROM kunjung WHERE hari >= ? ORDER BY hari').bind(hariWIB(Date.now() - 30 * 864e5)).all(), env.DB.prepare('SELECT COUNT(*) AS n FROM kabar').first(), sandiKini(env)]);
-  return json({ pesanan: pesanan.results, tambahan: tambahan.results, kunjung: kunjung.results, kabar: kabar.n, hitung, prompt: Object.fromEntries(prompt.results.map(x => [x.kunci.slice(7), x.nilai])), desain: Object.keys(DESAIN), ...i, sandiAwal: sandi.asli, uji: modeUji(env), midtrans: bayarSiap(env) });
+    env.DB.prepare('SELECT hari, apa, n FROM kunjung WHERE hari >= ? ORDER BY hari').bind(hariWIB(Date.now() - 30 * 864e5)).all(), env.DB.prepare('SELECT COUNT(*) AS n FROM kabar').first(), sandiKini(env), kuota(env), pakaiSemua(env)]);
+  return json({ pesanan: pesanan.results, tambahan: tambahan.results, kunjung: kunjung.results, kabar: kabar.n, hitung, prompt: Object.fromEntries(prompt.results.map(x => [x.kunci.slice(7), x.nilai])), desain: Object.keys(DESAIN), ...i, kuota: jatah, terpakai, sandiAwal: sandi.asli, uji: modeUji(env), midtrans: bayarSiap(env) });
 }
 export const hariWIB = t => new Date(t + 252e5).toISOString().slice(0, 10);
 const awalBulan = () => { const d = new Date(Date.now() + 252e5); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) - 252e5; };
 async function atur(req, env) {
   const b = await badan(req, 60000), taruh = [], isi = (k, v) => taruh.push(env.DB.prepare('INSERT INTO atur (kunci, nilai) VALUES (?1, ?2) ON CONFLICT (kunci) DO UPDATE SET nilai = ?2').bind(k, v));
-  for (const [p, n] of Object.entries(b.harga || {})) { if (!['siap', 'ongkir', 'template', 'prompt', 'langganan'].includes(p) || !Number.isInteger(n) || n < 1000 || n > 1e6) throw new Galat(400, 'Harga dari Rp1.000 sampai Rp1.000.000, tanpa koma.'); isi('harga:' + p, String(n)); }
+  for (const [p, n] of Object.entries(b.harga || {})) { if (!['siap', 'ongkir', 'plus', 'template', 'prompt', 'langganan'].includes(p) || !Number.isInteger(n) || n < 1000 || n > 1e6) throw new Galat(400, 'Harga dari Rp1.000 sampai Rp1.000.000, tanpa koma.'); isi('harga:' + p, String(n)); }
   if (b.sembunyi) { const l = b.sembunyi.filter(d => Object.hasOwn(DESAIN, d)); if (l.length >= Object.keys(DESAIN).length) throw new Galat(400, 'Minimal satu desain harus tetap dijual.'); isi('sembunyi', l.join(',')); }
   if (b.langganan !== undefined) isi('langganan', b.langganan ? '1' : '0');
+  if (b.kuota !== undefined) { if (![1000, 10000, 25000, 100000].includes(b.kuota)) throw new Galat(400, 'Paket api.co.id tidak dikenal.'); isi('kuota', String(b.kuota)); }
+  if (b.instagram !== undefined) { const ig = String(b.instagram).trim().replace(/^(https?:\/\/)?(www\.)?(instagram\.com|ig\.me\/m)\//i, '').replace(/^@/, '').replace(/[/?].*$/, ''); if (ig && !/^[\w.]{1,30}$/.test(ig)) throw new Galat(400, 'Nama akun Instagram belum benar.'); isi('instagram', ig); }
   if (b.bantuan !== undefined) { const w = String(b.bantuan).replace(/\D/g, '').replace(/^0/, '62'); if (w && (w.length < 9 || w.length > 16)) throw new Galat(400, 'Nomor WhatsApp belum benar.'); isi('bantuan', w); }
   for (const [k, v] of Object.entries(b.prompt || {})) { if (!PROMPT().includes(k) || typeof v !== 'string' || !v.trim()) throw new Galat(400, 'Prompt masih kosong.'); isi('prompt:' + k, v); }
   if (taruh.length) await env.DB.batch(taruh); return json({ ok: true, ...await info(env) });

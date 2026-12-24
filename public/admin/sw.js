@@ -1,5 +1,5 @@
 /* Kabar ke HP pemilik Wfactory. Isinya diambil dari server memakai sesi yang sudah masuk, tidak dikirim lewat layanan notifikasi. */
-const rp = n => 'Rp' + Number(n).toLocaleString('id-ID'), PAKET = { siap: 'Siap pakai', ongkir: 'Siap pakai + Ongkir', template: 'Template', prompt: 'Prompt mentah', langganan: 'Langganan ongkir' };
+const rp = n => 'Rp' + Number(n).toLocaleString('id-ID'), PAKET = { siap: 'Siap pakai', ongkir: 'Siap pakai + Ongkir', plus: 'Siap pakai + Ongkir Plus', template: 'Template', prompt: 'Prompt mentah', langganan: 'Langganan ongkir' };
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', e => e.waitUntil((async () => {
