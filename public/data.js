@@ -9,6 +9,18 @@ window.WF = {
       { nama: 'Kapur', w: ['#f4f2ee', '#16171a', '#16171a', '#d8d2c6'] },
       { nama: 'Malam', w: ['#111216', '#f2f1ee', '#f2f1ee', '#2b2e38'] },
       { nama: 'Susu', w: ['#fbf6ea', '#2b2016', '#2b2016', '#ecdcb8'] } ] },
+    { id: 'klise', nama: 'Klise', untuk: 'Baju jalanan dan rilisan terbatas', jenis: 'distro', gerak: true, foto: true, ket: 'Gulungan film berjalan di layar. Tiap foto datang sebagai negatif, lalu warnanya naik.', palet: [
+      { nama: 'Asli', w: ['#150b0a', '#f7e9df', '#ff5a36', '#3a1a12'] },
+      { nama: 'Kertas foto', w: ['#f3efe8', '#1d1512', '#b8321a', '#d9cdbd'] },
+      { nama: 'Malam', w: ['#0b1016', '#e8eef2', '#ffb347', '#1d2c3a'] } ] },
+    { id: 'kuas', nama: 'Kuas', untuk: 'Label baju berwarna', jenis: 'butik', gerak: true, foto: true, ket: 'Tiap barang disapukan ke kertas dengan cat sewarna bajunya, lalu fotonya menyusul.', palet: [
+      { nama: 'Asli', w: ['#fbfaf6', '#1c1b2b', '#1c1b2b', '#dcd9ea'] },
+      { nama: 'Mentega', w: ['#fff6df', '#33210f', '#a33b1f', '#f1d9a4'] },
+      { nama: 'Malam', w: ['#14151c', '#f3f1ea', '#f3f1ea', '#2f3140'] } ] },
+    { id: 'cermin', nama: 'Cermin', untuk: 'Batik, kain, dan kerudung', jenis: 'butik', gerak: true, foto: true, ket: 'Foto kain dipantulkan menjadi kaleidoskop yang bisa diputar, lalu membuka sampai utuh.', palet: [
+      { nama: 'Asli', w: ['#101a3c', '#f6ecda', '#e9b44c', '#2b3f7c'] },
+      { nama: 'Gading', w: ['#f7f0e2', '#2a1a12', '#9c3d1f', '#e0cba6'] },
+      { nama: 'Daun', w: ['#0f2a24', '#f0f1e2', '#f0a05a', '#24524a'] } ] },
     { id: 'tirai', nama: 'Tirai', untuk: 'Label busana dan lookbook', jenis: 'butik', gerak: true, foto: true, ket: 'Nama toko sebesar layar di balik foto yang terbelah menjadi bilah.', palet: [
       { nama: 'Asli', w: ['#f3f2ee', '#131417', '#131417', '#d4d1c8'] },
       { nama: 'Malam', w: ['#121214', '#efeef0', '#efeef0', '#2c2d33'] },
@@ -206,7 +218,7 @@ window.WF = {
     { id: 'ongkir', nama: 'Siap pakai + Ongkir', harga: 80000, ket: 'Semua isi Siap pakai, ditambah ongkir yang dihitung sendiri menurut alamat pembeli dan kurir pilihannya. Berlaku selamanya, sampai 1.000 cek per bulan.' },
     // {bulanan} diganti harga langganan yang berlaku
     { id: 'plus', nama: 'Siap pakai + Ongkir Plus', harga: 150000, lalu: 'di awal, lalu {bulanan} per bulan', ket: 'Untuk toko yang ramai, sampai 10.000 cek ongkir per bulan tanpa perlu akun api.co.id sendiri. Bulan pertama sudah termasuk.' },
-    { id: 'siap', nama: 'Siap pakai', harga: 55000, ket: 'Situs langsung online di hosting gratis milikmu, lengkap dengan dasbor untuk mengunggah produk.' },
+    { id: 'siap', nama: 'Siap pakai', harga: 55000, ket: 'Situs langsung online di hosting gratis milikmu, lengkap dengan dasbor untuk mengunggah produk. Perlu akun Cloudflare gratis, langkahnya kami pandu.' },
     { id: 'template', nama: 'Template', harga: 49000, ket: 'File ZIP berisi situs jadi sesuai pilihanmu. Pasang sendiri di hosting mana pun, tanpa dasbor.' },
     { id: 'prompt', nama: 'Prompt mentah', harga: 15000, ket: 'Teks prompt lengkap untuk membuat situs ini dengan AI pilihanmu.' }
   ],
@@ -214,6 +226,8 @@ window.WF = {
   rp: n => 'Rp' + Number(n).toLocaleString('id-ID'),
   // Keterangan kecil di bawah harga paket
   lalu: (p, bulanan) => (p.lalu || 'sekali bayar').replace('{bulanan}', window.WF.rp(bulanan || window.WF.langganan.harga)),
-  // Hitungan kunjungan untuk /admin/, sekali per sesi dan tanpa penanda pengunjung
+  // Kartu paket di halaman depan. Dipakai build.mjs untuk HTML awal, lalu toko.js setelah harga dari /admin/ terbaca
+  kartu: (p, h = {}, bulanan) => `<article data-paket="${p.id}"><h3>${p.nama}</h3><p class="harga">${window.WF.rp(h[p.id] || p.harga)}</p><p class="lalu">${window.WF.lalu(p, bulanan)}</p><p class="ket">${p.ket}</p><a class="tombol${p.id === 'ongkir' ? '' : ' garis'}" href="#desain">Pilih desain</a></article>`,
+  // Hitungan kunjungan dan tombol yang ditekan untuk /admin/, sekali per sesi dan tanpa penanda pengunjung
   lihat: apa => { try { const k = 'lihat:' + apa; if (sessionStorage.getItem(k) || !/^https?:$/.test(location.protocol)) return; sessionStorage.setItem(k, '1'); fetch('/api/lihat', { method: 'POST', body: JSON.stringify({ apa }), keepalive: true }).catch(() => {}); } catch (e) { /* penyimpanan ditutup browser */ } }
 };

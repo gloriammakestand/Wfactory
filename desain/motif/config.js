@@ -64,12 +64,11 @@ window.TOKO = {
       "ukuran": []
     },
     {
-      "nama": "Kain Prada Malam",
+      "nama": "Kain Naga Nila",
       "kategori": "Kain",
-      "harga": 690000,
-      "ket": "Batik tulis dengan sentuhan emas.",
-      "foto": "foto/kain-prada-malam.webp",
-      "label": "Tulis",
+      "harga": 450000,
+      "ket": "Sepasang naga dengan latar biru tua.",
+      "foto": "foto/kain-naga-nila.webp",
       "ukuran": []
     },
     {
@@ -86,14 +85,6 @@ window.TOKO = {
       "harga": 549000,
       "ket": "Luaran longgar sampai betis.",
       "foto": "foto/luaran-sogan-panjang.webp"
-    },
-    {
-      "nama": "Kain Naga Nila",
-      "kategori": "Kain",
-      "harga": 450000,
-      "ket": "Sepasang naga dengan latar biru tua.",
-      "foto": "foto/kain-naga-nila.webp",
-      "ukuran": []
     },
     {
       "nama": "Selendang Celup Warna",

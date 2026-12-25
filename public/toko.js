@@ -40,10 +40,13 @@
   function gambarPaket({ harga: h = {}, langganan = true, bantuan, instagram } = {}) {
     const bulanan = h.langganan || window.WF.langganan.harga;
     const kontak = [bantuan && `<a class="tombol" ${buka(wa(bantuan, 'halo admin, saya mau pesan website custom'))}>Pesan lewat WhatsApp</a>`, instagram && `<a class="tombol garis" ${buka(`https://www.instagram.com/${instagram}/`)}>DM Instagram</a>`].filter(Boolean).join('');
-    $('#tiga').innerHTML = paket.filter(p => p.id !== 'plus' || langganan).map(p => `<article><h3>${p.nama}</h3><p class="harga">${rp(h[p.id] || p.harga)}</p><p class="lalu">${window.WF.lalu(p, bulanan)}</p><p class="ket">${p.ket}</p><a class="tombol${p.id === 'ongkir' ? '' : ' garis'}" href="#desain">Pilih desain</a></article>`).join('')
+    $('#mulai').textContent = rp(h.siap || paket.find(p => p.id === 'siap').harga);
+    $('#tiga').innerHTML = paket.filter(p => p.id !== 'plus' || langganan).map(p => window.WF.kartu(p, h, bulanan)).join('')
       + (kontak ? `<article id="custom"><h3>Website custom</h3><p class="harga">Dibahas dulu</p><p class="lalu">harga menurut kebutuhanmu</p><p class="ket">Punya bayangan sendiri yang tidak ada di desain mana pun di sini? Ceritakan, lalu kita bahas tampilan, fitur, dan harganya.</p><div class="aksi">${kontak}</div></article>` : '');
     $('#ramai').innerHTML = `Biaya <b>${rp(bulanan)} per bulan</b> di paket Plus tidak ditagih otomatis. Kalau tidak diperpanjang, tokomu tetap jalan dengan 1.000 cek ongkir per bulan.`; $('#ramai').hidden = !langganan; $('#cocok').hidden = !kontak;
   }
+  // Tombol yang ditekan, untuk corong di /admin/
+  document.addEventListener('click', e => { const a = e.target.closest('a'); if (!a) return; const u = a.getAttribute('href') || '', d = u.match(/^\/demo\/(\w+)\/$/), p = a.closest('[data-paket]'); if (d) window.WF.lihat('demo:' + d[1]); else if (p) { window.WF.lihat('paket:' + p.dataset.paket); try { localStorage.setItem('wf-paket', p.dataset.paket); } catch (x) { /* abaikan */ } } else if (u.startsWith('https://wa.me/')) window.WF.lihat('wa'); else if (u.startsWith('https://www.instagram.com/')) window.WF.lihat('ig'); });
   gambarPaket(); panggung(); daftar(); window.WF.lihat('depan');
   fetch('/api/info').then(r => r.ok ? r.json() : null).then(i => { if (!i) return; gambarPaket(i); if (i.bantuan) { const b = $('#bantuan'); b.href = wa(i.bantuan, 'Halo Wfactory, saya mau tanya soal template toko.'); b.hidden = false; } if (i.sembunyi && i.sembunyi.length) { sembunyi = i.sembunyi; panggung(); daftar(); } }).catch(() => {});
 })();

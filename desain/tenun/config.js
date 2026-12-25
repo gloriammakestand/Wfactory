@@ -14,7 +14,7 @@ window.TOKO = {
     { nama: "Kerudung Anggur", harga: 139000, foto: "foto/kerudung-anggur.webp", kategori: "Kerudung", ket: "Jatuhnya lembut, tidak licin.", label: "Baru" },
     { nama: "Batik Naga", harga: 489000, foto: "foto/batik-naga.webp", kategori: "Batik", ket: "Cap dua sisi dengan pewarna alam." },
     { nama: "Jaket Kerah Mawar", harga: 449000, foto: "foto/jaket-kerah-mawar.webp", kategori: "Luaran", ket: "Tenun tebal berkerah lebar." },
-    { nama: "Batik Prada", harga: 529000, foto: "foto/batik-prada.webp", kategori: "Batik", ket: "Motif daun bernuansa emas." },
+    { nama: "Batik Sulur", harga: 529000, foto: "foto/batik-sulur.webp", kategori: "Batik", ket: "Sayap cokelat di sela sulur krem." },
     { nama: "Setelan Jingga", harga: 529000, foto: "foto/setelan-jingga.webp", kategori: "Setelan", ket: "Kemeja panjang dan celana lurus.", coret: 619000 },
     { nama: "Batik Sekar", harga: 429000, foto: "foto/batik-sekar.webp", kategori: "Batik", ket: "Bunga di dalam kotak miring." },
     { nama: "Kemeja Taman", harga: 279000, foto: "foto/kemeja-taman.webp", kategori: "Kemeja", ket: "Katun tipis berkerah kecil." },

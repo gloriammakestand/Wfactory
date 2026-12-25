@@ -153,6 +153,8 @@ async function pesananBaru(req, env) {
   const b = await badan(req), nama = String(b.nama || '').trim().slice(0, 60), email = String(b.email || '').trim().toLowerCase().slice(0, 120);
   if (!Object.hasOwn(DESAIN, String(b.desain)) || !URUT.includes(b.paket)) throw new Galat(400, 'Desain atau paket tidak dikenal.');
   const { harga, sembunyi, langganan } = await info(env); if (b.paket === 'plus' && !langganan) throw new Galat(409, 'Paket ini belum dibuka. Pilih Siap pakai + Ongkir dulu.'); if (sembunyi.includes(b.desain)) throw new Galat(400, 'Desain ini sedang tidak dijual. Pilih desain lain.');
+  // Desain baru bisa tayang sebelum prompt-nya ditulis. Tanpa ini pembeli membayar untuk teks yang belum ada
+  if (b.paket === 'prompt' && !await env.DB.prepare('SELECT 1 FROM atur WHERE kunci = ?').bind('prompt:' + b.desain).first()) throw new Galat(409, 'Prompt untuk desain ini belum tersedia. Pilih paket lain atau desain lain.');
   if (!nama) throw new Galat(400, 'Nama belum diisi.'); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Galat(400, 'Alamat email belum benar.');
   const isi = periksaIsi(b.isi), kini = Date.now(), ip = (await hash('SHA-256', 'wf' + (req.headers.get('CF-Connecting-IP') || ''))).slice(0, 24);
   const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM pesanan WHERE ip = ? AND dibuat > ?').bind(ip, kini - 36e5).first();
@@ -171,9 +173,10 @@ async function lihatPrompt(k, env) {
   const P = Object.fromEntries(r.results.map(x => [x.kunci.slice(7), x.nilai])); if (!P._umum || !P[p.desain]) throw new Galat(503, 'Prompt sedang diperbarui. Coba lagi sebentar.');
   return new Response(isiPrompt(P, p.desain, JSON.parse(p.isi)), { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
-/* Hitungan kunjungan harian untuk /admin/. Hanya angka, tanpa alamat IP atau penanda pengunjung. */
+/* Hitungan harian kunjungan dan tombol yang ditekan untuk /admin/: depan, demo:<desain>, desain:<desain> (editor), beli (daftar paket), paket:<paket>, bayar:<paket>, wa, ig. Hanya angka, tanpa alamat IP atau penanda pengunjung. */
 async function lihat(req, env) {
-  const a = String((await badan(req, 200)).apa || ''); if (a !== 'depan' && !(a.startsWith('desain:') && Object.hasOwn(DESAIN, a.slice(7)))) throw new Galat(400, 'Tidak dikenal.');
+  const a = String((await badan(req, 200)).apa || ''); const [jenis, id = ''] = a.split(/:(.*)/s), boleh = ['depan', 'beli', 'wa', 'ig'].includes(a) || (['desain', 'demo'].includes(jenis) && Object.hasOwn(DESAIN, id)) || (['paket', 'bayar'].includes(jenis) && URUT.includes(id));
+  if (!boleh) throw new Galat(400, 'Tidak dikenal.');
   await env.DB.prepare('INSERT INTO kunjung (hari, apa, n) VALUES (?, ?, 1) ON CONFLICT (hari, apa) DO UPDATE SET n = n + 1').bind(hariWIB(Date.now()), a).run(); return new Response(null, { status: 204 });
 }
 async function lihatPesanan(url, env) {
