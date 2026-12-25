@@ -44,6 +44,10 @@ window.TOKO = {
       "harga": 489000,
       "ket": "Lipit halus dengan ikat pinggang kain.",
       "foto": "foto/abaya-lipit-mawar.webp",
+      "galeri": [
+        "foto/abaya-lipit-mawar-dekat.webp",
+        "foto/abaya-lipit-mawar-detail.webp"
+      ],
       "label": "Baru"
     },
     {
@@ -51,21 +55,33 @@ window.TOKO = {
       "kategori": "Atasan",
       "harga": 259000,
       "ket": "Lengan mengembang dengan manset sempit.",
-      "foto": "foto/blus-lengan-balon.webp"
+      "foto": "foto/blus-lengan-balon.webp",
+      "galeri": [
+        "foto/blus-lengan-balon-dekat.webp",
+        "foto/blus-lengan-balon-detail.webp"
+      ]
     },
     {
       "nama": "Gamis Bunga Kecil",
       "kategori": "Gamis",
       "harga": 389000,
       "ket": "Lapisan luar bermotif, lengan polos.",
-      "foto": "foto/gamis-bunga-kecil.webp"
+      "foto": "foto/gamis-bunga-kecil.webp",
+      "galeri": [
+        "foto/gamis-bunga-kecil-dekat.webp",
+        "foto/gamis-bunga-kecil-detail.webp"
+      ]
     },
     {
       "nama": "Abaya Bordir Malam",
       "kategori": "Abaya",
       "harga": 559000,
       "ket": "Bordir daun di sepanjang bukaan depan.",
-      "foto": "foto/abaya-bordir-malam.webp"
+      "foto": "foto/abaya-bordir-malam.webp",
+      "galeri": [
+        "foto/abaya-bordir-malam-dekat.webp",
+        "foto/abaya-bordir-malam-detail.webp"
+      ]
     },
     {
       "nama": "Pashmina Lukis",
@@ -73,6 +89,10 @@ window.TOKO = {
       "harga": 129000,
       "ket": "Voal ringan dengan motif abu.",
       "foto": "foto/pashmina-lukis.webp",
+      "galeri": [
+        "foto/pashmina-lukis-dekat.webp",
+        "foto/pashmina-lukis-detail.webp"
+      ],
       "ukuran": []
     },
     {
@@ -80,14 +100,22 @@ window.TOKO = {
       "kategori": "Abaya",
       "harga": 459000,
       "ket": "Potongan lurus dengan ikat pinggang.",
-      "foto": "foto/abaya-tanah.webp"
+      "foto": "foto/abaya-tanah.webp",
+      "galeri": [
+        "foto/abaya-tanah-dekat.webp",
+        "foto/abaya-tanah-detail.webp"
+      ]
     },
     {
       "nama": "Setelan Mauve",
       "kategori": "Gamis",
       "harga": 349000,
       "ket": "Atasan dan rok yang bisa dipakai terpisah.",
-      "foto": "foto/setelan-mauve.webp"
+      "foto": "foto/setelan-mauve.webp",
+      "galeri": [
+        "foto/setelan-mauve-dekat.webp",
+        "foto/setelan-mauve-detail.webp"
+      ]
     },
     {
       "nama": "Pashmina Mawar Muda",
@@ -95,6 +123,10 @@ window.TOKO = {
       "harga": 99000,
       "ket": "Ceruti lembut yang mudah dibentuk.",
       "foto": "foto/pashmina-mawar-muda.webp",
+      "galeri": [
+        "foto/pashmina-mawar-muda-dekat.webp",
+        "foto/pashmina-mawar-muda-detail.webp"
+      ],
       "ukuran": []
     },
     {
@@ -102,7 +134,10 @@ window.TOKO = {
       "kategori": "Bawahan",
       "harga": 279000,
       "ket": "Lipit tajam yang tahan dicuci.",
-      "foto": "foto/rok-lipit-kopi.webp"
+      "foto": "foto/rok-lipit-kopi.webp",
+      "galeri": [
+        "foto/rok-lipit-kopi-dekat.webp"
+      ]
     },
     {
       "nama": "Kemeja Panjang Awan",
@@ -110,6 +145,10 @@ window.TOKO = {
       "harga": 249000,
       "ket": "Longgar sampai paha, enak dipadu celana.",
       "foto": "foto/kemeja-panjang-awan.webp",
+      "galeri": [
+        "foto/kemeja-panjang-awan-dekat.webp",
+        "foto/kemeja-panjang-awan-detail.webp"
+      ],
       "coret": 289000
     },
     {
@@ -118,6 +157,10 @@ window.TOKO = {
       "harga": 89000,
       "ket": "Segi empat, tepinya dijahit rapat.",
       "foto": "foto/kerudung-voal-gading.webp",
+      "galeri": [
+        "foto/kerudung-voal-gading-dekat.webp",
+        "foto/kerudung-voal-gading-detail.webp"
+      ],
       "ukuran": []
     }
   ],

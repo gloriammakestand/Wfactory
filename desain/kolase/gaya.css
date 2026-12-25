@@ -11,3 +11,5 @@
 .koleksi .kartu .g{border:7px solid #fff;box-shadow:0 4px 12px #0001}.koleksi .kartu:nth-child(3n+1) .g{rotate:-1.6deg}.koleksi .kartu:nth-child(3n+2) .g{rotate:1.2deg}.koleksi .kartu:nth-child(4n) .g{rotate:-.7deg}
 html:not([data-gerak=mati]) .koleksi [data-muncul].kartu{translate:0 -90px;rotate:-14deg;opacity:0;transition:none}html:not([data-gerak=mati]) .koleksi [data-muncul].tampak.kartu{translate:0;rotate:0deg;opacity:1;transition:translate .55s steps(6) calc(var(--t,0)*110ms),rotate .55s steps(6) calc(var(--t,0)*110ms),opacity .1s calc(var(--t,0)*110ms)}
 @media(max-width:820px){.info{left:var(--tepi)!important;right:auto!important;bottom:88px!important;top:auto!important;padding:14px 16px 10px;max-width:calc(100vw - 2*var(--tepi) - 90px)}.pesan2{bottom:92px;width:max-content;max-width:calc(100vw - 2*var(--tepi))}}
+/* Barang tanpa latar: foto kedua yang berlatar tidak ditumpuk di kartu, cukup di galeri produk */
+.koleksi .dua{display:none}

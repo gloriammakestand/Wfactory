@@ -44,6 +44,10 @@ window.TOKO = {
       "harga": 329000,
       "ket": "Atasan dan legging tanpa jahitan samping.",
       "foto": "foto/set-yoga-ungu.webp",
+      "galeri": [
+        "foto/set-yoga-ungu-dekat.webp",
+        "foto/set-yoga-ungu-detail.webp"
+      ],
       "label": "Baru"
     },
     {
@@ -51,28 +55,44 @@ window.TOKO = {
       "kategori": "Hoodie",
       "harga": 319000,
       "ket": "Fleece ringan untuk pemanasan.",
-      "foto": "foto/hoodie-putih-bata.webp"
+      "foto": "foto/hoodie-putih-bata.webp",
+      "galeri": [
+        "foto/hoodie-putih-bata-dekat.webp",
+        "foto/hoodie-putih-bata-detail.webp"
+      ]
     },
     {
       "nama": "Bra Olahraga Garis",
       "kategori": "Olahraga",
       "harga": 179000,
       "ket": "Penyangga sedang dengan tali silang.",
-      "foto": "foto/bra-olahraga-garis.webp"
+      "foto": "foto/bra-olahraga-garis.webp",
+      "galeri": [
+        "foto/bra-olahraga-garis-dekat.webp",
+        "foto/bra-olahraga-garis-detail.webp"
+      ]
     },
     {
       "nama": "Hoodie Abu Bukit",
       "kategori": "Hoodie",
       "harga": 299000,
       "ket": "Saku dalam untuk ponsel.",
-      "foto": "foto/hoodie-abu-bukit.webp"
+      "foto": "foto/hoodie-abu-bukit.webp",
+      "galeri": [
+        "foto/hoodie-abu-bukit-dekat.webp",
+        "foto/hoodie-abu-bukit-detail.webp"
+      ]
     },
     {
       "nama": "Set Latihan Tiga Warna",
       "kategori": "Olahraga",
       "harga": 349000,
       "ket": "Pilih hitam, ungu, atau hijau.",
-      "foto": "foto/set-latihan-tiga-warna.webp"
+      "foto": "foto/set-latihan-tiga-warna.webp",
+      "galeri": [
+        "foto/set-latihan-tiga-warna-dekat.webp",
+        "foto/set-latihan-tiga-warna-detail.webp"
+      ]
     },
     {
       "nama": "Hoodie Jalan Pagi",
@@ -80,6 +100,10 @@ window.TOKO = {
       "harga": 309000,
       "ket": "Potongan pas badan.",
       "foto": "foto/hoodie-jalan-pagi.webp",
+      "galeri": [
+        "foto/hoodie-jalan-pagi-dekat.webp",
+        "foto/hoodie-jalan-pagi-detail.webp"
+      ],
       "coret": 359000
     },
     {
@@ -87,7 +111,11 @@ window.TOKO = {
       "kategori": "Olahraga",
       "harga": 259000,
       "ket": "Bahan cepat kering.",
-      "foto": "foto/atasan-latihan-setengah-ritsleting.webp"
+      "foto": "foto/atasan-latihan-setengah-ritsleting.webp",
+      "galeri": [
+        "foto/atasan-latihan-setengah-ritsleting-dekat.webp",
+        "foto/atasan-latihan-setengah-ritsleting-detail.webp"
+      ]
     },
     {
       "nama": "Setelan Biru Taman",
@@ -95,6 +123,10 @@ window.TOKO = {
       "harga": 429000,
       "ket": "Hoodie dan jogger satu warna.",
       "foto": "foto/setelan-biru-taman.webp",
+      "galeri": [
+        "foto/setelan-biru-taman-dekat.webp",
+        "foto/setelan-biru-taman-detail.webp"
+      ],
       "label": "Baru"
     },
     {
@@ -102,28 +134,43 @@ window.TOKO = {
       "kategori": "Olahraga",
       "harga": 369000,
       "ket": "Bra, legging, dan jaket tipis.",
-      "foto": "foto/set-lari-tepi-laut.webp"
+      "foto": "foto/set-lari-tepi-laut.webp",
+      "galeri": [
+        "foto/set-lari-tepi-laut-dekat.webp",
+        "foto/set-lari-tepi-laut-detail.webp"
+      ]
     },
     {
       "nama": "Hoodie Pasir Putih",
       "kategori": "Hoodie",
       "harga": 319000,
       "ket": "Tudung lebar penahan angin.",
-      "foto": "foto/hoodie-pasir-putih.webp"
+      "foto": "foto/hoodie-pasir-putih.webp",
+      "galeri": [
+        "foto/hoodie-pasir-putih-dekat.webp",
+        "foto/hoodie-pasir-putih-detail.webp"
+      ]
     },
     {
       "nama": "Set Lengan Panjang",
       "kategori": "Olahraga",
       "harga": 359000,
       "ket": "Nyaman untuk latihan di luar ruangan.",
-      "foto": "foto/set-lengan-panjang.webp"
+      "foto": "foto/set-lengan-panjang.webp",
+      "galeri": [
+        "foto/set-lengan-panjang-dekat.webp",
+        "foto/set-lengan-panjang-detail.webp"
+      ]
     },
     {
       "nama": "Setelan Kuning",
       "kategori": "Hoodie",
       "harga": 439000,
       "ket": "Hoodie pendek dan jogger.",
-      "foto": "foto/setelan-kuning.webp"
+      "foto": "foto/setelan-kuning.webp",
+      "galeri": [
+        "foto/setelan-kuning-detail.webp"
+      ]
     }
   ],
   "wa": "6281234567890",

@@ -44,6 +44,10 @@ window.TOKO = {
       "harga": 249000,
       "ket": "Katun rami dengan bahu yang jatuh rapi.",
       "foto": "foto/kemeja-biru-malam.webp",
+      "galeri": [
+        "foto/kemeja-biru-malam-dekat.webp",
+        "foto/kemeja-biru-malam-detail.webp"
+      ],
       "label": "Baru"
     },
     {
@@ -51,28 +55,44 @@ window.TOKO = {
       "kategori": "Santai",
       "harga": 269000,
       "ket": "Linen cuci yang tidak kaku.",
-      "foto": "foto/kemeja-linen-putih.webp"
+      "foto": "foto/kemeja-linen-putih.webp",
+      "galeri": [
+        "foto/kemeja-linen-putih-dekat.webp",
+        "foto/kemeja-linen-putih-detail.webp"
+      ]
     },
     {
       "nama": "Kemeja Oxford Langit",
       "kategori": "Kerja",
       "harga": 239000,
       "ket": "Oxford 40s dengan kerah kancing.",
-      "foto": "foto/kemeja-oxford-langit.webp"
+      "foto": "foto/kemeja-oxford-langit.webp",
+      "galeri": [
+        "foto/kemeja-oxford-langit-dekat.webp",
+        "foto/kemeja-oxford-langit-detail.webp"
+      ]
     },
     {
       "nama": "Kemeja Garis Karat",
       "kategori": "Santai",
       "harga": 259000,
       "ket": "Garis tegak cokelat dan putih.",
-      "foto": "foto/kemeja-garis-karat.webp"
+      "foto": "foto/kemeja-garis-karat.webp",
+      "galeri": [
+        "foto/kemeja-garis-karat-dekat.webp",
+        "foto/kemeja-garis-karat-detail.webp"
+      ]
     },
     {
       "nama": "Kemeja Kerah Kuba",
       "kategori": "Santai",
       "harga": 219000,
       "ket": "Lengan pendek, longgar, satu saku.",
-      "foto": "foto/kemeja-kerah-kuba.webp"
+      "foto": "foto/kemeja-kerah-kuba.webp",
+      "galeri": [
+        "foto/kemeja-kerah-kuba-dekat.webp",
+        "foto/kemeja-kerah-kuba-detail.webp"
+      ]
     },
     {
       "nama": "Kemeja Putih Kerja",
@@ -80,6 +100,10 @@ window.TOKO = {
       "harga": 249000,
       "ket": "Tidak menerawang dan mudah disetrika.",
       "foto": "foto/kemeja-putih-kerja.webp",
+      "galeri": [
+        "foto/kemeja-putih-kerja-dekat.webp",
+        "foto/kemeja-putih-kerja-detail.webp"
+      ],
       "coret": 279000
     },
     {
@@ -87,28 +111,43 @@ window.TOKO = {
       "kategori": "Santai",
       "harga": 269000,
       "ket": "Flanel tipis yang cocok untuk cuaca hangat.",
-      "foto": "foto/kemeja-kotak-kelabu.webp"
+      "foto": "foto/kemeja-kotak-kelabu.webp",
+      "galeri": [
+        "foto/kemeja-kotak-kelabu-dekat.webp",
+        "foto/kemeja-kotak-kelabu-detail.webp"
+      ]
     },
     {
       "nama": "Kemeja Garis Pagi",
       "kategori": "Kerja",
       "harga": 239000,
       "ket": "Garis halus dengan kancing abu.",
-      "foto": "foto/kemeja-garis-pagi.webp"
+      "foto": "foto/kemeja-garis-pagi.webp",
+      "galeri": [
+        "foto/kemeja-garis-pagi-dekat.webp",
+        "foto/kemeja-garis-pagi-detail.webp"
+      ]
     },
     {
       "nama": "Kemeja Chambray Muda",
       "kategori": "Santai",
       "harga": 249000,
       "ket": "Biru muda dengan jahitan putih.",
-      "foto": "foto/kemeja-chambray-muda.webp"
+      "foto": "foto/kemeja-chambray-muda.webp",
+      "galeri": [
+        "foto/kemeja-chambray-muda-dekat.webp",
+        "foto/kemeja-chambray-muda-detail.webp"
+      ]
     },
     {
       "nama": "Kemeja Putih Gading",
       "kategori": "Kerja",
       "harga": 229000,
       "ket": "Kerah tegak yang tidak lemas setelah dicuci.",
-      "foto": "foto/kemeja-putih-gading.webp"
+      "foto": "foto/kemeja-putih-gading.webp",
+      "galeri": [
+        "foto/kemeja-putih-gading-dekat.webp"
+      ]
     }
   ],
   "wa": "6281234567890",

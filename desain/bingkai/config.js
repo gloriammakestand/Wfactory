@@ -43,7 +43,11 @@ window.TOKO = {
       "kategori": "Pakaian",
       "harga": 549000,
       "ket": "Linen cuci, potongan lebar.",
-      "foto": "foto/jubah-linen-kabut.webp"
+      "foto": "foto/jubah-linen-kabut.webp",
+      "galeri": [
+        "foto/jubah-linen-kabut-dekat.webp",
+        "foto/jubah-linen-kabut-detail.webp"
+      ]
     },
     {
       "nama": "Tas Jinjing Kayu Manis",
@@ -52,7 +56,8 @@ window.TOKO = {
       "ket": "Kulit nabati dengan jahitan tangan.",
       "foto": "foto/tas-jinjing-kayu-manis.webp",
       "galeri": [
-        "foto/tas-jinjing-kayu-manis-2.webp"
+        "foto/tas-jinjing-kayu-manis-dekat.webp",
+        "foto/tas-jinjing-kayu-manis-detail.webp"
       ],
       "label": "Baru",
       "ukuran": []
@@ -62,7 +67,10 @@ window.TOKO = {
       "kategori": "Pakaian",
       "harga": 899000,
       "ket": "Suede lembut dengan kerah kemeja.",
-      "foto": "foto/jaket-suede-tembaga.webp"
+      "foto": "foto/jaket-suede-tembaga.webp",
+      "galeri": [
+        "foto/jaket-suede-tembaga-dekat.webp"
+      ]
     },
     {
       "nama": "Tas Bahu Jati",
@@ -70,6 +78,10 @@ window.TOKO = {
       "harga": 749000,
       "ket": "Muat buku besar dan botol minum.",
       "foto": "foto/tas-bahu-jati.webp",
+      "galeri": [
+        "foto/tas-bahu-jati-dekat.webp",
+        "foto/tas-bahu-jati-detail.webp"
+      ],
       "ukuran": []
     },
     {
@@ -77,7 +89,11 @@ window.TOKO = {
       "kategori": "Pakaian",
       "harga": 629000,
       "ket": "Katun tipis dengan kancing kerang.",
-      "foto": "foto/gaun-malam-gading.webp"
+      "foto": "foto/gaun-malam-gading.webp",
+      "galeri": [
+        "foto/gaun-malam-gading-dekat.webp",
+        "foto/gaun-malam-gading-detail.webp"
+      ]
     },
     {
       "nama": "Tas Tenun Lurik",
@@ -86,7 +102,8 @@ window.TOKO = {
       "ket": "Tenun lurik dengan sudut kulit.",
       "foto": "foto/tas-tenun-lurik.webp",
       "galeri": [
-        "foto/tas-tenun-lurik-2.webp"
+        "foto/tas-tenun-lurik-dekat.webp",
+        "foto/tas-tenun-lurik-detail.webp"
       ],
       "ukuran": []
     },
@@ -95,7 +112,11 @@ window.TOKO = {
       "kategori": "Pakaian",
       "harga": 459000,
       "ket": "Serat rami yang makin lembut saat dicuci.",
-      "foto": "foto/gaun-rami.webp"
+      "foto": "foto/gaun-rami.webp",
+      "galeri": [
+        "foto/gaun-rami-dekat.webp",
+        "foto/gaun-rami-detail.webp"
+      ]
     },
     {
       "nama": "Tas Kerja Tua",
@@ -104,7 +125,9 @@ window.TOKO = {
       "ket": "Ritsleting kuningan dan kunci kecil.",
       "foto": "foto/tas-kerja-tua.webp",
       "galeri": [
-        "foto/tas-kerja-tua-2.webp"
+        "foto/tas-kerja-tua-2.webp",
+        "foto/tas-kerja-tua-dekat.webp",
+        "foto/tas-kerja-tua-detail.webp"
       ],
       "ukuran": []
     },
@@ -114,6 +137,9 @@ window.TOKO = {
       "harga": 419000,
       "ket": "Rajutan tangan dengan benang katun.",
       "foto": "foto/kardigan-rajut.webp",
+      "galeri": [
+        "foto/kardigan-rajut-dekat.webp"
+      ],
       "label": "Pesan dulu"
     }
   ],
