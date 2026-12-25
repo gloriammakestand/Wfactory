@@ -57,7 +57,10 @@
     selam: ['Gowun Batang:wght@400;700', 'Gowun Dodum'],
     sehari: ['Spectral:wght@300;400', 'Karla:wght@400;500;600', 300],
     tenun: ['Aboreto', 'Mukta:wght@400;500;600'],
-    tirai: ['Inter Tight:wght@400;500;600', 'Inter Tight:wght@400;500;600', 500]
+    tirai: ['Inter Tight:wght@400;500;600', 'Inter Tight:wght@400;500;600', 500],
+    cermin: ['El Messiri:wght@400;500;600', 'Hind:wght@400;500;600'],
+    kuas: ['Yeseva One', 'Figtree:wght@400;500;600'],
+    klise: ['Antonio:wght@400;500;600', 'Instrument Sans:wght@400;500;600', 500]
   };
   const DASAR = {
     nama: 'Nama Toko', tagline: '', logo: '', huruf: 'etalase', animasi: 'penuh',

@@ -9,6 +9,18 @@ window.WF = {
       { nama: 'Kapur', w: ['#f4f2ee', '#16171a', '#16171a', '#d8d2c6'] },
       { nama: 'Malam', w: ['#111216', '#f2f1ee', '#f2f1ee', '#2b2e38'] },
       { nama: 'Susu', w: ['#fbf6ea', '#2b2016', '#2b2016', '#ecdcb8'] } ] },
+    { id: 'klise', nama: 'Klise', untuk: 'Baju jalanan dan rilisan terbatas', jenis: 'distro', gerak: true, foto: true, ket: 'Gulungan film berjalan di layar. Tiap foto datang sebagai negatif, lalu warnanya naik.', palet: [
+      { nama: 'Asli', w: ['#150b0a', '#f7e9df', '#ff5a36', '#3a1a12'] },
+      { nama: 'Kertas foto', w: ['#f3efe8', '#1d1512', '#b8321a', '#d9cdbd'] },
+      { nama: 'Malam', w: ['#0b1016', '#e8eef2', '#ffb347', '#1d2c3a'] } ] },
+    { id: 'kuas', nama: 'Kuas', untuk: 'Label baju berwarna', jenis: 'butik', gerak: true, foto: true, ket: 'Tiap barang disapukan ke kertas dengan cat sewarna bajunya, lalu fotonya menyusul.', palet: [
+      { nama: 'Asli', w: ['#fbfaf6', '#1c1b2b', '#1c1b2b', '#dcd9ea'] },
+      { nama: 'Mentega', w: ['#fff6df', '#33210f', '#a33b1f', '#f1d9a4'] },
+      { nama: 'Malam', w: ['#14151c', '#f3f1ea', '#f3f1ea', '#2f3140'] } ] },
+    { id: 'cermin', nama: 'Cermin', untuk: 'Batik, kain, dan kerudung', jenis: 'butik', gerak: true, foto: true, ket: 'Foto kain dipantulkan menjadi kaleidoskop yang bisa diputar, lalu membuka sampai utuh.', palet: [
+      { nama: 'Asli', w: ['#101a3c', '#f6ecda', '#e9b44c', '#2b3f7c'] },
+      { nama: 'Gading', w: ['#f7f0e2', '#2a1a12', '#9c3d1f', '#e0cba6'] },
+      { nama: 'Daun', w: ['#0f2a24', '#f0f1e2', '#f0a05a', '#24524a'] } ] },
     { id: 'tirai', nama: 'Tirai', untuk: 'Label busana dan lookbook', jenis: 'butik', gerak: true, foto: true, ket: 'Nama toko sebesar layar di balik foto yang terbelah menjadi bilah.', palet: [
       { nama: 'Asli', w: ['#f3f2ee', '#131417', '#131417', '#d4d1c8'] },
       { nama: 'Malam', w: ['#121214', '#efeef0', '#efeef0', '#2c2d33'] },
