@@ -16,7 +16,7 @@ window.TOKO = {
     { nama: "Kaos Matahari", harga: 179000, foto: "foto/kaos-matahari.webp", kategori: "Kaos", ket: "Ungu tua, sablon matahari di dada." },
     { nama: "Jaket Pekerja", harga: 549000, foto: "foto/jaket-pekerja.webp", kategori: "Jaket", ket: "Denim tebal yang makin enak kalau sering dipakai." },
     { nama: "Hoodie Kuning", harga: 379000, foto: "foto/hoodie-kuning.webp", kategori: "Hoodie", ket: "Gambar besar di punggung.", coret: 429000 },
-    { nama: "Mantel Gandum", harga: 589000, foto: "foto/mantel-gandum.webp", kategori: "Jaket", ket: "Kancing tersembunyi, potongannya lurus." },
+    { nama: "Jaket Gandum", harga: 589000, foto: "foto/jaket-gandum.webp", kategori: "Jaket", ket: "Warna gandum, bahunya tegas dan potongannya lurus." },
     { nama: "Hoodie Debu", harga: 389000, foto: "foto/hoodie-debu.webp", kategori: "Hoodie", ket: "Warna tanah pucat, tali senada." },
     { nama: "Kaos Tembok", harga: 169000, foto: "foto/kaos-tembok.webp", kategori: "Kaos", ket: "Putih, sablon kecil di dada kiri." },
     { nama: "Jaket Denim Biru", harga: 519000, foto: "foto/jaket-denim-biru.webp", kategori: "Jaket", ket: "Denim 12 oz, dicuci sekali." },
