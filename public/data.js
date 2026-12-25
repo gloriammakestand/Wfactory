@@ -206,7 +206,7 @@ window.WF = {
     { id: 'ongkir', nama: 'Siap pakai + Ongkir', harga: 80000, ket: 'Semua isi Siap pakai, ditambah ongkir yang dihitung sendiri menurut alamat pembeli dan kurir pilihannya. Berlaku selamanya, sampai 1.000 cek per bulan.' },
     // {bulanan} diganti harga langganan yang berlaku
     { id: 'plus', nama: 'Siap pakai + Ongkir Plus', harga: 150000, lalu: 'di awal, lalu {bulanan} per bulan', ket: 'Untuk toko yang ramai, sampai 10.000 cek ongkir per bulan tanpa perlu akun api.co.id sendiri. Bulan pertama sudah termasuk.' },
-    { id: 'siap', nama: 'Siap pakai', harga: 55000, ket: 'Situs langsung online di hosting gratis milikmu, lengkap dengan dasbor untuk mengunggah produk.' },
+    { id: 'siap', nama: 'Siap pakai', harga: 55000, ket: 'Situs langsung online di hosting gratis milikmu, lengkap dengan dasbor untuk mengunggah produk. Perlu akun Cloudflare gratis, langkahnya kami pandu.' },
     { id: 'template', nama: 'Template', harga: 49000, ket: 'File ZIP berisi situs jadi sesuai pilihanmu. Pasang sendiri di hosting mana pun, tanpa dasbor.' },
     { id: 'prompt', nama: 'Prompt mentah', harga: 15000, ket: 'Teks prompt lengkap untuk membuat situs ini dengan AI pilihanmu.' }
   ],
@@ -214,6 +214,8 @@ window.WF = {
   rp: n => 'Rp' + Number(n).toLocaleString('id-ID'),
   // Keterangan kecil di bawah harga paket
   lalu: (p, bulanan) => (p.lalu || 'sekali bayar').replace('{bulanan}', window.WF.rp(bulanan || window.WF.langganan.harga)),
-  // Hitungan kunjungan untuk /admin/, sekali per sesi dan tanpa penanda pengunjung
+  // Kartu paket di halaman depan. Dipakai build.mjs untuk HTML awal, lalu toko.js setelah harga dari /admin/ terbaca
+  kartu: (p, h = {}, bulanan) => `<article data-paket="${p.id}"><h3>${p.nama}</h3><p class="harga">${window.WF.rp(h[p.id] || p.harga)}</p><p class="lalu">${window.WF.lalu(p, bulanan)}</p><p class="ket">${p.ket}</p><a class="tombol${p.id === 'ongkir' ? '' : ' garis'}" href="#desain">Pilih desain</a></article>`,
+  // Hitungan kunjungan dan tombol yang ditekan untuk /admin/, sekali per sesi dan tanpa penanda pengunjung
   lihat: apa => { try { const k = 'lihat:' + apa; if (sessionStorage.getItem(k) || !/^https?:$/.test(location.protocol)) return; sessionStorage.setItem(k, '1'); fetch('/api/lihat', { method: 'POST', body: JSON.stringify({ apa }), keepalive: true }).catch(() => {}); } catch (e) { /* penyimpanan ditutup browser */ } }
 };

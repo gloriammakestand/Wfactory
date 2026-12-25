@@ -18,7 +18,7 @@ input,textarea,select{border:0;border-bottom:1px solid var(--garis);border-radiu
 
 .hero{display:grid;grid-template-columns:1.7fr 1fr;gap:26px clamp(30px,6vw,110px);align-items:end;padding:clamp(34px,9vh,104px) var(--tepi) clamp(34px,7vh,76px)}
 .hero h1{font-size:clamp(2.8rem,6vw,5.9rem);line-height:1.02;letter-spacing:-.03em;max-width:9em}
-.hero p{color:var(--soft);max-width:38ch;margin-bottom:26px}
+.hero p{color:var(--soft);max-width:38ch;margin-bottom:26px}.hero .mulai{margin:18px 0 0}.mulai b{color:var(--ink)}
 /* Bingkai laptop dan HP, dipakai di panggung depan, daftar desain, dan bagian dasbor */
 .alat{position:relative;width:100%;aspect-ratio:16/10.4}
 .laptop{position:absolute;left:0;top:0;width:91%;padding:1.1%;background:#15191e;border-radius:1.5% 1.5% 0 0/2.4% 2.4% 0 0;box-shadow:0 34px 60px -34px #19212b66}.laptop img{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:top}

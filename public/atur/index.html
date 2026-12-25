@@ -17,8 +17,8 @@
 </main>
 <nav class="alih" role="group" aria-label="Tampilan editor"><button data-alih="panel" aria-pressed="true">Atur</button><button data-alih="lihat" aria-pressed="false">Lihat hasil</button></nav>
 <dialog id="bayar"><form id="formbayar"><header><h2>Pilih paket</h2><button type="button" class="x" data-tutup aria-label="Tutup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header><div id="paket"></div>
-<label>Nama<input name="nama" required maxlength="60" autocomplete="name"></label><label>Email<input name="email" type="email" required maxlength="120" autocomplete="email"></label>
-<p class="catat">Tautan pesananmu muncul setelah membayar. Simpan tautan itu untuk mengunduh dan mengubah situs kapan saja. Dengan membayar kamu menyetujui <a href="/syarat/" target="_blank" rel="noopener">syarat dan pengembalian dana</a>.</p><button class="tombol" id="lanjut">Bayar</button><p class="galat" role="alert"></p></form></dialog>
+<label id="isiwa">Nomor WhatsApp toko<input name="wa" type="tel" required maxlength="20" autocomplete="tel" placeholder="0812..."></label><label>Nama<input name="nama" required maxlength="60" autocomplete="name"></label><label>Email<input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+<p class="catat">Tautan pesananmu muncul setelah membayar. Simpan tautan itu untuk mengunduh dan mengubah situs kapan saja. Dengan membayar kamu menyetujui <a href="/syarat/" target="_blank" rel="noopener">syarat dan pengembalian dana</a>.</p><button class="tombol" id="lanjut">Bayar</button><p class="galat" role="alert"></p><p class="catat" id="tanya" hidden><a target="_blank" rel="noopener">Masih ragu? Tanya lewat WhatsApp</a></p></form></dialog>
 <script src="/data.js"></script><script src="/atur/atur.js"></script>
 </body>
 </html>
