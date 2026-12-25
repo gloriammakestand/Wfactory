@@ -46,7 +46,7 @@
     $('#ramai').innerHTML = `Biaya <b>${rp(bulanan)} per bulan</b> di paket Plus tidak ditagih otomatis. Kalau tidak diperpanjang, tokomu tetap jalan dengan 1.000 cek ongkir per bulan.`; $('#ramai').hidden = !langganan; $('#cocok').hidden = !kontak;
   }
   // Tombol yang ditekan, untuk corong di /admin/
-  document.addEventListener('click', e => { const a = e.target.closest('a'); if (!a) return; const u = a.getAttribute('href') || '', d = u.match(/^\/demo\/(\w+)\/$/), p = a.closest('[data-paket]'); if (d) window.WF.lihat('demo:' + d[1]); else if (p) window.WF.lihat('paket:' + p.dataset.paket); else if (u.startsWith('https://wa.me/')) window.WF.lihat('wa'); else if (u.startsWith('https://www.instagram.com/')) window.WF.lihat('ig'); });
+  document.addEventListener('click', e => { const a = e.target.closest('a'); if (!a) return; const u = a.getAttribute('href') || '', d = u.match(/^\/demo\/(\w+)\/$/), p = a.closest('[data-paket]'); if (d) window.WF.lihat('demo:' + d[1]); else if (p) { window.WF.lihat('paket:' + p.dataset.paket); try { localStorage.setItem('wf-paket', p.dataset.paket); } catch (x) { /* abaikan */ } } else if (u.startsWith('https://wa.me/')) window.WF.lihat('wa'); else if (u.startsWith('https://www.instagram.com/')) window.WF.lihat('ig'); });
   gambarPaket(); panggung(); daftar(); window.WF.lihat('depan');
   fetch('/api/info').then(r => r.ok ? r.json() : null).then(i => { if (!i) return; gambarPaket(i); if (i.bantuan) { const b = $('#bantuan'); b.href = wa(i.bantuan, 'Halo Wfactory, saya mau tanya soal template toko.'); b.hidden = false; } if (i.sembunyi && i.sembunyi.length) { sembunyi = i.sembunyi; panggung(); daftar(); } }).catch(() => {});
 })();

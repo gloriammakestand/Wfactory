@@ -67,7 +67,9 @@
 
   /* ---------- Bayar atau simpan ---------- */
   const galat = $('#bayar .galat'), alih = t => { if ($('#bayar').open) galat.textContent = t; else { $$('#form > .galat').forEach(x => x.remove()); const n = document.createElement('p'); n.className = 'galat'; n.setAttribute('role', 'alert'); n.textContent = t; f.prepend(n); f.scrollTop = 0; } };
-  const paketku = () => { $('#paket').innerHTML = WF.paket.filter(p => p.id !== 'plus' || plus).map(p => `<label class="pk"><input type="radio" name="paket" value="${p.id}"${p.id === 'siap' ? ' checked' : ''}><b>${p.nama}</b><b>${WF.rp(harga[p.id])}</b><span>${p.ket}${p.lalu ? ` Sesudahnya ${WF.rp(harga.langganan)} per bulan, tanpa tagihan otomatis.` : ''}</span></label>`).join(''); tulis(); };
+  // Paket yang dipilih di halaman depan atau sebelum dialog ditutup tetap terpilih
+  const ingat = v => { try { if (v) localStorage.setItem('wf-paket', v); return localStorage.getItem('wf-paket'); } catch (e) { return ''; } };
+  const paketku = () => { const l = WF.paket.filter(p => p.id !== 'plus' || plus), v = ingat(), pilih = l.some(p => p.id === v) ? v : 'siap'; $('#paket').innerHTML = l.map(p => `<label class="pk"><input type="radio" name="paket" value="${p.id}"${p.id === pilih ? ' checked' : ''}><b>${p.nama}</b><b>${WF.rp(harga[p.id])}</b><span>${p.ket}${p.lalu ? ` Sesudahnya ${WF.rp(harga.langganan)} per bulan, tanpa tagihan otomatis.` : ''}</span></label>`).join(''); tulis(); };
   const tulis = () => { const p = new FormData($('#formbayar')).get('paket'), prompt = p === 'prompt'; $('#lanjut').textContent = 'Bayar ' + WF.rp(harga[p]); $('#isiwa').hidden = prompt; $('#isiwa input').required = !prompt; };
   $('#beli').addEventListener('click', async () => {
     // Harga dan paket langsung terlihat. Nomor WhatsApp yang belum diisi ditanyakan di dialog yang sama
@@ -76,7 +78,7 @@
     const b = $('#beli'); b.disabled = true; b.textContent = 'Menyimpan'; const r = await fetch('/api/pesanan?k=' + encodeURIComponent(kunci), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ isi: C }) }).catch(() => null);
     if (r && r.ok) location.href = '/pesanan/?k=' + encodeURIComponent(kunci) + '&tersimpan=1'; else { b.disabled = false; b.textContent = 'Simpan'; alih(r ? (await r.json().catch(() => ({}))).galat || 'Belum tersimpan. Coba lagi.' : 'Tidak ada koneksi. Coba lagi.'); }
   });
-  $('#bayar').addEventListener('click', e => { if (e.target.id === 'bayar' || e.target.closest('[data-tutup]')) $('#bayar').close(); }); $('#paket').addEventListener('change', e => { tulis(); WF.lihat('paket:' + e.target.value); });
+  $('#bayar').addEventListener('click', e => { if (e.target.id === 'bayar' || e.target.closest('[data-tutup]')) $('#bayar').close(); }); $('#paket').addEventListener('change', e => { tulis(); ingat(e.target.value); WF.lihat('paket:' + e.target.value); });
   $('#formbayar').addEventListener('submit', async e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)), b = $('#lanjut'); galat.textContent = '';
     if (d.paket !== 'prompt') { if (!waBenar(d.wa)) { galat.textContent = 'Tulis nomor WhatsApp toko yang aktif, contoh 081234567891.'; return $('#isiwa input').focus(); } C.wa = d.wa.trim(); gambar(); kirim(); }
     WF.lihat('bayar:' + d.paket); b.disabled = true; b.textContent = 'Menyiapkan pembayaran';
