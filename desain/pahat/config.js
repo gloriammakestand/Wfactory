@@ -44,7 +44,10 @@ window.TOKO = {
       "kategori": "Kaos",
       "harga": 129000,
       "ket": "Katun 24s dengan kerah yang tidak melar.",
-      "foto": "foto/kaos-putih-pas-badan.webp"
+      "foto": "foto/kaos-putih-pas-badan.webp",
+      "galeri": [
+        "foto/kaos-putih-pas-badan-dekat.webp"
+      ]
     },
     {
       "nama": "Kaos Hijau Pucat",
@@ -53,7 +56,8 @@ window.TOKO = {
       "ket": "Warna lembut yang tidak luntur.",
       "foto": "foto/kaos-hijau-pucat.webp",
       "galeri": [
-        "foto/kaos-hijau-pucat-2.webp"
+        "foto/kaos-hijau-pucat-dekat.webp",
+        "foto/kaos-hijau-pucat-detail.webp"
       ]
     },
     {
@@ -62,6 +66,10 @@ window.TOKO = {
       "harga": 299000,
       "ket": "Fleece halus di bagian dalam.",
       "foto": "foto/hoodie-kulit.webp",
+      "galeri": [
+        "foto/hoodie-kulit-dekat.webp",
+        "foto/hoodie-kulit-detail.webp"
+      ],
       "label": "Baru"
     },
     {
@@ -69,49 +77,76 @@ window.TOKO = {
       "kategori": "Hoodie",
       "harga": 299000,
       "ket": "Potongan longgar.",
-      "foto": "foto/hoodie-arang.webp"
+      "foto": "foto/hoodie-arang.webp",
+      "galeri": [
+        "foto/hoodie-arang-dekat.webp",
+        "foto/hoodie-arang-detail.webp"
+      ]
     },
     {
       "nama": "Sweter Putih",
       "kategori": "Sweter",
       "harga": 239000,
       "ket": "Katun tebal tanpa tudung.",
-      "foto": "foto/sweter-putih.webp"
+      "foto": "foto/sweter-putih.webp",
+      "galeri": [
+        "foto/sweter-putih-dekat.webp"
+      ]
     },
     {
       "nama": "Hoodie Gading Cetak",
       "kategori": "Hoodie",
       "harga": 329000,
       "ket": "Sablon satu warna.",
-      "foto": "foto/hoodie-gading-cetak.webp"
+      "foto": "foto/hoodie-gading-cetak.webp",
+      "galeri": [
+        "foto/hoodie-gading-cetak-dekat.webp",
+        "foto/hoodie-gading-cetak-detail.webp"
+      ]
     },
     {
       "nama": "Gaun Dasar",
       "kategori": "Gaun",
       "harga": 249000,
       "ket": "Tanpa lengan, sepanjang lutut.",
-      "foto": "foto/gaun-dasar.webp"
+      "foto": "foto/gaun-dasar.webp",
+      "galeri": [
+        "foto/gaun-dasar-dekat.webp",
+        "foto/gaun-dasar-detail.webp"
+      ]
     },
     {
       "nama": "Gaun Ikat Tali",
       "kategori": "Gaun",
       "harga": 269000,
       "ket": "Ikat pinggang tali.",
-      "foto": "foto/gaun-ikat-tali.webp"
+      "foto": "foto/gaun-ikat-tali.webp",
+      "galeri": [
+        "foto/gaun-ikat-tali-dekat.webp",
+        "foto/gaun-ikat-tali-detail.webp"
+      ]
     },
     {
       "nama": "Hoodie Kabut",
       "kategori": "Hoodie",
       "harga": 299000,
       "ket": "Biru keabuan yang sangat muda.",
-      "foto": "foto/hoodie-kabut.webp"
+      "foto": "foto/hoodie-kabut.webp",
+      "galeri": [
+        "foto/hoodie-kabut-dekat.webp",
+        "foto/hoodie-kabut-detail.webp"
+      ]
     },
     {
       "nama": "Kaos Putih Longgar",
       "kategori": "Kaos",
       "harga": 139000,
       "ket": "Bahu turun, lengan lebar.",
-      "foto": "foto/kaos-putih-longgar.webp"
+      "foto": "foto/kaos-putih-longgar.webp",
+      "galeri": [
+        "foto/kaos-putih-longgar-dekat.webp",
+        "foto/kaos-putih-longgar-detail.webp"
+      ]
     }
   ],
   "wa": "6281234567890",

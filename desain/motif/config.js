@@ -44,6 +44,10 @@ window.TOKO = {
       "harga": 385000,
       "ket": "Batik cap, 2,4 meter, latar krem.",
       "foto": "foto/kain-parang-gading.webp",
+      "galeri": [
+        "foto/kain-parang-gading-dekat.webp",
+        "foto/kain-parang-gading-detail.webp"
+      ],
       "label": "Baru",
       "ukuran": []
     },
@@ -53,6 +57,10 @@ window.TOKO = {
       "harga": 395000,
       "ket": "Motif bundar berisi bunga, latar gelap.",
       "foto": "foto/kain-medali-bata.webp",
+      "galeri": [
+        "foto/kain-medali-bata-dekat.webp",
+        "foto/kain-medali-bata-detail.webp"
+      ],
       "ukuran": []
     },
     {
@@ -61,6 +69,10 @@ window.TOKO = {
       "harga": 425000,
       "ket": "Sulur rapat di atas latar terang.",
       "foto": "foto/kain-sulur-krem.webp",
+      "galeri": [
+        "foto/kain-sulur-krem-dekat.webp",
+        "foto/kain-sulur-krem-detail.webp"
+      ],
       "ukuran": []
     },
     {
@@ -69,6 +81,10 @@ window.TOKO = {
       "harga": 450000,
       "ket": "Sepasang naga dengan latar biru tua.",
       "foto": "foto/kain-naga-nila.webp",
+      "galeri": [
+        "foto/kain-naga-nila-dekat.webp",
+        "foto/kain-naga-nila-detail.webp"
+      ],
       "ukuran": []
     },
     {
@@ -77,6 +93,10 @@ window.TOKO = {
       "harga": 345000,
       "ket": "Bunga kecil berulang, cocok untuk kemeja.",
       "foto": "foto/kain-kembang-setangkup.webp",
+      "galeri": [
+        "foto/kain-kembang-setangkup-dekat.webp",
+        "foto/kain-kembang-setangkup-detail.webp"
+      ],
       "ukuran": []
     },
     {
@@ -84,7 +104,11 @@ window.TOKO = {
       "kategori": "Pakaian",
       "harga": 549000,
       "ket": "Luaran longgar sampai betis.",
-      "foto": "foto/luaran-sogan-panjang.webp"
+      "foto": "foto/luaran-sogan-panjang.webp",
+      "galeri": [
+        "foto/luaran-sogan-panjang-dekat.webp",
+        "foto/luaran-sogan-panjang-detail.webp"
+      ]
     },
     {
       "nama": "Selendang Celup Warna",
@@ -92,6 +116,10 @@ window.TOKO = {
       "harga": 165000,
       "ket": "Katun halus dengan pilihan delapan warna.",
       "foto": "foto/selendang-celup-warna.webp",
+      "galeri": [
+        "foto/selendang-celup-warna-dekat.webp",
+        "foto/selendang-celup-warna-detail.webp"
+      ],
       "ukuran": []
     },
     {
@@ -100,6 +128,10 @@ window.TOKO = {
       "harga": 475000,
       "ket": "Motif besar untuk hiasan dinding.",
       "foto": "foto/kain-merak-sogan.webp",
+      "galeri": [
+        "foto/kain-merak-sogan-dekat.webp",
+        "foto/kain-merak-sogan-detail.webp"
+      ],
       "ukuran": []
     },
     {
@@ -108,6 +140,10 @@ window.TOKO = {
       "harga": 395000,
       "ket": "Burung dan daun di latar cokelat.",
       "foto": "foto/kain-burung-senja.webp",
+      "galeri": [
+        "foto/kain-burung-senja-dekat.webp",
+        "foto/kain-burung-senja-detail.webp"
+      ],
       "habis": true,
       "ukuran": []
     }

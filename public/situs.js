@@ -28,6 +28,8 @@ window.Situs = (() => {
 2. Isi toko (nama, warna, produk, harga, nomor WhatsApp) ada di config.js. Buka dengan Notepad atau aplikasi teks lain, ubah teks di antara tanda kutip, lalu simpan.
 3. Untuk menerima QRIS, taruh gambar QRIS-mu di folder foto lalu tulis alamatnya di config.js bagian bayar, misalnya "qris": "foto/qris.png". Nomor rekening ditulis di bagian yang sama. Pembeli membayar, lalu mengirim bukti lewat WhatsApp.
 4. Foto produk ada di folder foto. Untuk mengganti, taruh foto baru di folder itu dan tulis namanya di config.js, misalnya "foto/kaos-merah.jpg".
+5. Satu produk bisa punya sampai lima foto. "foto" adalah foto utama yang tampil di daftar, foto lainnya ditulis di "galeri", misalnya "galeri": ["foto/kaos-merah-belakang.jpg", "foto/kaos-merah-dekat.jpg"]. Pembeli toko menggesernya saat produk dibuka.
+6. Urutan foto yang disarankan: depan utuh, belakang, kain dari dekat, saat dipakai, lalu label atau ukuran. Foto tegak 4 banding 5, minimal 1000 x 1250 piksel. Saran untuk desain pilihanmu ada di halaman pengaturan, tombol "Foto seperti apa?".
 
 MEMASANG DI INTERNET
 

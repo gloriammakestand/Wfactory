@@ -13,6 +13,14 @@ Toko template web untuk toko kaos dan pakaian, di `web.fucktherules.my.id`.
 
 `npm run build` menyusun `dist/`. `npm test` menguji server tanpa jaringan.
 
+## Foto produk
+
+Tiap produk memakai `foto` (foto utama, tampil di daftar dan animasi) dan `galeri` (foto lainnya). Editor dan dasbor membatasi lima foto per produk. Produk lama yang hanya punya `foto` tampil seperti biasa.
+
+Panduan foto per template ada di `desain/_dasbor/kelola/panduan.js`, dipakai bersama oleh editor (`/panduan.js`) dan dasbor. Menambah template berarti menambah barisnya di sana juga, dan `npm test` gagal kalau lupa.
+
+Nama foto contoh: `-lain` adalah pemotretan lain dari barang yang sama, `-asli` foto yang latarnya belum dihapus, `-dekat` dan `-detail` potongan dari foto barang itu sendiri. Jangan memakai foto barang lain sebagai sudut lain.
+
 ## Paket dan cek ongkir
 
 | Paket | Harga | Isi |

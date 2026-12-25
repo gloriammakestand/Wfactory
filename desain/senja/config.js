@@ -45,7 +45,9 @@ window.TOKO = {
       "ket": "Kancing depan dan ikat pinggang.",
       "foto": "foto/gaun-merah-bata.webp",
       "galeri": [
-        "foto/gaun-merah-bata-2.webp"
+        "foto/gaun-merah-bata-2.webp",
+        "foto/gaun-merah-bata-dekat.webp",
+        "foto/gaun-merah-bata-detail.webp"
       ],
       "label": "Baru"
     },
@@ -54,21 +56,33 @@ window.TOKO = {
       "kategori": "Gaun",
       "harga": 299000,
       "ket": "Lengan kerut dengan kerah V.",
-      "foto": "foto/gaun-daun-zaitun.webp"
+      "foto": "foto/gaun-daun-zaitun.webp",
+      "galeri": [
+        "foto/gaun-daun-zaitun-dekat.webp",
+        "foto/gaun-daun-zaitun-detail.webp"
+      ]
     },
     {
       "nama": "Gaun Putih Tali",
       "kategori": "Gaun",
       "harga": 289000,
       "ket": "Linen tebal.",
-      "foto": "foto/gaun-putih-tali.webp"
+      "foto": "foto/gaun-putih-tali.webp",
+      "galeri": [
+        "foto/gaun-putih-tali-dekat.webp",
+        "foto/gaun-putih-tali-detail.webp"
+      ]
     },
     {
       "nama": "Gaun Pasir Bertingkat",
       "kategori": "Gaun panjang",
       "harga": 359000,
       "ket": "Tiga tingkat rok, bahu bisa dibuka.",
-      "foto": "foto/gaun-pasir-bertingkat.webp"
+      "foto": "foto/gaun-pasir-bertingkat.webp",
+      "galeri": [
+        "foto/gaun-pasir-bertingkat-dekat.webp",
+        "foto/gaun-pasir-bertingkat-detail.webp"
+      ]
     },
     {
       "nama": "Tas Ransel Lipat",
@@ -76,6 +90,10 @@ window.TOKO = {
       "harga": 459000,
       "ket": "Tiga warna kulit.",
       "foto": "foto/tas-ransel-lipat.webp",
+      "galeri": [
+        "foto/tas-ransel-lipat-dekat.webp",
+        "foto/tas-ransel-lipat-detail.webp"
+      ],
       "ukuran": []
     },
     {
@@ -83,7 +101,11 @@ window.TOKO = {
       "kategori": "Gaun panjang",
       "harga": 319000,
       "ket": "Tali bahu yang bisa diatur.",
-      "foto": "foto/gaun-sage-panjang.webp"
+      "foto": "foto/gaun-sage-panjang.webp",
+      "galeri": [
+        "foto/gaun-sage-panjang-dekat.webp",
+        "foto/gaun-sage-panjang-detail.webp"
+      ]
     },
     {
       "nama": "Gaun Gading Lurus",
@@ -91,6 +113,10 @@ window.TOKO = {
       "harga": 279000,
       "ket": "Tanpa lengan.",
       "foto": "foto/gaun-gading-lurus.webp",
+      "galeri": [
+        "foto/gaun-gading-lurus-dekat.webp",
+        "foto/gaun-gading-lurus-detail.webp"
+      ],
       "coret": 329000
     },
     {
@@ -99,6 +125,10 @@ window.TOKO = {
       "harga": 429000,
       "ket": "Kulit lunak dengan tali panjang.",
       "foto": "foto/tas-bahu-madu.webp",
+      "galeri": [
+        "foto/tas-bahu-madu-dekat.webp",
+        "foto/tas-bahu-madu-detail.webp"
+      ],
       "ukuran": []
     },
     {
@@ -106,7 +136,11 @@ window.TOKO = {
       "kategori": "Gaun panjang",
       "harga": 349000,
       "ket": "Lengan mengembang sampai siku.",
-      "foto": "foto/gaun-longgar-kabut.webp"
+      "foto": "foto/gaun-longgar-kabut.webp",
+      "galeri": [
+        "foto/gaun-longgar-kabut-dekat.webp",
+        "foto/gaun-longgar-kabut-detail.webp"
+      ]
     }
   ],
   "wa": "6281234567890",

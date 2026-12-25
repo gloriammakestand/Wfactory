@@ -44,6 +44,10 @@ window.TOKO = {
       "harga": 449000,
       "ket": "Bahu tegas dengan kancing tersembunyi.",
       "foto": "foto/blazer-madu.webp",
+      "galeri": [
+        "foto/blazer-madu-dekat.webp",
+        "foto/blazer-madu-detail.webp"
+      ],
       "label": "Baru"
     },
     {
@@ -51,49 +55,76 @@ window.TOKO = {
       "kategori": "Luaran",
       "harga": 589000,
       "ket": "Wol campuran dengan ikat pinggang.",
-      "foto": "foto/mantel-langit.webp"
+      "foto": "foto/mantel-langit.webp",
+      "galeri": [
+        "foto/mantel-langit-dekat.webp",
+        "foto/mantel-langit-detail.webp"
+      ]
     },
     {
       "nama": "Rok Titik Kuning",
       "kategori": "Rok",
       "harga": 259000,
       "ket": "Panjang sampai betis, ada saku.",
-      "foto": "foto/rok-titik-kuning.webp"
+      "foto": "foto/rok-titik-kuning.webp",
+      "galeri": [
+        "foto/rok-titik-kuning-dekat.webp",
+        "foto/rok-titik-kuning-detail.webp"
+      ]
     },
     {
       "nama": "Jaket Merah Muda",
       "kategori": "Luaran",
       "harga": 429000,
       "ket": "Kerah bulat dan ritsleting besar.",
-      "foto": "foto/jaket-merah-muda.webp"
+      "foto": "foto/jaket-merah-muda.webp",
+      "galeri": [
+        "foto/jaket-merah-muda-dekat.webp",
+        "foto/jaket-merah-muda-detail.webp"
+      ]
     },
     {
       "nama": "Jaket Tweed Putih",
       "kategori": "Luaran",
       "harga": 459000,
       "ket": "Kancing tembaga di badan dan saku.",
-      "foto": "foto/jaket-tweed-putih.webp"
+      "foto": "foto/jaket-tweed-putih.webp",
+      "galeri": [
+        "foto/jaket-tweed-putih-dekat.webp",
+        "foto/jaket-tweed-putih-detail.webp"
+      ]
     },
     {
       "nama": "Setelan Rajut Zaitun",
       "kategori": "Setelan",
       "harga": 389000,
       "ket": "Kardigan dan celana sewarna.",
-      "foto": "foto/setelan-rajut-zaitun.webp"
+      "foto": "foto/setelan-rajut-zaitun.webp",
+      "galeri": [
+        "foto/setelan-rajut-zaitun-dekat.webp",
+        "foto/setelan-rajut-zaitun-detail.webp"
+      ]
     },
     {
       "nama": "Blus Renda Malam",
       "kategori": "Atasan",
       "harga": 279000,
       "ket": "Renda di lengan, badan polos.",
-      "foto": "foto/blus-renda-malam.webp"
+      "foto": "foto/blus-renda-malam.webp",
+      "galeri": [
+        "foto/blus-renda-malam-detail.webp"
+      ]
     },
     {
       "nama": "Gaun Lukis Tirai",
       "kategori": "Gaun",
       "harga": 329000,
       "ket": "Motif dilukis tangan lalu dicetak.",
-      "foto": "foto/gaun-lukis-tirai.webp"
+      "foto": "foto/gaun-lukis-tirai.webp",
+      "galeri": [
+        "foto/gaun-lukis-tirai-dekat.webp",
+        "foto/gaun-lukis-tirai-detail.webp"
+      ]
     },
     {
       "nama": "Kardigan Jingga",
@@ -101,6 +132,10 @@ window.TOKO = {
       "harga": 299000,
       "ket": "Rajut besar yang ringan.",
       "foto": "foto/kardigan-jingga.webp",
+      "galeri": [
+        "foto/kardigan-jingga-dekat.webp",
+        "foto/kardigan-jingga-detail.webp"
+      ],
       "coret": 349000
     },
     {
@@ -108,7 +143,10 @@ window.TOKO = {
       "kategori": "Rok",
       "harga": 219000,
       "ket": "Bahan suede tiruan yang lentur.",
-      "foto": "foto/rok-mini-tembaga.webp"
+      "foto": "foto/rok-mini-tembaga.webp",
+      "galeri": [
+        "foto/rok-mini-tembaga-dekat.webp"
+      ]
     }
   ],
   "wa": "6281234567890",

@@ -44,6 +44,10 @@ window.TOKO = {
       "harga": 489000,
       "ket": "Denim mentah dengan kerah korduroi cokelat.",
       "foto": "foto/jaket-kerah-korduroi.webp",
+      "galeri": [
+        "foto/jaket-kerah-korduroi-dekat.webp",
+        "foto/jaket-kerah-korduroi-detail.webp"
+      ],
       "label": "Baru"
     },
     {
@@ -51,14 +55,22 @@ window.TOKO = {
       "kategori": "Celana",
       "harga": 329000,
       "ket": "Potongan lurus, bisa digulung di ujung.",
-      "foto": "foto/celana-lurus-nila.webp"
+      "foto": "foto/celana-lurus-nila.webp",
+      "galeri": [
+        "foto/celana-lurus-nila-dekat.webp",
+        "foto/celana-lurus-nila-detail.webp"
+      ]
     },
     {
       "nama": "Jaket Trucker Klasik",
       "kategori": "Jaket",
       "harga": 459000,
       "ket": "Dua saku dada dan kancing tembaga.",
-      "foto": "foto/jaket-trucker-klasik.webp"
+      "foto": "foto/jaket-trucker-klasik.webp",
+      "galeri": [
+        "foto/jaket-trucker-klasik-dekat.webp",
+        "foto/jaket-trucker-klasik-detail.webp"
+      ]
     },
     {
       "nama": "Celana Slim Biru Cuci",
@@ -66,6 +78,10 @@ window.TOKO = {
       "harga": 319000,
       "ket": "Sekali cuci, jadi tidak menyusut lagi.",
       "foto": "foto/celana-slim-biru-cuci.webp",
+      "galeri": [
+        "foto/celana-slim-biru-cuci-dekat.webp",
+        "foto/celana-slim-biru-cuci-detail.webp"
+      ],
       "coret": 359000
     },
     {
@@ -73,14 +89,22 @@ window.TOKO = {
       "kategori": "Celana",
       "harga": 299000,
       "ket": "Pinggang tinggi dengan kaki lebar.",
-      "foto": "foto/celana-longgar-kabut.webp"
+      "foto": "foto/celana-longgar-kabut.webp",
+      "galeri": [
+        "foto/celana-longgar-kabut-dekat.webp",
+        "foto/celana-longgar-kabut-detail.webp"
+      ]
     },
     {
       "nama": "Jaket Denim Langit",
       "kategori": "Jaket",
       "harga": 439000,
       "ket": "Cuci batu, muat dipakai di atas hoodie.",
-      "foto": "foto/jaket-denim-langit.webp"
+      "foto": "foto/jaket-denim-langit.webp",
+      "galeri": [
+        "foto/jaket-denim-langit-dekat.webp",
+        "foto/jaket-denim-langit-detail.webp"
+      ]
     },
     {
       "nama": "Jaket Kerah Domba",
@@ -88,6 +112,10 @@ window.TOKO = {
       "harga": 529000,
       "ket": "Kerah berbulu halus yang bisa dilepas.",
       "foto": "foto/jaket-kerah-domba.webp",
+      "galeri": [
+        "foto/jaket-kerah-domba-dekat.webp",
+        "foto/jaket-kerah-domba-detail.webp"
+      ],
       "label": "Sisa sedikit"
     },
     {
@@ -95,21 +123,33 @@ window.TOKO = {
       "kategori": "Jaket",
       "harga": 499000,
       "ket": "Kanvas berat dengan kancing besi.",
-      "foto": "foto/jaket-kanvas-lumut.webp"
+      "foto": "foto/jaket-kanvas-lumut.webp",
+      "galeri": [
+        "foto/jaket-kanvas-lumut-dekat.webp",
+        "foto/jaket-kanvas-lumut-detail.webp"
+      ]
     },
     {
       "nama": "Celana Reguler Malam",
       "kategori": "Celana",
       "harga": 309000,
       "ket": "Warna gelap yang aman untuk kerja.",
-      "foto": "foto/celana-reguler-malam.webp"
+      "foto": "foto/celana-reguler-malam.webp",
+      "galeri": [
+        "foto/celana-reguler-malam-dekat.webp",
+        "foto/celana-reguler-malam-detail.webp"
+      ]
     },
     {
       "nama": "Celana Pudar Ringan",
       "kategori": "Celana",
       "harga": 289000,
       "ket": "Denim 10 oz yang lebih adem.",
-      "foto": "foto/celana-pudar-ringan.webp"
+      "foto": "foto/celana-pudar-ringan.webp",
+      "galeri": [
+        "foto/celana-pudar-ringan-dekat.webp",
+        "foto/celana-pudar-ringan-detail.webp"
+      ]
     }
   ],
   "wa": "6281234567890",
