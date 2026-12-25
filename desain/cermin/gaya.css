@@ -1,0 +1,19 @@
+/* Cermin: kaleidoskop dari foto barangnya sendiri. Cerminnya merapat menjadi motif, lalu membuka sampai fotonya utuh. */
+.kepala .logo{font-size:1.6rem}
+.tabung{--layar:calc(var(--n,6)*1.05 + 1.2)}#kanvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+/* Tulisan selalu berdiri di atas warna latar, apa pun fotonya */
+.tabung .lekat::before,.tabung .lekat::after{content:"";position:absolute;left:0;right:0;z-index:2;pointer-events:none}.tabung .lekat::before{top:0;height:130px;background:linear-gradient(color-mix(in srgb,var(--latar) 90%,transparent) 0%,color-mix(in srgb,var(--latar) 78%,transparent) 34%,color-mix(in srgb,var(--latar) 42%,transparent) 64%,transparent)}.tabung .lekat::after{bottom:0;height:62%;background:linear-gradient(transparent,color-mix(in srgb,var(--latar) 22%,transparent) 18%,color-mix(in srgb,var(--latar) 56%,transparent) 36%,color-mix(in srgb,var(--latar) 80%,transparent) 52%,color-mix(in srgb,var(--latar) 94%,transparent) 68%,var(--latar) 84%)}
+.kata{position:absolute;left:var(--tepi);bottom:clamp(44px,9vh,96px);z-index:4;width:min(820px,58vw);transition:opacity .4s,visibility 0s .4s}.sudah .kata{opacity:0;visibility:hidden}.kata h1{font-size:calc(clamp(2.6rem,6vw,6.2rem)*var(--muat,1));line-height:1;letter-spacing:-.02em}.kata p{margin:20px 0 10px;max-width:34ch}
+.tabung .gilir>*{width:min(640px,50vw);bottom:clamp(44px,9vh,96px)}.tabung .gilir h2{font-size:calc(clamp(2.3rem,5vw,5rem)*var(--muat,1));line-height:1}
+.tentang{padding:clamp(100px,20vh,210px) var(--tepi);max-width:1500px}.tentang h2{font-size:1.25rem;color:var(--aksen);margin-bottom:26px}.tentang p{font-family:var(--judul);font-size:clamp(1.55rem,3.7vw,3.6rem);line-height:1.24;letter-spacing:-.012em;max-width:23em}.janji{display:flex;flex-wrap:wrap;gap:8px 38px;margin-top:clamp(36px,7vh,70px);color:var(--redup)}
+.pita{height:clamp(190px,38vh,400px);overflow:hidden}.pita canvas{width:100%;height:100%}html[data-gerak=mati] .pita{display:none}
+.koleksi{padding:clamp(70px,12vh,130px) var(--tepi) clamp(90px,17vh,180px)}.koleksi-atas{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:18px 50px;margin-bottom:clamp(28px,5vh,54px)}.koleksi h2{font-size:clamp(2.1rem,4.6vw,4.4rem);line-height:1;letter-spacing:-.02em}
+/* Rak berselang: satu besar dan dua kecil, lalu dibalik */
+.koleksi .rak{grid-template-columns:repeat(4,1fr);gap:clamp(34px,6vh,64px) clamp(12px,1.8vw,28px)}.koleksi .n{font-family:var(--judul);font-size:1.16rem}
+@media(min-width:1001px){.koleksi .kartu:nth-child(6n+1){grid-column:span 2}.koleksi .kartu:nth-child(6n+6){grid-column:span 2}.koleksi .kartu:is(:nth-child(6n+1),:nth-child(6n+6)) .g{aspect-ratio:auto;flex:1;min-height:26vw}}
+@media(max-width:1000px){.koleksi .rak{grid-template-columns:repeat(3,1fr)}}
+/* Foto di daftar terbuka dari satu segitiga cermin */
+html:not([data-gerak=mati]) .koleksi [data-muncul].kartu{opacity:1;translate:0}html:not([data-gerak=mati]) .koleksi [data-muncul].kartu .g{clip-path:polygon(50% 40%,50% 40%,50% 40%);transition:clip-path 1.3s var(--halus) calc(var(--t,0)*110ms)}html:not([data-gerak=mati]) .koleksi [data-muncul].tampak .g{clip-path:polygon(50% -190%,250% 130%,-150% 130%)}
+html:not([data-gerak=mati]) .koleksi [data-muncul].kartu:is(.n,.h),html:not([data-gerak=mati]) .koleksi [data-muncul].kartu:not(.tampak)>:is(.n,.h){opacity:0}.koleksi .kartu>:is(.n,.h){transition:opacity .7s .35s}
+@media(max-width:820px){.tabung .lekat::after{height:58%}.kata,.tabung .gilir>*{width:auto;right:var(--tepi);bottom:88px}.kata h1{font-size:calc(2.75rem*var(--muat,1))}.kata p{margin:12px 0 4px}.tabung .gilir h2{font-size:calc(2.25rem*var(--muat,1))}}
+@media(max-width:700px){.koleksi .rak{grid-template-columns:1fr 1fr}.koleksi .kartu:nth-child(5n+1){grid-column:1/-1}.koleksi .kartu:nth-child(5n+1) .g{aspect-ratio:1}}
