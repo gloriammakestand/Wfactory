@@ -12,3 +12,5 @@
 html:not([data-gerak=mati]) .koleksi [data-muncul].kartu{translate:0;transition:none}html:not([data-gerak=mati]) .koleksi [data-muncul].tampak.kartu{animation:jatuh 1.15s cubic-bezier(.55,0,.9,.55) backwards;animation-delay:calc(var(--t,0)*110ms)}.koleksi .kartu:nth-child(even){--m:8deg}html.ulang .koleksi .kartu{animation:none!important}
 @media(max-width:820px){.kepala .logo{order:0}.kotak .kata{top:88px}.cerita{grid-template-columns:1fr}.tentang{min-height:112svh}}
 html[data-gerak=mati] .kepala{background:var(--latar)!important}html[data-gerak=mati] .kotak .lekat{height:auto;padding:110px 0 40px}html[data-gerak=mati] .kata{position:static}html[data-gerak=mati] .benda{position:static;display:flex;flex-wrap:wrap;justify-content:center;gap:14px;padding:36px var(--tepi) 0}html[data-gerak=mati] .benda>*{position:relative;transform:none!important}html[data-gerak=mati] .tentang{min-height:0}
+/* Barang tanpa latar: foto kedua yang berlatar tidak ditumpuk di kartu, cukup di galeri produk */
+.koleksi .dua{display:none}

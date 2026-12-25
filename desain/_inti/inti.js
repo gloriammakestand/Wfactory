@@ -73,7 +73,7 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const aman = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const warnaSah = (w, cadangan) => /^#[0-9a-f]{6}$/i.test(w || '') ? w : cadangan;
-  const gambarSah = u => /^(https:\/\/|data:image\/(png|jpe?g|webp|gif);base64,|foto\/|blob:)/i.test(u || '') ? u : '';
+  const gambarSah = u => /^(https:\/\/|data:image\/(png|jpe?g|webp|gif);base64,|(\/demo\/\w+\/)?foto\/|blob:)/i.test(u || '') ? u : '';
   const tautanSah = u => /^https:\/\//i.test(u || '') ? u : '';
   const rp = n => 'Rp' + Math.round(Number(n) || 0).toLocaleString('id-ID');
   const ambil = (o, jalur) => jalur.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
@@ -200,13 +200,22 @@ ${P.tali ? `<path d="${P.tali}" fill="${w}"/><path d="${P.tali}" fill="${hitam(g
     el.forEach(e => o.observe(e));
   }
 
-  /* ---------- Rincian produk ---------- */
+  /* ---------- Rincian produk ----------
+     Satu foto tampil biasa. Dua foto ke atas jadi galeri: digeser dengan jari, dengan panah, atau lewat foto kecilnya. */
+  const galeri = (p, foto) => foto.length < 2 ? `<div class="r-gambar">${rupa(p)}</div>` : `<div class="r-gambar r-banyak"><div class="r-geser" tabindex="0" role="group" aria-label="Foto ${aman(p.nama)}">${foto.map((f, n) => `<img class="foto" src="${aman(f)}" alt="${aman(p.nama)}, foto ${n + 1} dari ${foto.length}">`).join('')}</div>
+<span class="r-hitung" aria-hidden="true">1/${foto.length}</span><div class="r-panah"><button type="button" data-langkah="-1" aria-label="Foto sebelumnya">${ikon('panah')}</button><button type="button" data-langkah="1" aria-label="Foto berikutnya">${ikon('panah')}</button></div>
+<div class="r-foto">${foto.map((f, n) => `<button type="button" data-gambar="${n}" aria-label="Foto ${n + 1}" aria-pressed="${!n}"><img src="${aman(f)}" alt=""></button>`).join('')}</div></div>`;
+  const keFoto = n => { const r = $('#rincian .r-geser'), b = r.children.length; r.scrollTo({ left: (n + b) % b * r.clientWidth, behavior: document.documentElement.dataset.gerak === 'mati' ? 'auto' : 'smooth' }); };
+  function tandaiFoto(n) {
+    const d = $('#rincian'), b = $$('[data-gambar]', d); if (!b[n] || b[n].getAttribute('aria-pressed') === 'true') return;
+    b.forEach((x, i) => x.setAttribute('aria-pressed', i === n)); $('.r-hitung', d).textContent = `${n + 1}/${b.length}`;
+  }
   function buka(i) {
     const p = C.produk[i]; if (!p) return;
     const uk = Array.isArray(p.ukuran) ? p.ukuran : (p.jenis === 'topi' || p.jenis === 'tas' ? [] : C.ukuran), foto = [p.foto, ...(p.galeri || [])].map(gambarSah).filter(Boolean);
     pilihan = { i, ukuran: uk.length === 1 ? uk[0] : '', jumlah: 1 };
     const d = $('#rincian');
-    d.innerHTML = `<button class="tutup" data-tutup aria-label="Tutup">${ikon('tutup')}</button><div class="r-gambar">${rupa(p)}${foto.length > 1 ? `<div class="r-foto">${foto.map((f, n) => `<button type="button" data-gambar="${aman(f)}" aria-label="Foto ${n + 1}" aria-pressed="${!n}"><img src="${aman(f)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}</div><div class="r-isi">
+    d.innerHTML = `<button class="tutup" data-tutup aria-label="Tutup">${ikon('tutup')}</button>${galeri(p, foto)}<div class="r-isi">
 <h2>${aman(p.nama)}</h2><p class="r-harga">${rp(p.harga)}${p.coret > p.harga ? ` <s>${rp(p.coret)}</s>` : ''}</p>${p.ket ? `<p class="r-ket">${aman(p.ket)}</p>` : ''}
 ${uk.length ? `<fieldset><legend>Ukuran</legend><div class="ukuran">${uk.map(u => `<button type="button" data-ukuran="${aman(u)}" aria-pressed="${pilihan.ukuran === u}">${aman(u)}</button>`).join('')}</div></fieldset>` : ''}
 <div class="r-aksi"><div class="jumlah"><button type="button" data-kurang aria-label="Kurangi">&minus;</button><output>1</output><button type="button" data-tambah aria-label="Tambah">+</button></div>
@@ -215,7 +224,8 @@ ${uk.length ? `<fieldset><legend>Ukuran</legend><div class="ukuran">${uk.map(u =
   }
   function klikRincian(e) {
     const d = $('#rincian'), b = e.target.closest('button'); if (e.target === d || (b && 'tutup' in b.dataset)) return d.close(); if (!b || !pilihan) return;
-    if (b.dataset.gambar) { $('.foto', d).src = b.dataset.gambar; $$('[data-gambar]', d).forEach(x => x.setAttribute('aria-pressed', x === b)); }
+    if (b.dataset.gambar) keFoto(Number(b.dataset.gambar));
+    if (b.dataset.langkah) keFoto($$('[data-gambar]', d).findIndex(x => x.getAttribute('aria-pressed') === 'true') + Number(b.dataset.langkah));
     if (b.dataset.ukuran) { pilihan.ukuran = b.dataset.ukuran; $$('[data-ukuran]', d).forEach(x => x.setAttribute('aria-pressed', x === b)); $('.r-pesan', d).textContent = ''; }
     if ('kurang' in b.dataset || 'tambah' in b.dataset) { pilihan.jumlah = Math.min(99, Math.max(1, pilihan.jumlah + ('tambah' in b.dataset ? 1 : -1))); $('output', d).textContent = pilihan.jumlah; }
     if ('masuk' in b.dataset) {
@@ -388,7 +398,7 @@ ${rinci}<div class="k-aksi">${p.lokal ? '' : '<label class="b-bukti"><span>Lampi
     // Kepala halaman tahu kapan foto besar sudah lewat
     const lewat = () => document.documentElement.classList.toggle('lewat', scrollY > 40); addEventListener('scroll', lewat, { passive: true }); lewat();
     let k = 0; setInterval(() => { const l = $$('[data-kabar]>span'); if (l.length < 2 || document.hidden) return; k++; $$('[data-kabar]').forEach(b => [...b.children].forEach((x, i) => x.classList.toggle('aktif', i === k % b.children.length))); }, 4200);
-    $('#rincian').addEventListener('click', klikRincian);
+    $('#rincian').addEventListener('click', klikRincian); $('#rincian').addEventListener('scroll', e => { if (e.target.classList.contains('r-geser')) tandaiFoto(Math.round(e.target.scrollLeft / Math.max(1, e.target.clientWidth))); }, true);
     $('#keranjang').addEventListener('click', e => {
       if (e.target.id === 'keranjang' || e.target.closest('[data-tutup]')) return $('#keranjang').close(); if (e.target.closest('[data-balik]')) return mundur();
       const l = e.target.closest('[data-menuju]'), n = e.target.closest('[data-pesan-kini]'); if (l) return menuju(l.dataset.menuju); if (n) return kirimPesanan(n);

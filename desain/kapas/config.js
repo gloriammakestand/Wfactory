@@ -44,6 +44,10 @@ window.TOKO = {
       "harga": 289000,
       "ket": "Linen ringan tanpa lengan, jatuh sampai lutut.",
       "foto": "foto/gaun-linen-arum.webp",
+      "galeri": [
+        "foto/gaun-linen-arum-dekat.webp",
+        "foto/gaun-linen-arum-detail.webp"
+      ],
       "label": "Baru"
     },
     {
@@ -51,14 +55,22 @@ window.TOKO = {
       "kategori": "Gaun",
       "harga": 329000,
       "ket": "Potongan longgar sampai mata kaki dengan lengan mengembang.",
-      "foto": "foto/tunik-linen-panjang.webp"
+      "foto": "foto/tunik-linen-panjang.webp",
+      "galeri": [
+        "foto/tunik-linen-panjang-dekat.webp",
+        "foto/tunik-linen-panjang-detail.webp"
+      ]
     },
     {
       "nama": "Atasan Renda Sela",
       "kategori": "Atasan",
       "harga": 179000,
       "ket": "Renda katun yang ringan dan berongga.",
-      "foto": "foto/atasan-renda-sela.webp"
+      "foto": "foto/atasan-renda-sela.webp",
+      "galeri": [
+        "foto/atasan-renda-sela-dekat.webp",
+        "foto/atasan-renda-sela-detail.webp"
+      ]
     },
     {
       "nama": "Kaos Katun Embun",
@@ -67,7 +79,8 @@ window.TOKO = {
       "ket": "Katun 24s yang lembut, warna hijau pucat.",
       "foto": "foto/kaos-katun-embun.webp",
       "galeri": [
-        "foto/kaos-katun-embun-2.webp"
+        "foto/kaos-katun-embun-dekat.webp",
+        "foto/kaos-katun-embun-detail.webp"
       ]
     },
     {
@@ -76,6 +89,10 @@ window.TOKO = {
       "harga": 259000,
       "ket": "Ikat pinggang tali yang bisa dilepas.",
       "foto": "foto/gaun-tali-ombak.webp",
+      "galeri": [
+        "foto/gaun-tali-ombak-dekat.webp",
+        "foto/gaun-tali-ombak-detail.webp"
+      ],
       "label": "Baru"
     },
     {
@@ -85,7 +102,8 @@ window.TOKO = {
       "ket": "Kulit sapi utuh yang warnanya makin tua saat dipakai.",
       "foto": "foto/tas-kulit-rana.webp",
       "galeri": [
-        "foto/tas-kulit-rana-2.webp"
+        "foto/tas-kulit-rana-dekat.webp",
+        "foto/tas-kulit-rana-detail.webp"
       ],
       "ukuran": []
     },
@@ -94,7 +112,11 @@ window.TOKO = {
       "kategori": "Gaun",
       "harga": 319000,
       "ket": "Rok bertingkat tiga dengan kerah lebar.",
-      "foto": "foto/gaun-lipit-pasir.webp"
+      "foto": "foto/gaun-lipit-pasir.webp",
+      "galeri": [
+        "foto/gaun-lipit-pasir-dekat.webp",
+        "foto/gaun-lipit-pasir-detail.webp"
+      ]
     },
     {
       "nama": "Atasan Rajut Pagi",
@@ -102,6 +124,9 @@ window.TOKO = {
       "harga": 159000,
       "ket": "Rajut tipis tanpa lengan.",
       "foto": "foto/atasan-rajut-pagi.webp",
+      "galeri": [
+        "foto/atasan-rajut-pagi-dekat.webp"
+      ],
       "coret": 189000
     },
     {
@@ -109,14 +134,22 @@ window.TOKO = {
       "kategori": "Gaun",
       "harga": 269000,
       "ket": "Tali bahu bisa diatur panjangnya.",
-      "foto": "foto/gaun-tali-sage.webp"
+      "foto": "foto/gaun-tali-sage.webp",
+      "galeri": [
+        "foto/gaun-tali-sage-dekat.webp",
+        "foto/gaun-tali-sage-detail.webp"
+      ]
     },
     {
       "nama": "Kaos Katun Dua Warna",
       "kategori": "Kaos",
       "harga": 219000,
       "ket": "Isi dua kaos, hitam dan hijau pucat.",
-      "foto": "foto/kaos-katun-dua-warna.webp"
+      "foto": "foto/kaos-katun-dua-warna.webp",
+      "galeri": [
+        "foto/kaos-katun-dua-warna-dekat.webp",
+        "foto/kaos-katun-dua-warna-detail.webp"
+      ]
     }
   ],
   "wa": "6281234567890",

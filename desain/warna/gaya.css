@@ -24,3 +24,5 @@
 @media(min-width:821px){.menu-btn{display:none}}
 @media(max-width:820px){.atas{height:64px;grid-template-columns:44px minmax(0,1fr) auto}.atas nav{display:none}.atas .logo{order:0;text-align:center;padding-left:44px}.atas .menu-btn{order:-1}.raksasa>span{top:27%}.ket{width:auto;right:var(--tepi);bottom:30px}.ket p{max-width:34ch;margin:4px 0 16px}.pindah{display:none}.jejak{right:auto;left:calc(var(--tepi) - 8px);bottom:calc(var(--tk,160px) + 38px)}.koleksi .rak{grid-template-columns:1fr 1fr}.koleksi .n{font-size:.98rem}.tentang h2{white-space:normal;transform:none}.tentang p{margin-left:0}}
 html[data-gerak=mati] :is(.tokoh,.atas){position:absolute}html[data-gerak=mati] .pentas .lekat{height:100svh}
+/* Barang tanpa latar: foto kedua yang berlatar tidak ditumpuk di kartu, cukup di galeri produk */
+.koleksi .dua{display:none}
