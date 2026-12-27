@@ -173,9 +173,10 @@ async function lihatPrompt(k, env) {
   const P = Object.fromEntries(r.results.map(x => [x.kunci.slice(7), x.nilai])); if (!P._umum || !P[p.desain]) throw new Galat(503, 'Prompt sedang diperbarui. Coba lagi sebentar.');
   return new Response(isiPrompt(P, p.desain, JSON.parse(p.isi)), { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
-/* Hitungan harian kunjungan dan tombol yang ditekan untuk /admin/: depan, demo:<desain>, desain:<desain> (editor), beli (daftar paket), paket:<paket>, bayar:<paket>, wa, ig. Hanya angka, tanpa alamat IP atau penanda pengunjung. */
+/* Hitungan harian kunjungan dan tombol yang ditekan untuk /admin/: depan, demo:<desain>, desain:<desain> (editor), beli (daftar paket), isi (mulai mengisi data), paket:<paket>, bayar:<paket>, wa, ig, asal:<asal pengunjung>. Hanya angka, tanpa alamat IP atau penanda pengunjung. */
+const ASAL = ['instagram', 'whatsapp', 'facebook', 'tiktok', 'cari', 'saudara', 'lain', 'langsung'];
 async function lihat(req, env) {
-  const a = String((await badan(req, 200)).apa || ''); const [jenis, id = ''] = a.split(/:(.*)/s), boleh = ['depan', 'beli', 'wa', 'ig'].includes(a) || (['desain', 'demo'].includes(jenis) && Object.hasOwn(DESAIN, id)) || (['paket', 'bayar'].includes(jenis) && URUT.includes(id));
+  const a = String((await badan(req, 200)).apa || ''); const [jenis, id = ''] = a.split(/:(.*)/s), boleh = ['depan', 'beli', 'isi', 'wa', 'ig'].includes(a) || (jenis === 'asal' && ASAL.includes(id)) || (['desain', 'demo'].includes(jenis) && Object.hasOwn(DESAIN, id)) || (['paket', 'bayar'].includes(jenis) && URUT.includes(id));
   if (!boleh) throw new Galat(400, 'Tidak dikenal.');
   await env.DB.prepare('INSERT INTO kunjung (hari, apa, n) VALUES (?, ?, 1) ON CONFLICT (hari, apa) DO UPDATE SET n = n + 1').bind(hariWIB(Date.now()), a).run(); return new Response(null, { status: 204 });
 }

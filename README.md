@@ -58,7 +58,7 @@ Lewat `GERBANG_BAYAR` pembayarannya memakai mode Midtrans toko baju, yaitu Produ
 
 Harga, desain yang dijual, prompt, langganan ongkir, nomor bantuan, dan akun Instagram diubah dari `/admin/`. Nomor bantuan dipakai semua tombol WhatsApp, termasuk Website custom, yang juga punya tombol DM Instagram. Website custom tidak tampil selama keduanya kosong. Semuanya tersimpan di tabel `atur`.
 
-`/admin/` berisi ringkasan penjualan, pesanan, pembeli, harga, dan prompt. Kunjungan dan tombol yang ditekan (demo, editor, daftar paket, paket, Bayar, WhatsApp, Instagram) dihitung per hari di tabel `kunjung` lewat `POST /api/lihat`, tanpa penanda pengunjung. Kabar ke HP memakai Web Push tanpa isi: HP dibangunkan, lalu `/admin/sw.js` mengambil isinya dari `/api/admin/kabar` memakai sesi yang sudah masuk. Kunci VAPID dibuat sendiri dan disimpan di tabel `atur`.
+`/admin/` berisi ringkasan penjualan, pesanan, pembeli, harga, dan prompt. Kunjungan dan tombol yang ditekan (demo, editor, Beli, mulai mengisi data, paket, Bayar, WhatsApp, Instagram) dan asal pengunjung dihitung per hari di tabel `kunjung` lewat `POST /api/lihat`, tanpa penanda pengunjung. Pengirimnya `public/hitung.js`. Asal dibaca dari situs perujuk atau aplikasi yang membuka, lalu hanya nama golongannya yang dikirim. Tautan yang dibagikan sendiri bisa diberi tanda: `/?dari=wa`, `ig`, `fb`, `tiktok`, atau `google`. Kabar ke HP memakai Web Push tanpa isi: HP dibangunkan, lalu `/admin/sw.js` mengambil isinya dari `/api/admin/kabar` memakai sesi yang sudah masuk. Kunci VAPID dibuat sendiri dan disimpan di tabel `atur`.
 
 Isi prompt mentah tidak disimpan di repo ini. Letaknya di tabel `atur` dengan kunci `prompt:_umum` dan `prompt:<desain>`.
 
