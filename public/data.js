@@ -229,5 +229,5 @@ window.WF = {
   // Kartu paket di halaman depan. Dipakai build.mjs untuk HTML awal, lalu toko.js setelah harga dari /admin/ terbaca
   kartu: (p, h = {}, bulanan) => `<article data-paket="${p.id}"><h3>${p.nama}</h3><p class="harga">${window.WF.rp(h[p.id] || p.harga)}</p><p class="lalu">${window.WF.lalu(p, bulanan)}</p><p class="ket">${p.ket}</p><a class="tombol${p.id === 'ongkir' ? '' : ' garis'}" href="#desain">Pilih desain</a></article>`,
   // Hitungan kunjungan dan tombol yang ditekan untuk /admin/, sekali per sesi dan tanpa penanda pengunjung
-  lihat: apa => { try { const k = 'lihat:' + apa; if (sessionStorage.getItem(k) || !/^https?:$/.test(location.protocol)) return; sessionStorage.setItem(k, '1'); fetch('/api/lihat', { method: 'POST', body: JSON.stringify({ apa }), keepalive: true }).catch(() => {}); } catch (e) { /* penyimpanan ditutup browser */ } }
+  // Pengirimnya ada di hitung.js
 };

@@ -116,9 +116,10 @@ ${l[n] ? `<div class="brs">${n ? `<button type="button" data-atur="utama">Jadika
     if (r && r.ok) location.href = '/pesanan/?k=' + encodeURIComponent(kunci) + '&tersimpan=1'; else { b.disabled = false; b.textContent = 'Simpan'; alih(r ? (await r.json().catch(() => ({}))).galat || 'Belum tersimpan. Coba lagi.' : 'Tidak ada koneksi. Coba lagi.'); }
   });
   $('#bayar').addEventListener('click', e => { if (e.target.id === 'bayar' || e.target.closest('[data-tutup]')) $('#bayar').close(); }); $('#paket').addEventListener('change', e => { tulis(); ingat(e.target.value); WF.lihat('paket:' + e.target.value); });
+  $('#formbayar').addEventListener('input', e => { if (e.target.name !== 'paket') WF.lihat('isi'); }); // hanya bahwa formulirnya mulai diisi, bukan isinya
   $('#formbayar').addEventListener('submit', async e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)), b = $('#lanjut'); galat.textContent = '';
     if (d.paket !== 'prompt') { if (!waBenar(d.wa)) { galat.textContent = 'Tulis nomor WhatsApp toko yang aktif, contoh 081234567891.'; return $('#isiwa input').focus(); } C.wa = d.wa.trim(); gambar(); kirim(); }
-    WF.lihat('bayar:' + d.paket); b.disabled = true; b.textContent = 'Menyiapkan pembayaran';
+    WF.lihat('isi'); WF.lihat('bayar:' + d.paket); b.disabled = true; b.textContent = 'Menyiapkan pembayaran';
     const r = await fetch('/api/pesanan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ desain, paket: d.paket, nama: d.nama, email: d.email, isi: waBenar(C.wa) ? C : { ...C, wa: '' } }) }).catch(() => null), j = r ? await r.json().catch(() => ({})) : {};
     if (r && r.ok && j.bayar) { try { localStorage.setItem('wf-pesanan', JSON.stringify([{ kode: j.kode, k: j.k }, ...(JSON.parse(localStorage.getItem('wf-pesanan')) || [])].slice(0, 20))); } catch (x) { /* abaikan */ } location.href = j.bayar; return; }
     b.disabled = false; tulis(); galat.textContent = r ? j.galat || 'Pembayaran belum bisa dibuat. Coba beberapa saat lagi.' : 'Tidak ada koneksi. Coba lagi.'; });
