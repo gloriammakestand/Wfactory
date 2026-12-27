@@ -214,6 +214,17 @@ window.WF = {
       { nama: 'Bata senja', w: ['#f0ecec', '#34211f', '#8e4a3c', '#d9c4c0'] },
       { nama: 'Nila', w: ['#ebedf2', '#1f2440', '#3b4680', '#c9cde0'] } ] }
   ],
+  /* Pengelompokan menurut jenis usaha di halaman depan. Dua id pertama tiap kelompok adalah pilihan yang tampil lebih dulu,
+     dan hanya empat kelompok teratas yang tampil sebelum "Lihat semua". Tiap desain harus ada di tepat satu kelompok, npm test memeriksanya */
+  usaha: [
+    { id: 'distro', nama: 'Kaos dan distro', desain: ['blok', 'sablon', 'titik', 'kolase', 'klise', 'aksara', 'warna', 'kubus', 'jatuh', 'rilis', 'etalase', 'gantungan'] },
+    { id: 'hijab', nama: 'Batik, gamis, dan kerudung', desain: ['lengkung', 'motif', 'cermin', 'lensa', 'tenun', 'senja', 'benang'] },
+    { id: 'butik', nama: 'Butik dan busana wanita', desain: ['sisi', 'majalah', 'kapas', 'kipas', 'lipat', 'kuas', 'cair', 'bingkai', 'buku', 'lorong', 'tirai', 'putar', 'roda', 'lembar'] },
+    { id: 'harian', nama: 'Baju harian dan anak', desain: ['mungil', 'kerah', 'mosaik', 'sehari', 'pahat', 'kaca', 'susun'] },
+    { id: 'linen', nama: 'Linen dan rajut', desain: ['dahan', 'gulung', 'kibar', 'pilin', 'selam'] },
+    { id: 'luar', nama: 'Olahraga, jaket, dan denim', desain: ['lari', 'resleting', 'serat', 'jejak', 'papan'] },
+    { id: 'banyak', nama: 'Toko dengan banyak barang', desain: ['katalog', 'dinding', 'hampar'] }
+  ],
   paket: [
     { id: 'ongkir', nama: 'Siap pakai + Ongkir', harga: 80000, ket: 'Semua isi Siap pakai, ditambah ongkir yang dihitung sendiri menurut alamat pembeli dan kurir pilihannya. Berlaku selamanya, sampai 1.000 cek per bulan.' },
     // {bulanan} diganti harga langganan yang berlaku
@@ -227,7 +238,8 @@ window.WF = {
   // Keterangan kecil di bawah harga paket
   lalu: (p, bulanan) => (p.lalu || 'sekali bayar').replace('{bulanan}', window.WF.rp(bulanan || window.WF.langganan.harga)),
   // Kartu paket di halaman depan. Dipakai build.mjs untuk HTML awal, lalu toko.js setelah harga dari /admin/ terbaca
-  kartu: (p, h = {}, bulanan) => `<article data-paket="${p.id}"><h3>${p.nama}</h3><p class="harga">${window.WF.rp(h[p.id] || p.harga)}</p><p class="lalu">${window.WF.lalu(p, bulanan)}</p><p class="ket">${p.ket}</p><a class="tombol${p.id === 'ongkir' ? '' : ' garis'}" href="#desain">Pilih desain</a></article>`,
+  // Tombol tanya hanya ada kalau nomor bantuan di /admin/ terisi, jadi HTML awal tidak memuatnya
+  kartu: (p, h = {}, bulanan, bantuan = '') => `<article data-paket="${p.id}"><h3>${p.nama}</h3><p class="harga">${window.WF.rp(h[p.id] || p.harga)}</p><p class="lalu">${window.WF.lalu(p, bulanan)}</p><p class="ket">${p.ket}</p><div class="aksi"><a class="tombol${p.id === 'ongkir' ? '' : ' garis'}" href="#desain">Pilih desain</a>${/^\d{9,16}$/.test(bantuan) ? `<a class="tombol garis" target="_blank" rel="noopener" href="https://wa.me/${bantuan}?text=${encodeURIComponent(`Halo Wfactory, saya mau tanya soal paket ${p.nama}.`)}">Tanya lewat WhatsApp</a>` : ''}</div></article>`,
   // Hitungan kunjungan dan tombol yang ditekan untuk /admin/, sekali per sesi dan tanpa penanda pengunjung
   lihat: apa => { try { const k = 'lihat:' + apa; if (sessionStorage.getItem(k) || !/^https?:$/.test(location.protocol)) return; sessionStorage.setItem(k, '1'); fetch('/api/lihat', { method: 'POST', body: JSON.stringify({ apa }), keepalive: true }).catch(() => {}); } catch (e) { /* penyimpanan ditutup browser */ } }
 };
