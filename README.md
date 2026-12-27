@@ -52,7 +52,13 @@ Proyek Pages `wfactory` menerima unggahan langsung dan tidak tersambung ke GitHu
 | `MIDTRANS_SERVER_KEY` | rahasia | pilihan lain kalau `GERBANG_BAYAR` atau `KUNCI_BAYAR` kosong: server key dengan izin Write untuk Snap Checkout dan Read untuk Core API. Awalan `SB-` otomatis memakai mode uji |
 | `MIDTRANS_MODE` | teks | isi `sandbox` kalau `MIDTRANS_SERVER_KEY` adalah kunci mode uji tanpa awalan `SB-`. Tidak berlaku untuk `GERBANG_BAYAR` |
 | `SANDI_ADMIN` | rahasia | kata sandi awal untuk `/admin/`. Setelah diganti dari `/admin/`, kata sandi baru yang berlaku. Mengisi nilai lain di sini membatalkannya, jadi bisa dipakai kalau lupa |
-| `CF_CLIENT_ID`, `CF_CLIENT_SECRET` | rahasia | OAuth client untuk tombol "Terbitkan lewat Cloudflare". Izin yang diminta: `account-settings.read page.read page.write d1.read d1.write`. Tanpa ini pembeli menempel token |
+| `CF_CLIENT_ID`, `CF_CLIENT_SECRET` | rahasia | OAuth client untuk tombol "Terbitkan lewat Cloudflare". Izin yang diminta: `account-settings.read page.read page.write d1.read d1.write`. Alamat baliknya `https://web.fucktherules.my.id/api/terbit/kembali`. Tombolnya baru tampil kalau keduanya terisi. Tanpa ini pembeli menempel token |
+
+### OAuth client untuk terbit tanpa token
+
+Dibuat di dashboard Cloudflare, akun yang memegang proyek Pages ini: Manage Account, OAuth clients, Create client. Response type `code`, grant type `authorization_code`, token authentication `client_secret_basic`, alamat balik seperti di tabel. Client yang masih Private hanya bisa dipakai anggota akun itu sendiri. Supaya semua pembeli bisa memakainya, buktikan kepemilikan domain lewat TXT, lalu ubah menjadi Public. Public tidak bisa dibatalkan, dan domain client URL terkunci sesudah terbukti. Secret-nya hanya disimpan di pengaturan Pages, jangan pernah di repo ini karena repo ini publik.
+
+Toko pembeli dipasang di akun Cloudflare milik pembeli, jadi tidak memakai kuota atau biaya akun Wfactory.
 
 Lewat `GERBANG_BAYAR` pembayarannya memakai mode Midtrans toko baju, yaitu Production, jadi uangnya asli.
 

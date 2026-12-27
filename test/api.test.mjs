@@ -81,9 +81,10 @@ const siapUnggah = async (panggil, p, c) => {
 test('terbit lewat tombol izin Cloudflare', async () => {
   const { lunas, panggil, w, e } = siapkan({ CF_CLIENT_ID: 'id', CF_CLIENT_SECRET: 'rahasia' }), p = await lunas('siap', 'etalase'), lain = await lunas('siap', 'etalase');
   const m = await panggil('GET', '/terbit/mulai?k=' + p.k), u = new URL(m.h.get('Location')), st = u.searchParams.get('state'); assert.equal(u.searchParams.get('scope'), 'account-settings.read page.read page.write d1.read d1.write'); assert.equal(u.searchParams.get('redirect_uri'), ASAL + '/api/terbit/kembali');
-  assert.equal((await panggil('GET', `/terbit/kembali?code=kode-baik&state=${st}`)).s, 400); assert.equal((await panggil('GET', `/terbit/kembali?code=kode-baik&state=${st}`, undefined, { Cookie: 'wf_state=' + '0'.repeat(32) })).s, 400);
+  const basi = r => { assert.equal(r.s, 302); assert.equal(r.h.get('Location'), ASAL + '/pesanan/?izin=basi'); assert.equal(r.h.get('Set-Cookie'), null); };
+  basi(await panggil('GET', `/terbit/kembali?code=kode-baik&state=${st}`)); basi(await panggil('GET', `/terbit/kembali?code=kode-baik&state=${st}`, undefined, { Cookie: 'wf_state=' + '0'.repeat(32) }));
   const r = await panggil('GET', `/terbit/kembali?code=kode-baik&state=${st}`, undefined, { Cookie: cookie(m) }); assert.equal(r.h.get('Location'), `${ASAL}/pesanan/?k=${p.k}&izin=ok`); const c = cookie(r); assert.match(r.h.get('Set-Cookie'), /HttpOnly; Secure/); assert.ok(!c.includes(w.token[0]));
-  assert.equal((await panggil('GET', `/terbit/kembali?code=kode-baik&state=${st}`, undefined, { Cookie: cookie(m) })).s, 400);
+  basi(await panggil('GET', `/terbit/kembali?code=kode-baik&state=${st}`, undefined, { Cookie: cookie(m) }));
   assert.equal((await panggil('POST', '/terbit/proyek?k=' + lain.k, {}, { Cookie: c })).s, 401); assert.equal((await panggil('POST', '/terbit/proyek?k=' + p.k, {})).s, 401);
   const h = await siapUnggah(panggil, p, c); assert.equal(h.s, 200, JSON.stringify(h.d)); assert.match(h.d.alamat, /^https:\/\/[a-z0-9-]+\.pages\.dev$/); assert.equal((await panggil('GET', '/pesanan?k=' + p.k)).d.alamat, h.d.alamat); assert.equal(w.rilis[0].branch, 'main');
   const pr = Object.values(w.proyek)[0], r0 = w.rilis[0], lihat = (await panggil('GET', '/pesanan?k=' + p.k)).d; assert.equal(r0.meta.main_module, '_worker.js'); assert.match(r0.server, /export default/); assert.deepEqual(r0.rute.include, ['/', '/api/*', '/foto/u/*']); assert.equal(pr.setelan.d1_databases.DB.id, 'basis-1'); assert.equal(pr.setelan.env_vars.KUNCI.type, 'secret_text'); assert.equal(lihat.dasbor, `${h.d.alamat}/kelola/#kunci=${pr.setelan.env_vars.KUNCI.value}`); assert.ok(!lihat.dasbor.includes(p.k)); assert.equal((await panggil('PUT', '/pesanan?k=' + p.k, { isi: contoh('etalase') })).s, 409);
@@ -91,6 +92,13 @@ test('terbit lewat tombol izin Cloudflare', async () => {
 });
 test('izin yang dibatalkan atau gagal kembali ke halaman pesanan', async () => {
   const { lunas, panggil } = siapkan({ CF_CLIENT_ID: 'id', CF_CLIENT_SECRET: 'rahasia' }), p = await lunas('siap', 'etalase'); for (const [q, hasil] of [['error=access_denied', 'batal'], ['code=basi', 'gagal']]) { const m = await panggil('GET', '/terbit/mulai?k=' + p.k), st = new URL(m.h.get('Location')).searchParams.get('state'); assert.equal((await panggil('GET', `/terbit/kembali?${q}&state=${st}`, undefined, { Cookie: cookie(m) })).h.get('Location'), `${ASAL}/pesanan/?k=${p.k}&izin=${hasil}`); }
+});
+test('tombol izin baru tampil kalau ID dan secret terisi, dan spasi tempelan dari HP dibuang', async () => {
+  for (const [env, ada] of [[{}, false], [{ CF_CLIENT_ID: 'id' }, false], [{ CF_CLIENT_ID: 'id', CF_CLIENT_SECRET: '  ' }, false], [{ CF_CLIENT_ID: ' id\n', CF_CLIENT_SECRET: ' rahasia\n' }, true]]) {
+    const { lunas, panggil, w } = siapkan(env), p = await lunas('siap', 'etalase'), m = await panggil('GET', '/terbit/mulai?k=' + p.k); assert.equal((await panggil('GET', '/pesanan?k=' + p.k)).d.tombolIzin, ada); assert.equal(m.s, ada ? 302 : 503); if (!ada) continue;
+    const u = new URL(m.h.get('Location')), f = w.fetch; let kirim = ''; assert.equal(u.searchParams.get('client_id'), 'id'); globalThis.fetch = (a, o) => { if (String(a).endsWith('/oauth2/token')) kirim = o.headers.Authorization; return f(a, o); };
+    const r = await panggil('GET', '/terbit/kembali?code=kode-baik&state=' + u.searchParams.get('state'), undefined, { Cookie: cookie(m) }); assert.match(r.h.get('Location'), /&izin=ok$/); assert.equal(atob(kirim.replace('Basic ', '')), 'id:rahasia'); assert.ok(!JSON.stringify((await panggil('GET', '/pesanan?k=' + p.k)).d).includes('rahasia'));
+  }
 });
 test('terbit dengan token tempelan, nama proyek yang sudah dipakai diberi akhiran', async () => {
   const { lunas, panggil, w } = siapkan(), p = await lunas('siap', 'etalase'); assert.equal((await panggil('POST', '/terbit/token?k=' + p.k, { token: 'b'.repeat(40) })).s, 400); assert.equal((await panggil('POST', '/terbit/token?k=' + p.k, { token: 'pendek' })).s, 400);

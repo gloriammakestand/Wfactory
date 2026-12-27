@@ -190,7 +190,7 @@ async function lihatPesanan(url, env) {
     if (t.status === 'tunggu') tunggu = { ke: t.ke, harga: t.harga, bayar: t.bayar }; else Object.assign(p, await env.DB.prepare('SELECT paket, langganan FROM pesanan WHERE kode = ?').bind(p.kode).first()); } }
   if (p.status === 'lunas') p.harga += (await env.DB.prepare("SELECT COALESCE(SUM(harga), 0) AS n FROM tambahan WHERE untuk = ? AND status = 'lunas' AND ke <> 'langganan'").bind(p.kode).first()).n; // total yang sudah dibayar untuk paketnya
   const i = p.status === 'lunas' ? await info(env) : null, L = i && ONGKIR.includes(p.paket) ? { harga: i.harga.langganan, buka: i.langganan, sampai: p.langganan || 0, terpakai: await pakaiBulan(env, p.kode), batas: LANGGANAN.batas } : null;
-  return json({ kode: p.kode, desain: p.desain, paket: p.paket, harga: p.harga, nama: p.nama, status: p.status, bayar: p.status === 'tunggu' ? p.bayar : '', alamat: p.alamat || '', tombolIzin: !!env.CF_CLIENT_ID, tunggu, naik: i ? pilihanNaik(p, i.harga, i.langganan) : [], bulanan: i ? i.harga.langganan : 0, langganan: L, bantuan: i ? i.bantuan : '', dasbor: p.status === 'lunas' && p.alamat && p.basis ? `${p.alamat}/kelola/#kunci=${await kunciDasbor(p.k)}` : '' });
+  return json({ kode: p.kode, desain: p.desain, paket: p.paket, harga: p.harga, nama: p.nama, status: p.status, bayar: p.status === 'tunggu' ? p.bayar : '', alamat: p.alamat || '', tombolIzin: !!klienCF(env), tunggu, naik: i ? pilihanNaik(p, i.harga, i.langganan) : [], bulanan: i ? i.harga.langganan : 0, langganan: L, bantuan: i ? i.bantuan : '', dasbor: p.status === 'lunas' && p.alamat && p.basis ? `${p.alamat}/kelola/#kunci=${await kunciDasbor(p.k)}` : '' });
 }
 
 /* ---------- Penerbitan ke Cloudflare pembeli ----------
@@ -205,20 +205,25 @@ async function bukaCookie(req, env, k) {
 }
 async function cf(token, jalur, opsi = {}) {
   const r = await fetch(CF + jalur, { ...opsi, headers: { Authorization: 'Bearer ' + token, ...(opsi.body && typeof opsi.body === 'string' ? { 'Content-Type': 'application/json' } : {}) } });
-  const d = await r.json().catch(() => ({})); if (!r.ok || d.success === false) { const e = new Galat(502, 'Cloudflare menolak: ' + ((d.errors || []).map(x => x.message).join(', ') || r.status)); e.asli = r.status; e.kode = (d.errors || []).map(x => x.code); throw e; } return d.result;
+  const d = await r.json().catch(() => ({})); if (!r.ok || d.success === false) { const e = new Galat(502, 'Cloudflare menolak: ' + ((d.errors || []).map(x => x.message).join(', ') || r.status) + ((d.errors || []).some(x => /verif/i.test(x.message) && /e-?mail/i.test(x.message)) ? '. Buka email dari Cloudflare, tekan tautan verifikasinya, lalu terbitkan lagi.' : '')); e.asli = r.status; e.kode = (d.errors || []).map(x => x.code); throw e; } return d.result;
 }
+/* Tombol "Terbitkan lewat Cloudflare" baru tampil kalau ID dan secret OAuth client sudah terisi keduanya. Spasi yang ikut tertempel dari HP dibuang */
+const klienCF = env => { const [id, rahasia] = [env.CF_CLIENT_ID, env.CF_CLIENT_SECRET].map(x => String(x || '').trim()); return id && rahasia ? { id, rahasia } : null; };
 async function izinMulai(req, url, env) {
-  const p = await cariLunas(env, url.searchParams.get('k'), SIAP, 'kode, k, paket, status'); if (!env.CF_CLIENT_ID) throw new Galat(503, 'Tombol izin belum aktif.');
+  const p = await cariLunas(env, url.searchParams.get('k'), SIAP, 'kode, k, paket, status'), c = klienCF(env); if (!c) throw new Galat(503, 'Tombol izin belum aktif.');
   const s = acak(16); await env.DB.prepare('UPDATE pesanan SET izin = ? WHERE kode = ?').bind(s, p.kode).run();
-  const u = new URL('https://dash.cloudflare.com/oauth2/auth'); Object.entries({ response_type: 'code', client_id: env.CF_CLIENT_ID, redirect_uri: situs(env, req) + '/api/terbit/kembali', scope: env.CF_SCOPE || 'account-settings.read page.read page.write d1.read d1.write', state: s }).forEach(x => u.searchParams.set(...x));
-  return new Response(null, { status: 302, headers: { Location: u.href, 'Set-Cookie': `wf_state=${s}; Path=/api/terbit; Max-Age=900; HttpOnly; Secure; SameSite=Lax`, 'Cache-Control': 'no-store' } });
+  const u = new URL('https://dash.cloudflare.com/oauth2/auth'); Object.entries({ response_type: 'code', client_id: c.id, redirect_uri: situs(env, req) + '/api/terbit/kembali', scope: env.CF_SCOPE || 'account-settings.read page.read page.write d1.read d1.write', state: s }).forEach(x => u.searchParams.set(...x));
+  // Satu jam, karena pembeli yang belum punya akun mendaftar dulu di tengah jalan
+  return new Response(null, { status: 302, headers: { Location: u.href, 'Set-Cookie': `wf_state=${s}; Path=/api/terbit; Max-Age=3600; HttpOnly; Secure; SameSite=Lax`, 'Cache-Control': 'no-store' } });
 }
 async function izinKembali(req, url, env) {
   const s = url.searchParams.get('state') || '', c = ((req.headers.get('Cookie') || '').match(/(?:^|; )wf_state=([0-9a-f]+)/) || [])[1];
-  const p = s && sama(s, c) ? await env.DB.prepare('SELECT kode, k FROM pesanan WHERE izin = ?').bind(s).first() : null; if (!p) throw new Galat(400, 'Izin ini sudah tidak berlaku. Mulai lagi dari halaman pesanan.');
+  const p = s && sama(s, c) ? await env.DB.prepare('SELECT kode, k FROM pesanan WHERE izin = ?').bind(s).first() : null, o = klienCF(env);
+  // Izin basi, atau dibuka di browser lain. Kunci pesanannya tidak disebut di sini, jadi pembeli membuka lagi pesanannya sendiri
+  if (!p) return Response.redirect(situs(env, req) + '/pesanan/?izin=basi', 302);
   await env.DB.prepare('UPDATE pesanan SET izin = NULL WHERE kode = ?').bind(p.kode).run(); const pulang = `${situs(env, req)}/pesanan/?k=${p.k}`;
-  if (!url.searchParams.get('code')) return Response.redirect(pulang + '&izin=batal', 302);
-  const r = await fetch('https://dash.cloudflare.com/oauth2/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: 'Basic ' + btoa(`${env.CF_CLIENT_ID}:${env.CF_CLIENT_SECRET}`) }, body: new URLSearchParams({ grant_type: 'authorization_code', code: url.searchParams.get('code'), redirect_uri: situs(env, req) + '/api/terbit/kembali' }) });
+  if (!o) return Response.redirect(pulang + '&izin=gagal', 302); if (!url.searchParams.get('code')) return Response.redirect(pulang + '&izin=batal', 302);
+  const r = await fetch('https://dash.cloudflare.com/oauth2/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: 'Basic ' + btoa(`${o.id}:${o.rahasia}`) }, body: new URLSearchParams({ grant_type: 'authorization_code', code: url.searchParams.get('code'), redirect_uri: situs(env, req) + '/api/terbit/kembali' }) });
   const d = await r.json().catch(() => ({})); if (!r.ok || !d.access_token) { console.error('oauth', r.status, d.error || ''); return Response.redirect(pulang + '&izin=gagal', 302); }
   return new Response(null, { status: 302, headers: { Location: pulang + '&izin=ok', 'Set-Cookie': await kunciCookie(env, p.k, d.access_token), 'Cache-Control': 'no-store' } });
 }
