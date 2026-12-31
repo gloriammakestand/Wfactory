@@ -1,6 +1,6 @@
 # Wfactory
 
-Toko template web untuk toko kaos dan pakaian, di `web.fucktherules.my.id`.
+Toko template web untuk toko kaos dan pakaian, di `web.gloriam.id`.
 
 - `public/`: halaman toko, editor (`/atur/`), halaman pesanan (`/pesanan/`), dan dasbor pemilik Wfactory (`/admin/`).
 - `desain/`: 53 desain. `_inti/` dipakai bersama, isi contoh tiap desain ada di `config.js`.
@@ -41,12 +41,12 @@ Situs pembeli diterbitkan dengan variabel `KUNCI` (kunci dasbor), `KODE` (kode p
 
 ## Pengaturan di Cloudflare Pages
 
-Proyek Pages `wfactory` menerima unggahan langsung dan tidak tersambung ke GitHub. Menggabungkan ke `main` belum menerbitkan apa pun, dan perubahan rahasia baru berlaku setelah penerbitan berikutnya. Isi yang diterbitkan adalah folder `dist` hasil `node build.mjs`, ditambah `server/` sebagai fungsi untuk `/api/*`.
+Setiap perubahan di `main` diterbitkan oleh `.github/workflows/terbit.yml`, yang memakai rahasia GitHub `CLOUDFLARE_API_TOKEN` (izin Cloudflare Pages: Edit). Alamat lama `web.fucktherules.my.id` dialihkan ke `web.gloriam.id`, kecuali `/api/*` yang masih dipanggil situs pembeli. Perubahan rahasia baru berlaku setelah penerbitan berikutnya. Isi yang diterbitkan adalah folder `dist` hasil `node build.mjs`, ditambah `server/` sebagai fungsi untuk `/api/*`.
 
 | Nama | Jenis | Isi |
 | --- | --- | --- |
 | `DB` | D1 | database `wfactory` |
-| `SITUS` | teks | `https://web.fucktherules.my.id` |
+| `SITUS` | teks | `https://web.gloriam.id` |
 | `GERBANG_BAYAR` | teks | `https://fvck-pay.gooletok.workers.dev/wfactory`, API pembayaran toko baju (repo `fcktherules`, `payment-worker/wfactory.js`). Kunci Midtrans hanya disimpan di sana |
 | `KUNCI_BAYAR` | rahasia | kunci ECDSA P-256 (PKCS8, base64) untuk menandatangani permintaan ke `GERBANG_BAYAR`. Pasangan umumnya `WFACTORY_KUNCI` di `payment-worker/wrangler.toml` |
 | `MIDTRANS_SERVER_KEY` | rahasia | pilihan lain kalau `GERBANG_BAYAR` atau `KUNCI_BAYAR` kosong: server key dengan izin Write untuk Snap Checkout dan Read untuk Core API. Awalan `SB-` otomatis memakai mode uji |

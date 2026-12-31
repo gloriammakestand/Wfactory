@@ -66,7 +66,7 @@ async function kunciKabar(env) {
 export async function beritahu(env) {
   const l = (await env.DB.prepare('SELECT ujung FROM kabar LIMIT 10').all()).results; if (!l.length) return 0; const k = await kunciKabar(env), kunci = await crypto.subtle.importKey('jwk', k.rahasia, ES, false, ['sign']);
   const r = await Promise.all(l.map(async ({ ujung }) => {
-    const isi = `${teks64({ typ: 'JWT', alg: 'ES256' })}.${teks64({ aud: new URL(ujung).origin, exp: Math.floor(Date.now() / 1000) + 43200, sub: env.SITUS || 'https://web.fucktherules.my.id' })}`, cap = b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, kunci, new TextEncoder().encode(isi)));
+    const isi = `${teks64({ typ: 'JWT', alg: 'ES256' })}.${teks64({ aud: new URL(ujung).origin, exp: Math.floor(Date.now() / 1000) + 43200, sub: env.SITUS || 'https://web.gloriam.id' })}`, cap = b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, kunci, new TextEncoder().encode(isi)));
     const h = await fetch(ujung, { method: 'POST', headers: { TTL: '86400', Urgency: 'high', 'Content-Length': '0', Authorization: `vapid t=${isi}.${cap}, k=${k.umum}` }, signal: AbortSignal.timeout(4000) }).catch(() => ({ status: 0 }));
     if (h.status === 404 || h.status === 410) await env.DB.prepare('DELETE FROM kabar WHERE ujung = ?').bind(ujung).run(); return h.status >= 200 && h.status < 300;
   })); return r.filter(Boolean).length;
