@@ -5,7 +5,7 @@
   const waktu = t => t ? new Date(t).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' WIB' : '';
   const HARI = 864e5, JAM = 36e5, hariWIB = t => new Date(t + 7 * JAM).toISOString().slice(0, 10), tgl = h => new Date(h + 'T05:00:00Z').toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short' }), nomor = w => String(w || '').replace(/\D/g, '').replace(/^0/, '62');
   const TAB = [['ringkasan', 'Ringkasan'], ['pesanan', 'Pesanan'], ['pembeli', 'Pembeli'], ['jualan', 'Harga'], ['prompt', 'Prompt']], halaman = p => `${location.origin}/pesanan/?k=${p.k}`, wa = (no, t) => `https://wa.me/${nomor(no)}?text=${encodeURIComponent(t)}`;
-  const ASAL = { instagram: 'Instagram', whatsapp: 'WhatsApp', facebook: 'Facebook', tiktok: 'TikTok', cari: 'Google dan pencarian lain', saudara: 'Situs FucktheRules lain', lain: 'Situs atau aplikasi lain', langsung: 'Langsung atau tidak diketahui' };
+  const ASAL = { instagram: 'Instagram', whatsapp: 'WhatsApp', facebook: 'Facebook', tiktok: 'TikTok', cari: 'Google dan pencarian lain', saudara: 'Situs Gloriam lain', lain: 'Situs atau aplikasi lain', langsung: 'Langsung atau tidak diketahui' };
   const bilang = n => Number(n || 0).toLocaleString('id-ID');
   let D = null, tab = TAB.some(t => '#' + t[0] === location.hash) ? location.hash.slice(1) : 'ringkasan', ukur = 'uang', saring = '', cari = '', prompt = '_umum';
   async function minta(jalur, metode = 'GET', isi) {
@@ -18,7 +18,7 @@
   }
   async function muat() { try { D = await minta('/data'); gambar(); } catch (e) { masuk(e.status === 401 ? '' : e.message); } }
   function gambar() {
-    A.innerHTML = `<header class="atas"><a class="merek" href="/">Wfactory <small>by</small> <img src="/gambar/logo-fucktherules.webp" alt="FucktheRules" width="26" height="38"></a><nav class="tab">${TAB.map(t => `<button data-tab="${t[0]}"${t[0] === tab ? ' aria-current="page"' : ''}>${t[1]}</button>`).join('')}</nav><button data-keluar>Keluar</button></header><main></main>`; ({ ringkasan, pesanan, pembeli, jualan, prompt: gambarPrompt })[tab]($('main'));
+    A.innerHTML = `<header class="atas"><a class="merek" href="/">Wfactory <small>by</small> <img src="/gambar/logo-fucktherules.webp" alt="Gloriam" width="26" height="38"></a><nav class="tab">${TAB.map(t => `<button data-tab="${t[0]}"${t[0] === tab ? ' aria-current="page"' : ''}>${t[1]}</button>`).join('')}</nav><button data-keluar>Keluar</button></header><main></main>`; ({ ringkasan, pesanan, pembeli, jualan, prompt: gambarPrompt })[tab]($('main'));
   }
 
   /* ---------- Ringkasan ---------- */
