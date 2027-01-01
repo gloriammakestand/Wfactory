@@ -201,7 +201,7 @@ input:not([type=checkbox], [type=radio], [type=file]), select, textarea { displa
 .unggah { border: 1px dashed #666; border-radius: 6px; padding: 24px; text-align: center; cursor: pointer; text-transform: none; letter-spacing: 0; } .unggah:hover { border-color: #fff; } .unggah input { position: absolute; opacity: 0; width: 1px; height: 1px; } .unggah:focus-within { outline: 2px solid #fff; outline-offset: 3px; } .unggah img { max-height: 320px; margin: 0 auto 12px; }
 
 @media (max-width: 760px) {
-  .pembuka { height: 290px; } .pembuka h1 img { max-height: 200px; }
+  .pembuka { height: 290px; } .pembuka h1 img { max-width: 45vw; }
   .petak { grid-template-columns: 1fr 1fr; gap: 26px 12px; } .depan > :first-child, .depan > :last-child:nth-child(even) { grid-column: 1 / -1; } .produk h3 { font-size: 14px; margin-top: 10px; } .produk p { font-size: 14px; }
   .merek { font-size: 18px; } .atas .merek { font-size: clamp(16px, 5.4vw, 20px); } .merek img { height: 28px; } .atas > div { padding: 0 16px; }
   .warta .rel > * { height: 290px; } .warta .teks { bottom: 20px; } .berita { grid-template-columns: 1fr; } .galeri { columns: 2; }
