@@ -188,7 +188,7 @@ input:not([type=checkbox], [type=radio], [type=file]), select, textarea { displa
 
 @media (max-width: 760px) {
   .petak { grid-template-columns: 1fr 1fr; gap: 26px 12px; } .depan > :first-child, .depan > :last-child:nth-child(even) { grid-column: 1 / -1; } .produk h3 { font-size: 14px; margin-top: 10px; } .produk p { font-size: 14px; }
-  .merek { font-size: clamp(11px, 3.5vw, 16px); } .merek img { height: 28px; } .atas > div { padding: 0 16px; }
+  .merek { font-size: clamp(10px, 3.25vw, 16px); } .kaki .merek { font-size: 18px; } .bahasa button { padding-inline: 7px; } .merek img { height: 28px; } .atas > div { padding: 0 16px; }
   .warta .rel > * { height: 290px; } .warta .teks { bottom: 20px; } .berita { grid-template-columns: 1fr; } .galeri { columns: 2; }
   .detail, .dua { grid-template-columns: minmax(0, 1fr); gap: 26px; } .detail { padding-top: 0; } .detail .gambar { margin-inline: -16px; } .detail .besar { border-radius: 0; } .kecil-kecil { padding-inline: 16px; }
   .ringkas { position: static; padding: 20px 16px; } .halaman { padding: 40px 0 70px; } .baris { grid-template-columns: 80px 1fr; gap: 14px; } .baris img { width: 80px; height: 80px; } .baris > b { grid-column: 2; }
