@@ -1,0 +1,327 @@
+{
+ "nama": "Forever and Ever",
+ "logo": "",
+ "tagline": "Forever and Ever. Streetwear.",
+ "buka": true,
+ "tampilGoogle": false,
+ "hero": {
+  "judul": "Forever and Ever",
+  "video": "",
+  "foto": "/foto/depan.webp"
+ },
+ "berjalan": [
+  "Forever and Ever",
+  "Isi contoh"
+ ],
+ "slider": [
+  {
+   "foto": "/foto/kaos-tembok.webp",
+   "ket": ""
+  },
+  {
+   "foto": "/foto/hoodie-garis-malam.webp",
+   "ket": ""
+  },
+  {
+   "foto": "/foto/kaos-neon.webp",
+   "ket": ""
+  },
+  {
+   "foto": "/foto/hoodie-laut-dalam.webp",
+   "ket": ""
+  },
+  {
+   "foto": "/foto/spanduk.webp",
+   "ket": ""
+  }
+ ],
+ "kategori": [
+  "Tees",
+  "Hoodie",
+  "Others"
+ ],
+ "produk": [
+  {
+   "id": "contoh-tee-putih",
+   "nama": "Contoh Tee Putih",
+   "harga": 180000,
+   "coret": 0,
+   "kategori": "Tees",
+   "foto": [
+    "/foto/kaos-putih-bordir.webp",
+    "/foto/kaos-putih-bordir-dekat.webp"
+   ],
+   "ket": "Contoh keterangan produk. Ganti dari admin.",
+   "detail": [
+    {
+     "judul": "Material",
+     "isi": "Katun 24s, sablon plastisol."
+    }
+   ],
+   "warna": [],
+   "ukuran": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "tambahan": [
+    {
+     "nama": "Patch lengan",
+     "harga": 15000
+    }
+   ],
+   "berat": 250,
+   "po": false,
+   "poKet": "",
+   "dpMode": "",
+   "dpNilai": 0,
+   "kabar": [],
+   "coba": true,
+   "lenganPanjang": false,
+   "habis": false,
+   "sembunyi": false
+  },
+  {
+   "id": "contoh-hoodie-hitam",
+   "nama": "Contoh Hoodie Hitam",
+   "harga": 350000,
+   "coret": 0,
+   "kategori": "Hoodie",
+   "foto": [
+    "/foto/hoodie-garis-malam.webp",
+    "/foto/hoodie-garis-malam-dekat.webp"
+   ],
+   "ket": "Contoh keterangan produk. Ganti dari admin.",
+   "detail": [
+    {
+     "judul": "Material",
+     "isi": "Katun 24s, sablon plastisol."
+    }
+   ],
+   "warna": [],
+   "ukuran": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "tambahan": [],
+   "berat": 700,
+   "po": true,
+   "poKet": "Contoh preorder. Dikirim setelah produksi selesai.",
+   "dpMode": "persen",
+   "dpNilai": 50,
+   "kabar": [
+    {
+     "tgl": "2027-01-01",
+     "teks": "Contoh kabar preorder."
+    }
+   ],
+   "coba": false,
+   "lenganPanjang": false,
+   "habis": false,
+   "sembunyi": false
+  },
+  {
+   "id": "contoh-hoodie-dua-warna",
+   "nama": "Contoh Hoodie Dua Warna",
+   "harga": 350000,
+   "coret": 0,
+   "kategori": "Hoodie",
+   "foto": [
+    "/foto/hoodie-laut-dalam.webp"
+   ],
+   "ket": "Contoh keterangan produk. Ganti dari admin.",
+   "detail": [
+    {
+     "judul": "Material",
+     "isi": "Katun 24s, sablon plastisol."
+    }
+   ],
+   "warna": [
+    {
+     "nama": "Navy",
+     "foto": "/foto/hoodie-laut-dalam.webp"
+    },
+    {
+     "nama": "Brick",
+     "foto": "/foto/hoodie-bata.webp"
+    }
+   ],
+   "ukuran": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "tambahan": [],
+   "berat": 700,
+   "po": false,
+   "poKet": "",
+   "dpMode": "",
+   "dpNilai": 0,
+   "kabar": [],
+   "coba": false,
+   "lenganPanjang": false,
+   "habis": false,
+   "sembunyi": false
+  },
+  {
+   "id": "contoh-tee-mural",
+   "nama": "Contoh Tee Mural",
+   "harga": 180000,
+   "coret": 0,
+   "kategori": "Tees",
+   "foto": [
+    "/foto/kaos-tembok.webp",
+    "/foto/kaos-tembok-dekat.webp"
+   ],
+   "ket": "Contoh keterangan produk. Ganti dari admin.",
+   "detail": [
+    {
+     "judul": "Material",
+     "isi": "Katun 24s, sablon plastisol."
+    }
+   ],
+   "warna": [],
+   "ukuran": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "tambahan": [],
+   "berat": 250,
+   "po": false,
+   "poKet": "",
+   "dpMode": "",
+   "dpNilai": 0,
+   "kabar": [],
+   "coba": true,
+   "lenganPanjang": false,
+   "habis": false,
+   "sembunyi": false
+  },
+  {
+   "id": "contoh-bucket-hat",
+   "nama": "Contoh Bucket Hat",
+   "harga": 150000,
+   "coret": 0,
+   "kategori": "Others",
+   "foto": [
+    "/foto/topi-bucket-loreng.webp",
+    "/foto/topi-bucket-loreng-dekat.webp"
+   ],
+   "ket": "Contoh keterangan produk. Ganti dari admin.",
+   "detail": [
+    {
+     "judul": "Material",
+     "isi": "Katun 24s, sablon plastisol."
+    }
+   ],
+   "warna": [],
+   "ukuran": [],
+   "tambahan": [],
+   "berat": 150,
+   "po": false,
+   "poKet": "",
+   "dpMode": "",
+   "dpNilai": 0,
+   "kabar": [],
+   "coba": false,
+   "lenganPanjang": false,
+   "habis": false,
+   "sembunyi": false
+  },
+  {
+   "id": "contoh-hoodie-kuning",
+   "nama": "Contoh Hoodie Kuning",
+   "harga": 350000,
+   "coret": 0,
+   "kategori": "Hoodie",
+   "foto": [
+    "/foto/hoodie-kuning-tua.webp",
+    "/foto/hoodie-kuning-tua-dekat.webp"
+   ],
+   "ket": "Contoh keterangan produk. Ganti dari admin.",
+   "detail": [
+    {
+     "judul": "Material",
+     "isi": "Katun 24s, sablon plastisol."
+    }
+   ],
+   "warna": [],
+   "ukuran": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "tambahan": [],
+   "berat": 700,
+   "po": false,
+   "poKet": "",
+   "dpMode": "",
+   "dpNilai": 0,
+   "kabar": [],
+   "coba": false,
+   "lenganPanjang": false,
+   "habis": false,
+   "sembunyi": false
+  }
+ ],
+ "berita": [
+  {
+   "id": "contoh-berita-satu",
+   "judul": "Contoh berita pertama",
+   "tanggal": "2027-01-01",
+   "foto": "/foto/kaos-neon.webp",
+   "teks": "Ini contoh berita. Ganti judul, foto, dan isinya dari admin.\n\n#Judul kecil\n\nBaris yang diawali tanda pagar menjadi judul kecil."
+  },
+  {
+   "id": "contoh-berita-dua",
+   "judul": "Contoh berita kedua",
+   "tanggal": "2026-12-20",
+   "foto": "/foto/spanduk.webp",
+   "teks": "Ini contoh berita kedua."
+  }
+ ],
+ "galeri": [],
+ "tentang": "Ceritakan tentang Forever and Ever di sini.\n\n#Judul kecil\n\nParagraf berikutnya.",
+ "ukuran": {
+  "foto": [],
+  "teks": "Isi tabel ukuran dari admin, berupa foto atau tulisan."
+ },
+ "halaman": [
+  {
+   "id": "terms",
+   "judul": "Terms & Conditions",
+   "teks": "Isi syarat dan ketentuan dari admin."
+  },
+  {
+   "id": "privacy",
+   "judul": "Privacy Policy",
+   "teks": "Isi kebijakan privasi dari admin."
+  }
+ ],
+ "kontak": {
+  "wa": "",
+  "ig": "",
+  "tiktok": ""
+ },
+ "bayar": {
+  "qris": "/foto/qris-contoh.svg",
+  "namaQris": "CONTOH, jangan dibayar",
+  "rekening": [],
+  "dpMode": "",
+  "dpNilai": 0
+ },
+ "ongkir": {
+  "asal": "",
+  "kurir": [],
+  "rata": 15000
+ },
+ "simpanBukti": 90,
+ "coba": true
+}

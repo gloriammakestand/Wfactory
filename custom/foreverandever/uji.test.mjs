@@ -1,0 +1,81 @@
+// node --test uji.test.mjs : menguji server memakai SQLite, tanpa jaringan dan tanpa memakai jatah AI
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { existsSync, readFileSync } from 'node:fs';
+import server, { bersihkan, fotoDi, hitungDp } from './server.js';
+
+const ISI = { nama: 'Uji', buka: true, hero: {}, kontak: {}, simpanBukti: 90, coba: true, bayar: { qris: '/q.png', dpMode: '', dpNilai: 0 }, ongkir: { rata: 15000 }, berita: [], produk: [
+  { id: 'kaos', nama: 'Kaos <b>', harga: 100000, foto: ['/a.webp'], warna: [{ nama: 'Hitam' }], ukuran: ['M', 'L'], tambahan: [{ nama: 'Patch', harga: 10000 }], dpMode: 'persen', dpNilai: 50 },
+  { id: 'po', nama: 'Jersey', harga: 200000, foto: [], po: true, dpMode: 'nominal', dpNilai: 50000, kabar: [{ tgl: '2027-01-02', teks: 'Mulai dijahit' }] }] };
+function dunia() {
+  const db = new DatabaseSync(':memory:'); db.exec(readFileSync(new URL('skema.sql', import.meta.url), 'utf8'));
+  const siap = (sql, v = []) => ({ bind: (...x) => siap(sql, x), first: async () => db.prepare(sql).get(...v) ?? null, all: async () => ({ results: db.prepare(sql).all(...v) }), run: async () => db.prepare(sql).run(...v) });
+  const DB = { prepare: siap, batch: async l => { db.exec('BEGIN'); try { for (const x of l) await x.run(); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } } };
+  const berkas = { '/isi-awal.json': JSON.stringify(ISI), '/halaman': '<head><!--META--></head><!--DATA-->', '/wilayah.json': readFileSync(new URL('../../public/wilayah.json', import.meta.url), 'utf8') };
+  const env = { DB, KUNCI: 'k'.repeat(40), AWAL: 'awal-123', ASSETS: { fetch: async a => { const p = new URL(a).pathname; return new Response(berkas[p] ?? '', { status: berkas[p] ? 200 : 404 }); } } };
+  const minta = async (m, jalan, isi, { kue, asal = 'https://t.id', ip = '1' } = {}) => {
+    const r = await server.fetch(new Request('https://t.id' + jalan, { method: m, headers: { Origin: asal, 'CF-Connecting-IP': ip, ...(kue && { Cookie: kue }) }, body: isi === undefined ? undefined : isi instanceof Uint8Array ? isi : JSON.stringify(isi) }), env, { waitUntil: p => p });
+    const t = await r.text(); let d; try { d = JSON.parse(t); } catch { d = t; } return { s: r.status, d, kue: (r.headers.get('Set-Cookie') || '').split(';')[0] };
+  };
+  db.exec("INSERT INTO stok VALUES ('kaos', 'Hitam', 'M', 2)"); return { db, env, minta, stok: () => db.prepare("SELECT n FROM stok").get().n };
+}
+const S1 = '1'.repeat(64), S2 = '2'.repeat(64), JPG = new Uint8Array([0xff, 0xd8, 0xff, 1, 2, 3]);
+const kaos = { id: 'kaos', warna: 'Hitam', ukuran: 'M', jumlah: 1 }, data = { nama: 'Budi Santoso', wa: '0812345678', email: 'B@x.id', alamat: 'Jl. Satu', tujuan: '330101', layanan: 'rata' };
+const admin = async w => (await w.minta('POST', '/api/admin/sandi', { awal: 'awal-123', sandi: S1 })).kue;
+
+test('pesan lunas: harga dari server, stok berkurang, bukti, terima, kirim, selesai', async () => {
+  const w = dunia(), a = await admin(w), r = await w.minta('POST', '/api/pesan', { ...data, barang: [{ ...kaos, harga: 1, tambahan: ['Patch'] }] }); assert.equal(r.s, 201, JSON.stringify(r.d)); assert.equal(w.stok(), 1);
+  const lihat = `/api/pesanan?id=${r.d.id}&kunci=${r.d.kunci}`, p = (await w.minta('GET', lihat)).d; assert.equal(p.total - p.unik, 125000); assert.ok(p.unik > 0); assert.match(p.alamat, /Kec\./); assert.equal(p.tagihan, p.total);
+  assert.equal((await w.minta('GET', `/api/pesanan?id=${r.d.id}&kunci=salah`)).s, 404);
+  assert.equal((await w.minta('POST', `/api/bukti?id=${r.d.id}&kunci=${r.d.kunci}`, new TextEncoder().encode('<svg>'))).s, 400);
+  assert.equal((await w.minta('POST', `/api/bukti?id=${r.d.id}&kunci=${r.d.kunci}`, JPG)).d.status, 'cek');
+  const ubah = b => w.minta('POST', '/api/admin/pesanan', { id: r.d.id, ...b }, { kue: a });
+  assert.equal((await ubah({ aksi: 'tolak', alasan: 'Kurang Rp100' })).d.pesanan[0].status, 'baru'); await w.minta('POST', `/api/bukti?id=${r.d.id}&kunci=${r.d.kunci}`, JPG);
+  assert.equal((await ubah({ aksi: 'terima' })).d.pesanan[0].status, 'lunas'); assert.equal((await ubah({ aksi: 'terima' })).s, 409); assert.equal((await ubah({ aksi: 'kirim' })).s, 400);
+  const k = (await ubah({ aksi: 'kirim', resi: 'JP1' })).d; assert.equal(k.pesanan[0].resi, 'JP1'); assert.equal(k.ringkas.total, p.total); assert.equal((await ubah({ aksi: 'selesai' })).d.pesanan[0].status, 'selesai');
+  assert.equal((await w.minta('GET', `/api/admin/bukti?id=${r.d.id}&tahap=1`)).s, 401); assert.equal((await w.minta('GET', `/api/admin/bukti?id=${r.d.id}&tahap=1`, undefined, { kue: a })).s, 200);
+  await bersihkan(w.env, Date.now() + 89 * 864e5); assert.equal(w.db.prepare('SELECT COUNT(*) n FROM bukti').get().n, 1);
+  await bersihkan(w.env, Date.now() + 91 * 864e5); assert.equal(w.db.prepare('SELECT COUNT(*) n FROM bukti').get().n, 0); const q = w.db.prepare('SELECT status, bukti_dihapus, dibayar FROM pesanan').get(); assert.deepEqual({ ...q }, { status: 'selesai', bukti_dihapus: 1, dibayar: p.total });
+});
+test('stok tidak bisa dijual lebih, dan kembali setelah batal otomatis', async () => {
+  const w = dunia(), a = await admin(w); assert.equal((await w.minta('POST', '/api/pesan', { ...data, barang: [{ ...kaos, jumlah: 3 }] })).s, 409); assert.equal((await w.minta('POST', '/api/pesan', { ...data, barang: [{ ...kaos, jumlah: 2 }, kaos] })).s, 409); assert.equal(w.stok(), 2);
+  const r = await w.minta('POST', '/api/pesan', { ...data, barang: [{ ...kaos, jumlah: 2 }] }); assert.equal(w.stok(), 0); assert.throws(() => w.db.exec('UPDATE stok SET n = -1'), /CHECK/);
+  await bersihkan(w.env, Date.now() + 36e5); assert.equal(w.stok(), 0); await bersihkan(w.env, Date.now() + 25 * 36e5); assert.equal(w.stok(), 2); await bersihkan(w.env, Date.now() + 26 * 36e5); assert.equal(w.stok(), 2);
+  const pulih = () => w.minta('POST', '/api/admin/pesanan', { id: r.d.id, aksi: 'pulihkan' }, { kue: a }); w.db.exec('UPDATE stok SET n = 1'); assert.equal((await pulih()).s, 409); assert.equal(w.db.prepare('SELECT status FROM pesanan').get().status, 'batal');
+  w.db.exec('UPDATE stok SET n = 2'); assert.equal((await pulih()).d.pesanan[0].status, 'cek'); assert.equal(w.stok(), 0);
+  assert.equal((await w.minta('PUT', '/api/admin/stok', { stok: [{ produk: 'kaos', warna: 'Hitam', ukuran: 'M', n: 9, dari: 2 }] }, { kue: a })).s, 409); assert.equal((await w.minta('PUT', '/api/admin/stok', { stok: [{ produk: 'kaos', warna: 'Hitam', ukuran: 'M', n: 9, dari: 0 }] }, { kue: a })).d.stok['kaos|Hitam|M'], 9);
+});
+test('DP lalu pelunasan, preorder tanpa stok, bukti yang masih berjalan tidak dihapus', async () => {
+  const w = dunia(), a = await admin(w), r = await w.minta('POST', '/api/pesan', { ...data, dp: true, barang: [{ id: 'po', jumlah: 2 }] }), alamat = `id=${r.d.id}&kunci=${r.d.kunci}`; let p = (await w.minta('GET', '/api/pesanan?' + alamat)).d; assert.equal(p.tagihan, 100000 + p.unik);
+  await w.minta('POST', '/api/bukti?' + alamat, JPG); p = (await w.minta('POST', '/api/admin/pesanan', { id: r.d.id, aksi: 'terima' }, { kue: a })).d.pesanan[0]; assert.equal(p.status, 'dp'); assert.equal(p.tagihan, 315000);
+  await bersihkan(w.env, Date.now() + 200 * 864e5); assert.equal(w.db.prepare('SELECT COUNT(*) n FROM bukti').get().n, 1); assert.equal(w.db.prepare('SELECT status FROM pesanan').get().status, 'dp');
+  await w.minta('POST', '/api/bukti?' + alamat, JPG); p = (await w.minta('POST', '/api/admin/pesanan', { id: r.d.id, aksi: 'terima' }, { kue: (await w.minta('POST', '/api/admin/masuk', { sandi: S1 })).kue })).d.pesanan[0]; assert.equal(p.status, 'lunas'); assert.equal(p.dibayar, p.total); assert.deepEqual(p.bukti, [1, 2]);
+  const l = (await w.minta('GET', '/api/lacak?id=' + r.d.id.toLowerCase())).d; assert.equal(l.nama, 'B*** S***'); assert.equal(l.alamat, undefined); assert.equal(l.kabar[0].teks, 'Mulai dijahit');
+  assert.equal(hitungDp([{ harga: 100, jumlah: 1, dpMode: 'tidak' }], { dpMode: 'persen', dpNilai: 50 }, 100), 0); assert.equal(hitungDp([{ harga: 101, jumlah: 2, dpMode: '' }], { dpMode: 'persen', dpNilai: 50 }, 202), 102);
+});
+test('voucher: syarat, kuota, dan kembali saat batal', async () => {
+  const w = dunia(), a = await admin(w), v = x => w.minta('PUT', '/api/admin/voucher', { kode: 'hemat', tipe: 'persen', nilai: 10, kuota: 1, min_jumlah: 2, ...x }, { kue: a }); assert.equal((await v({ nilai: 120 })).s, 400); assert.equal((await v()).s, 200);
+  const h = b => w.minta('POST', '/api/hitung', { barang: [{ ...kaos, jumlah: 1 }], voucher: 'HEMAT', tujuan: '330101', layanan: 'rata', ...b }); assert.match((await h()).d.galatVoucher, /2 barang/);
+  const d = (await h({ barang: [{ ...kaos, jumlah: 2 }] })).d; assert.deepEqual([d.diskon, d.total, d.dp], [20000, 195000, 100000]);
+  const r = await w.minta('POST', '/api/pesan', { ...data, voucher: 'hemat', barang: [{ ...kaos, jumlah: 2 }] }); assert.equal(r.s, 201); const kuota = () => w.db.prepare('SELECT kuota FROM voucher').get().kuota; assert.equal(kuota(), 0);
+  await w.minta('POST', '/api/admin/pesanan', { id: r.d.id, aksi: 'batal' }, { kue: a }); assert.equal(kuota(), 1); assert.equal(w.stok(), 2); assert.equal((await w.minta('POST', '/api/admin/pesanan', { id: r.d.id, aksi: 'batal' }, { kue: a })).s, 409); assert.equal(kuota(), 1);
+});
+test('akun pembeli, lupa kata sandi lewat admin, dan pemisahan dari admin', async () => {
+  const w = dunia(), a = await admin(w), r = await w.minta('POST', '/api/daftar', { nama: 'Ani', email: 'ani@x.id', sandi: S1 }); assert.equal(r.s, 201); assert.equal((await w.minta('POST', '/api/daftar', { nama: 'Ani', email: 'ANI@x.id', sandi: S2 })).s, 409);
+  await w.minta('POST', '/api/pesan', { ...data, barang: [kaos] }, { kue: r.kue }); await w.minta('POST', '/api/pesan', { ...data, barang: [kaos] }); assert.equal((await w.minta('GET', '/api/akun', undefined, { kue: r.kue })).d.pesanan.length, 1);
+  assert.equal((await w.minta('GET', '/api/admin/pesanan', undefined, { kue: r.kue.replace('pembeli=', 'kelola=') })).s, 401); assert.equal((await w.minta('GET', '/api/akun')).s, 401);
+  const o = (await w.minta('GET', '/api/admin/pembeli', undefined, { kue: a })).d; assert.equal(o.akun[0].pesanan, 1); assert.equal(o.tamu[0].pesanan, 1);
+  const [id, token] = (await w.minta('POST', '/api/admin/reset', { id: o.akun[0].id }, { kue: a })).d.tautan.split('#')[1].split('.'); assert.equal((await w.minta('POST', '/api/reset', { id, token: 'x', sandi: S2 })).s, 400); assert.equal((await w.minta('POST', '/api/reset', { id, token, sandi: S2 })).s, 200); assert.equal((await w.minta('POST', '/api/reset', { id, token, sandi: S1 })).s, 400);
+  assert.equal((await w.minta('GET', '/api/akun', undefined, { kue: r.kue })).s, 401); assert.equal((await w.minta('POST', '/api/masuk', { email: 'ani@x.id', sandi: S1 })).s, 401); assert.equal((await w.minta('POST', '/api/masuk', { email: 'ani@x.id', sandi: S2 })).s, 200);
+});
+test('pengaman: kode awal sekali pakai, asal lain, percobaan berulang, isi halaman, simpan bentrok', async () => {
+  const w = dunia(); assert.equal((await w.minta('POST', '/api/admin/sandi', { awal: 'salah', sandi: S1 })).s, 401); const a = await admin(w); assert.equal((await w.minta('POST', '/api/admin/sandi', { awal: 'awal-123', sandi: S2 })).s, 401);
+  assert.equal((await w.minta('POST', '/api/pesan', { ...data, barang: [kaos] }, { asal: 'https://lain.id' })).s, 403); for (let i = 0; i < 10; i++) await w.minta('POST', '/api/admin/masuk', { sandi: S2 }, { ip: '9' }); assert.equal((await w.minta('POST', '/api/admin/masuk', { sandi: S1 }, { ip: '9' })).s, 429);
+  const h = (await w.minta('GET', '/products/kaos')).d; assert.match(h, /<title>Kaos &lt;b&gt; \| Uji/); assert.ok(!h.includes('Kaos <b>')); const simpan = versi => w.minta('PUT', '/api/admin/isi', { isi: { ...ISI, nama: 'Baru' }, versi }, { kue: a }); assert.equal((await simpan(0)).s, 200); assert.equal((await simpan(0)).s, 409); assert.equal((await simpan(1)).s, 200);
+  const u = 'https://res.cloudinary.com/c1/image/upload/v12/foreverandever/produk/a-b.jpg'; assert.deepEqual([...fotoDi(JSON.stringify({ a: u, b: u.replace('foreverandever', 'gloriam'), c: u.replace('c1', 'c2') }), 'c1')], ['image:foreverandever/produk/a-b']);
+});
+test('coba kaos: ditolak saat ditutup dan saat jatah harian habis', async () => {
+  const w = dunia(); assert.equal((await w.minta('POST', '/api/coba?id=kaos', JPG)).s, 403); const isi = structuredClone(ISI); isi.produk[0].coba = true; w.db.prepare('INSERT INTO toko VALUES (1, ?, 1, 1)').run(JSON.stringify(isi)); w.db.prepare('INSERT INTO pakai VALUES (?, 8950)').run('ai:' + new Date().toISOString().slice(0, 10));
+  const r = await server.fetch(new Request('https://t.id/api/coba?id=kaos', { method: 'POST', headers: { Origin: 'https://t.id', 'content-length': '6' }, body: JPG }), w.env, { waitUntil() {} }); assert.equal(r.status, 429);
+});

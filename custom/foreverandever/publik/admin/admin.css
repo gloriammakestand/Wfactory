@@ -1,0 +1,31 @@
+:root { --garis: #dcdcdc; --redup: #666; --merah: #b3261e; }
+*, ::before, ::after { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f4f4f4; color: #151515; }
+h1, h2, h3, p { margin: 0; } h1 { font-size: 22px; } h2 { font-size: 17px; } h3 { font-size: 15px; }
+button, input, select, textarea { font: inherit; color: inherit; } button { cursor: pointer; } [hidden] { display: none !important; }
+:focus-visible { outline: 2px solid #1558d6; outline-offset: 2px; }
+.muat { padding: 80px 20px; text-align: center; }
+.atas { background: #111; color: #fff; position: sticky; top: 0; z-index: 5; } .atas > div { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; max-width: 1100px; margin: auto; } .atas a { color: #fff; }
+.tab { display: flex; overflow-x: auto; max-width: 1100px; margin: auto; padding: 0 8px; } .tab button { background: none; border: 0; border-bottom: 3px solid transparent; color: #bbb; padding: 11px 12px; white-space: nowrap; } .tab [aria-current] { color: #fff; border-color: #fff; }
+main { max-width: 1100px; margin: auto; padding: 20px 16px 110px; display: grid; gap: 14px; }
+.kartu { background: #fff; border: 1px solid var(--garis); border-radius: 8px; padding: 16px; } .kartu > h2 { margin-bottom: 12px; }
+.sempit { max-width: 400px; margin: 60px auto; }
+.baris { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } .antar { justify-content: space-between; } .isi { flex: 1; min-width: 0; }
+.angka { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; } .angka b { display: block; font-size: 22px; } .angka span, .redup { color: var(--redup); font-size: 13px; }
+label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 14px; } label small { display: block; font-weight: 400; color: var(--redup); }
+input:not([type=checkbox], [type=file]), select, textarea { display: block; width: 100%; min-height: 44px; margin-top: 5px; padding: 9px 11px; border: 1px solid #aaa; border-radius: 6px; background: #fff; font-size: 16px; font-weight: 400; } textarea { min-height: 90px; resize: vertical; }
+.sakelar { display: flex; gap: 10px; align-items: center; } .sakelar input { width: 20px; height: 20px; flex: none; }
+.dua { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 14px; }
+.tombol { background: #111; color: #fff; border: 1px solid #111; border-radius: 6px; min-height: 42px; padding: 8px 15px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; } .tombol.polos { background: #fff; color: #111; border-color: #aaa; } .tombol.bahaya { background: #fff; color: var(--merah); border-color: var(--merah); } .tombol.kecil { min-height: 36px; padding: 5px 11px; font-size: 13px; } .tombol:disabled { opacity: .45; cursor: default; }
+.galat { color: var(--merah); font-size: 14px; } .galat:empty { display: none; }
+.butir { border: 1px solid var(--garis); border-radius: 8px; margin-bottom: 8px; background: #fff; } .butir > summary { display: flex; align-items: center; gap: 12px; padding: 10px 12px; cursor: pointer; list-style: none; } .butir > summary::-webkit-details-marker { display: none; } .butir > summary::after { content: '▾'; margin-left: auto; } .butir > div { padding: 14px 12px; border-top: 1px solid var(--garis); } .butir summary img { width: 46px; height: 46px; object-fit: cover; border-radius: 4px; }
+fieldset { border: 1px solid var(--garis); border-radius: 8px; padding: 12px; margin: 0 0 14px; min-width: 0; } legend { font-weight: 600; font-size: 13px; padding: 0 5px; }
+.foto { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-start; margin: 6px 0; } .foto > div { width: 104px; } .foto img, .foto video { width: 104px; height: 104px; object-fit: cover; border: 1px solid var(--garis); border-radius: 6px; background: #eee; display: block; } .foto .baris { gap: 2px; justify-content: space-between; } .foto button { border: 0; background: none; padding: 6px 7px; }
+.unggah { width: 104px; height: 104px; border: 1px dashed #777; border-radius: 6px; display: grid; place-items: center; text-align: center; cursor: pointer; margin: 0; padding: 6px; } .unggah input { position: absolute; opacity: 0; width: 1px; height: 1px; } .unggah:focus-within { outline: 2px solid #1558d6; }
+.stok { overflow-x: auto; } table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--garis); vertical-align: top; } .stok input { width: 78px !important; margin: 0 !important; }
+.simpan { position: fixed; inset: auto 0 0; background: #111; color: #fff; padding: 12px 16px; display: flex; justify-content: center; align-items: center; gap: 16px; z-index: 6; } .simpan .tombol { background: #fff; color: #111; }
+.saring { display: flex; gap: 6px; overflow-x: auto; } .saring button { border: 1px solid #aaa; background: #fff; border-radius: 99px; padding: 7px 13px; white-space: nowrap; } .saring [aria-pressed=true] { background: #111; color: #fff; }
+.status { border-radius: 99px; padding: 3px 10px; font-size: 12px; font-weight: 600; background: #e5e5e5; } .status.cek { background: #ffe1a8; } .status.dp { background: #fff0cf; } .status.lunas { background: #c9efd5; } .status.kirim { background: #d3e4ff; } .status.batal { background: #f8d6d3; }
+.pesanan p { white-space: pre-line; overflow-wrap: anywhere; } .pesanan .kolom { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin: 12px 0; }
+dialog { border: 0; border-radius: 10px; padding: 18px; width: min(100% - 24px, 560px); max-height: 92dvh; overflow: auto; } dialog::backdrop { background: rgb(0 0 0 / .6); } dialog img { width: 100%; }
+.kabar { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); background: #111; color: #fff; border: 1px solid #fff; border-radius: 6px; padding: 10px 16px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 9; max-width: calc(100% - 24px); } .kabar.tampil { opacity: 1; }
