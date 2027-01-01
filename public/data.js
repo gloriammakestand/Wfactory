@@ -22,8 +22,8 @@ window.WF = {
       { nama: 'Gading', w: ['#f7f0e2', '#2a1a12', '#9c3d1f', '#e0cba6'] },
       { nama: 'Daun', w: ['#0f2a24', '#f0f1e2', '#f0a05a', '#24524a'] } ] },
     { id: 'arus', nama: 'Arus', untuk: 'Distro dan streetwear', jenis: 'distro', foto: true, ket: 'Gelap, nama toko besar di atas foto, teks yang terus berjalan, dan menu yang turun dari atas.', palet: [
-      { nama: 'Asli', w: ['#0a0a0a', '#ffffff', '#ffffff', '#2a2a2a'] },
-      { nama: 'Kertas', w: ['#f5f5f3', '#111111', '#111111', '#d9d9d6'] },
+      { nama: 'Hitam', w: ['#0a0a0a', '#ffffff', '#ffffff', '#2a2a2a'] },
+      { nama: 'Putih', w: ['#ffffff', '#0a0a0a', '#0a0a0a', '#e0e0e0'] },
       { nama: 'Hutan', w: ['#0f1c17', '#eef3ef', '#d8e86a', '#27402f'] } ] },
     { id: 'tirai', nama: 'Tirai', untuk: 'Label busana dan lookbook', jenis: 'butik', gerak: true, foto: true, ket: 'Nama toko sebesar layar di balik foto yang terbelah menjadi bilah.', palet: [
       { nama: 'Asli', w: ['#f3f2ee', '#131417', '#131417', '#d4d1c8'] },
