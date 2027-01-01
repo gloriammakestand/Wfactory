@@ -1,6 +1,6 @@
 # Forever and Ever
 
-Toko custom untuk pelanggan, alamat https://foreverandever.my.id. Semuanya di akun Cloudflare milik pelanggan (lihat `wrangler.jsonc`) dan terpisah dari Gloriam.
+Toko custom untuk pelanggan, alamat https://foreverandever.my.id (cadangan: https://foreverandever.foreverandever-id.workers.dev). Semuanya di akun Cloudflare milik pelanggan (lihat `wrangler.jsonc`) dan terpisah dari Gloriam.
 
 - `server.js`: API, pesanan, stok, admin. `coba.js`: coba kaos AI. `skema.sql`: tabel D1. `publik/`: halaman toko dan `/admin/`.
 - Foto dan video di Cloudinary pelanggan. Bukti bayar di D1, dihapus otomatis 90 hari setelah pesanan selesai atau batal.

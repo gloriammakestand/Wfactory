@@ -4,6 +4,7 @@
   "compatibility_date": "2026-12-01",
   "account_id": "b30928f8ee1795c31c9d3bc813c2181a",
   "assets": { "directory": "publik", "binding": "ASSETS" },
+  "d1_databases": [{ "binding": "DB", "database_name": "foreverandever", "database_id": "27a5fbac-bf7f-4a8c-ae95-f14d772dfe92" }],
   "ai": { "binding": "AI" },
   "triggers": { "crons": ["17 * * * *"] }
 }
