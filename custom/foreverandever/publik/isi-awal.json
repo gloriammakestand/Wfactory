@@ -11,7 +11,7 @@
  },
  "berjalan": [
   "Forever and Ever",
-  "Isi contoh"
+  "Sample text"
  ],
  "slider": [
   {
@@ -43,7 +43,7 @@
  "produk": [
   {
    "id": "contoh-tee-putih",
-   "nama": "Contoh Tee Putih",
+   "nama": "Sample White Tee",
    "harga": 180000,
    "coret": 0,
    "kategori": "Tees",
@@ -51,7 +51,7 @@
     "/foto/kaos-putih-bordir.webp",
     "/foto/kaos-putih-bordir-dekat.webp"
    ],
-   "ket": "Contoh keterangan produk. Ganti dari admin.",
+   "ket": "Sample product description.",
    "detail": [
     {
      "judul": "Material",
@@ -67,7 +67,7 @@
    ],
    "tambahan": [
     {
-     "nama": "Patch lengan",
+     "nama": "Sleeve patch",
      "harga": 15000
     }
    ],
@@ -84,7 +84,7 @@
   },
   {
    "id": "contoh-hoodie-hitam",
-   "nama": "Contoh Hoodie Hitam",
+   "nama": "Sample Black Hoodie",
    "harga": 350000,
    "coret": 0,
    "kategori": "Hoodie",
@@ -92,7 +92,7 @@
     "/foto/hoodie-garis-malam.webp",
     "/foto/hoodie-garis-malam-dekat.webp"
    ],
-   "ket": "Contoh keterangan produk. Ganti dari admin.",
+   "ket": "Sample product description.",
    "detail": [
     {
      "judul": "Material",
@@ -109,13 +109,13 @@
    "tambahan": [],
    "berat": 700,
    "po": true,
-   "poKet": "Contoh preorder. Dikirim setelah produksi selesai.",
+   "poKet": "Sample preorder. Ships once production is done.",
    "dpMode": "persen",
    "dpNilai": 50,
    "kabar": [
     {
      "tgl": "2027-01-01",
-     "teks": "Contoh kabar preorder."
+     "teks": "Sample preorder update."
     }
    ],
    "coba": false,
@@ -125,14 +125,14 @@
   },
   {
    "id": "contoh-hoodie-dua-warna",
-   "nama": "Contoh Hoodie Dua Warna",
+   "nama": "Sample Two Color Hoodie",
    "harga": 350000,
    "coret": 0,
    "kategori": "Hoodie",
    "foto": [
     "/foto/hoodie-laut-dalam.webp"
    ],
-   "ket": "Contoh keterangan produk. Ganti dari admin.",
+   "ket": "Sample product description.",
    "detail": [
     {
      "judul": "Material",
@@ -169,7 +169,7 @@
   },
   {
    "id": "contoh-tee-mural",
-   "nama": "Contoh Tee Mural",
+   "nama": "Sample Mural Tee",
    "harga": 180000,
    "coret": 0,
    "kategori": "Tees",
@@ -177,7 +177,7 @@
     "/foto/kaos-tembok.webp",
     "/foto/kaos-tembok-dekat.webp"
    ],
-   "ket": "Contoh keterangan produk. Ganti dari admin.",
+   "ket": "Sample product description.",
    "detail": [
     {
      "judul": "Material",
@@ -205,7 +205,7 @@
   },
   {
    "id": "contoh-bucket-hat",
-   "nama": "Contoh Bucket Hat",
+   "nama": "Sample Bucket Hat",
    "harga": 150000,
    "coret": 0,
    "kategori": "Others",
@@ -213,7 +213,7 @@
     "/foto/topi-bucket-loreng.webp",
     "/foto/topi-bucket-loreng-dekat.webp"
    ],
-   "ket": "Contoh keterangan produk. Ganti dari admin.",
+   "ket": "Sample product description.",
    "detail": [
     {
      "judul": "Material",
@@ -236,7 +236,7 @@
   },
   {
    "id": "contoh-hoodie-kuning",
-   "nama": "Contoh Hoodie Kuning",
+   "nama": "Sample Yellow Hoodie",
    "harga": 350000,
    "coret": 0,
    "kategori": "Hoodie",
@@ -244,7 +244,7 @@
     "/foto/hoodie-kuning-tua.webp",
     "/foto/hoodie-kuning-tua-dekat.webp"
    ],
-   "ket": "Contoh keterangan produk. Ganti dari admin.",
+   "ket": "Sample product description.",
    "detail": [
     {
      "judul": "Material",
@@ -274,21 +274,21 @@
  "berita": [
   {
    "id": "contoh-berita-satu",
-   "judul": "Contoh berita pertama",
+   "judul": "Sample news one",
    "tanggal": "2027-01-01",
    "foto": "/foto/kaos-neon.webp",
-   "teks": "Ini contoh berita. Ganti judul, foto, dan isinya dari admin.\n\n#Judul kecil\n\nBaris yang diawali tanda pagar menjadi judul kecil."
+   "teks": "This is a sample news post.\n\n#Subheading\n\nLines that start with a hash become a subheading."
   },
   {
    "id": "contoh-berita-dua",
-   "judul": "Contoh berita kedua",
+   "judul": "Sample news two",
    "tanggal": "2026-12-20",
    "foto": "/foto/spanduk.webp",
-   "teks": "Ini contoh berita kedua."
+   "teks": "This is the second sample news post."
   }
  ],
  "galeri": [],
- "tentang": "Ceritakan tentang Forever and Ever di sini.\n\n#Judul kecil\n\nParagraf berikutnya.",
+ "tentang": "Tell the Forever and Ever story here.\n\n#Subheading\n\nNext paragraph.",
  "ukuran": {
   "baris": [
    {
@@ -313,7 +313,7 @@
    }
   ],
   "foto": [],
-  "teks": "Contoh ukuran. Ganti dari admin."
+  "teks": "Sample measurements."
  },
  "halaman": [],
  "kontak": {

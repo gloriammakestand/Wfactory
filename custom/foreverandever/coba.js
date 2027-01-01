@@ -34,25 +34,25 @@ async function pakaikan(env, perintah, foto, kaos, lebar, tinggi) {
     return Uint8Array.from(atob(r.image), c => c.charCodeAt(0));
 }
 
-const TOLAK = { tidak_cocok: 'Foto itu tidak bisa dipakai. Coba foto lain.', tidak_ada_orang: 'Tidak ada orang di foto itu.', kurang_terlihat: 'Bahu dan dada harus terlihat di foto.', jilbab_panjang: 'Jilbab menutupi bagian dada, jadi gambar kaosnya tidak akan terlihat. Coba foto lain.' };
+const TOLAK = { tidak_cocok: "That photo can't be used. Try another one.", tidak_ada_orang: "There's no person in that photo.", kurang_terlihat: "Your shoulders and chest must be visible.", jilbab_panjang: "The hijab covers the chest, so the print won't show. Try another photo." };
 export async function cobaFoto(req, env, produk, url, catat) {
-    if (Number(req.headers.get('content-length') || 9e9) > 1.5e6) throw new Galat(413, 'Foto terlalu besar.');
-    const foto = new Uint8Array(await req.arrayBuffer()); if (foto[0] !== 0xff || foto[1] !== 0xd8) throw new Galat(400, 'Foto tidak terbaca.');
+    if (Number(req.headers.get('content-length') || 9e9) > 1.5e6) throw new Galat(413, "That photo is too large.");
+    const foto = new Uint8Array(await req.arrayBuffer()); if (foto[0] !== 0xff || foto[1] !== 0xd8) throw new Galat(400, "We can't read that photo.");
     const apa = 'ai:' + new Date().toISOString().slice(0, 10);
     // jatah dipesan dulu sebelum AI dipanggil, jadi banyak pembeli sekaligus pun tidak bisa melewati batas
     const pesan = async n => !!(await env.DB.prepare('INSERT INTO pakai (apa, n) VALUES (?1, ?2) ON CONFLICT (apa) DO UPDATE SET n = n + ?2 WHERE n + ?2 <= ?3 RETURNING n').bind(apa, n, BATAS).first());
     const kembalikan = n => env.DB.prepare('UPDATE pakai SET n = n - ?2 WHERE apa = ?1').bind(apa, n).run();
-    if (!await pesan(BIAYA_LIHAT + BIAYA_GAMBAR)) throw new Galat(429, 'Jatah coba kaos hari ini sudah habis. Coba lagi besok.');
+    if (!await pesan(BIAYA_LIHAT + BIAYA_GAMBAR)) throw new Galat(429, "Today's try-ons are used up. Try again tomorrow.");
     await catat();
     const warna = (produk.warna || []).find(w => w.nama === url.searchParams.get('warna')), asli = (warna && warna.foto) || [].concat(produk.foto)[0] || '';
     const ambil = asli.startsWith('/') ? env.ASSETS.fetch('https://aset' + asli) : /^https:\/\/res\.cloudinary\.com\//.test(asli) ? fetch(asli.replace('/upload/', '/upload/f_jpg,q_90,w_900,c_limit/')) : Promise.resolve(new Response(null, { status: 404 }));
     const [g, isi] = await Promise.all([ambil, lihat(env, foto, TANYA_FOTO)]);
     const tolak = isi.gagal ? '' : isi.indecent || isi.small_child ? 'tidak_cocok' : isi.people === 0 ? 'tidak_ada_orang' : isi.upper_body === false ? 'kurang_terlihat' : isi.headscarf && isi.scarf_over_chest ? 'jilbab_panjang' : '';
-    if (!g.ok || isi.gagal || tolak) { await kembalikan(BIAYA_GAMBAR); if (isi.gagal) console.error('coba', isi.gagal); throw new Galat(tolak ? 422 : 502, TOLAK[tolak] || 'Coba kaos sedang bermasalah. Coba lagi sebentar.'); }
+    if (!g.ok || isi.gagal || tolak) { await kembalikan(BIAYA_GAMBAR); if (isi.gagal) console.error('coba', isi.gagal); throw new Galat(tolak ? 422 : 502, TOLAK[tolak] || "Try-on isn't working right now. Try again in a moment."); }
     const kaos = await g.arrayBuffer(), urutan = isi.headscarf ? ['tertutup', 'tertutup2'] : isi.open_jacket ? ['jaket', 'biasa'] : ['biasa', 'biasa'];
     for (const [i, p] of urutan.entries()) {
         if (i && !await pesan(BIAYA_GAMBAR)) break;
         try { return new Response(await pakaikan(env, produk.lenganPanjang ? PANJANG(p) : PERINTAH[p], foto, kaos, 768, 1024), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' } }); } catch (e) { console.error('coba', String(e && e.message || e).slice(0, 160)); }
     }
-    throw new Galat(502, 'Coba kaos sedang bermasalah. Coba lagi sebentar.');
+    throw new Galat(502, "Try-on isn't working right now. Try again in a moment.");
 }

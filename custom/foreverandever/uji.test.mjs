@@ -12,7 +12,7 @@ function dunia() {
   const db = new DatabaseSync(':memory:'); db.exec(readFileSync(new URL('skema.sql', import.meta.url), 'utf8'));
   const siap = (sql, v = []) => ({ bind: (...x) => siap(sql, x), first: async () => db.prepare(sql).get(...v) ?? null, all: async () => ({ results: db.prepare(sql).all(...v) }), run: async () => db.prepare(sql).run(...v) });
   const DB = { prepare: siap, batch: async l => { db.exec('BEGIN'); try { for (const x of l) await x.run(); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } } };
-  const berkas = { '/isi-awal.json': JSON.stringify(ISI), '/halaman': '<head><!--META--></head><!--DATA-->', '/wilayah.json': readFileSync(new URL('../../public/wilayah.json', import.meta.url), 'utf8') };
+  const berkas = { '/isi-awal.json': JSON.stringify(ISI), '/halaman': '<html lang="en"><head><!--META--></head><!--DATA-->', '/wilayah.json': readFileSync(new URL('../../public/wilayah.json', import.meta.url), 'utf8') };
   const env = { DB, KUNCI: 'k'.repeat(40), AWAL: 'awal-123', ASSETS: { fetch: async a => { const p = new URL(a).pathname; return new Response(berkas[p] ?? '', { status: berkas[p] ? 200 : 404 }); } } };
   const minta = async (m, jalan, isi, { kue, asal = 'https://t.id', ip = '1' } = {}) => {
     const r = await server.fetch(new Request('https://t.id' + jalan, { method: m, headers: { Origin: asal, 'CF-Connecting-IP': ip, ...(kue && { Cookie: kue }) }, body: isi === undefined ? undefined : isi instanceof Uint8Array ? isi : JSON.stringify(isi) }), env, { waitUntil: p => p });
@@ -63,7 +63,7 @@ test('hapus pesanan: bukti ikut hilang, stok kembali hanya kalau diminta dan tid
 });
 test('voucher: syarat, kuota, dan kembali saat batal', async () => {
   const w = dunia(), a = await admin(w), v = x => w.minta('PUT', '/api/admin/voucher', { kode: 'hemat', tipe: 'persen', nilai: 10, kuota: 1, min_jumlah: 2, ...x }, { kue: a }); assert.equal((await v({ nilai: 120 })).s, 400); assert.equal((await v()).s, 200);
-  const h = b => w.minta('POST', '/api/hitung', { barang: [{ ...kaos, jumlah: 1 }], voucher: 'HEMAT', tujuan: '330101', layanan: 'rata', ...b }); assert.match((await h()).d.galatVoucher, /2 barang/);
+  const h = b => w.minta('POST', '/api/hitung', { barang: [{ ...kaos, jumlah: 1 }], voucher: 'HEMAT', tujuan: '330101', layanan: 'rata', ...b }); assert.match((await h()).d.galatVoucher, /2 items/);
   const d = (await h({ barang: [{ ...kaos, jumlah: 2 }] })).d; assert.deepEqual([d.diskon, d.total, d.dp], [20000, 195000, 100000]);
   const r = await w.minta('POST', '/api/pesan', { ...data, voucher: 'hemat', barang: [{ ...kaos, jumlah: 2 }] }); assert.equal(r.s, 201); const kuota = () => w.db.prepare('SELECT kuota FROM voucher').get().kuota; assert.equal(kuota(), 0);
   await w.minta('POST', '/api/admin/pesanan', { id: r.d.id, aksi: 'batal' }, { kue: a }); assert.equal(kuota(), 1); assert.equal(w.stok(), 2); assert.equal((await w.minta('POST', '/api/admin/pesanan', { id: r.d.id, aksi: 'batal' }, { kue: a })).s, 409); assert.equal(kuota(), 1);
@@ -117,4 +117,11 @@ test('cari ukuran: makin tinggi atau makin berat tidak pernah turun ukuran', () 
   const hitung = new Function(readFileSync(new URL('publik/ukuran.js', import.meta.url), 'utf8') + '; return hitungUkuran')(), T = [['S', 47, 65], ['M', 49, 69], ['L', 51, 71], ['XL', 54, 74]].map(([u, l, p]) => ({ u, l, p })), u = (t, b, longgar) => { const h = hitung({ t, b, longgar }, T); return h.lewat ? 'lewat' : T[h.i].u; };
   assert.equal(u(170, 62), 'M'); assert.equal(u(170, 62, true), 'L'); assert.equal(u(170, 200), 'lewat'); assert.equal(u(130, 30), 'S');
   for (let t = 130; t <= 210; t++) for (let b = 30, lalu = -1; b <= 200; b++) { const h = hitung({ t, b }, T); if (h.lewat) break; assert.ok(h.i >= lalu); lalu = h.i; }
+});
+
+test('tema dari admin dan pesan pembeli berbahasa Inggris', async () => {
+  const w = dunia(); assert.ok(!(await w.minta('GET', '/')).d.includes('data-tema'));
+  w.db.prepare('INSERT INTO toko (id, isi, versi, diubah) VALUES (1, ?, 1, 1)').run(JSON.stringify({ ...ISI, tema: 'putih' })); assert.match((await w.minta('GET', '/')).d, /<html lang="en" data-tema="putih">/);
+  assert.equal((await w.minta('GET', '/api/tidak-ada')).d.galat, 'Not found.'); assert.equal((await w.minta('GET', '/api/lacak?id=X')).d.galat, "We can't find that order number.");
+  assert.match((await w.minta('GET', '/api/admin/pesanan')).d.galat, /Sesi masukmu/);
 });
