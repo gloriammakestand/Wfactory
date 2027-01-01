@@ -54,6 +54,13 @@ test('DP lalu pelunasan, preorder tanpa stok, bukti yang masih berjalan tidak di
   const l = (await w.minta('GET', '/api/lacak?id=' + r.d.id.toLowerCase())).d; assert.equal(l.nama, 'B*** S***'); assert.equal(l.alamat, undefined); assert.equal(l.kabar[0].teks, 'Mulai dijahit');
   assert.equal(hitungDp([{ harga: 100, jumlah: 1, dpMode: 'tidak' }], { dpMode: 'persen', dpNilai: 50 }, 100), 0); assert.equal(hitungDp([{ harga: 101, jumlah: 2, dpMode: '' }], { dpMode: 'persen', dpNilai: 50 }, 202), 102);
 });
+test('hapus pesanan: bukti ikut hilang, stok kembali hanya kalau diminta dan tidak dua kali', async () => {
+  const w = dunia(), a = await admin(w), pesan = async () => (await w.minta('POST', '/api/pesan', { ...data, barang: [kaos] })).d, ubah = (id, b) => w.minta('POST', '/api/admin/pesanan', { id, ...b }, { kue: a });
+  let r = await pesan(); await w.minta('POST', `/api/bukti?id=${r.id}&kunci=${r.kunci}`, JPG); assert.equal((await w.minta('POST', '/api/admin/pesanan', { id: r.id, aksi: 'hapus' })).s, 401);
+  assert.deepEqual((await ubah(r.id, { aksi: 'hapus', stok: true })).d.pesanan, []); assert.equal(w.stok(), 2); assert.equal(w.db.prepare('SELECT COUNT(*) n FROM bukti').get().n, 0); assert.equal((await ubah(r.id, { aksi: 'hapus', stok: true })).s, 404); assert.equal(w.stok(), 2);
+  r = await pesan(); await ubah(r.id, { aksi: 'batal' }); assert.equal(w.stok(), 2); await ubah(r.id, { aksi: 'hapus', stok: true }); assert.equal(w.stok(), 2);
+  r = await pesan(); await ubah(r.id, { aksi: 'hapus', stok: false }); assert.equal(w.stok(), 1);
+});
 test('voucher: syarat, kuota, dan kembali saat batal', async () => {
   const w = dunia(), a = await admin(w), v = x => w.minta('PUT', '/api/admin/voucher', { kode: 'hemat', tipe: 'persen', nilai: 10, kuota: 1, min_jumlah: 2, ...x }, { kue: a }); assert.equal((await v({ nilai: 120 })).s, 400); assert.equal((await v()).s, 200);
   const h = b => w.minta('POST', '/api/hitung', { barang: [{ ...kaos, jumlah: 1 }], voucher: 'HEMAT', tujuan: '330101', layanan: 'rata', ...b }); assert.match((await h()).d.galatVoucher, /2 barang/);

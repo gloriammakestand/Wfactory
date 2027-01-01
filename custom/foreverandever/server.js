@@ -366,6 +366,11 @@ async function ubahPesanan(req, env, ctx, url) {
   else if (b.aksi === 'pulihkan') { // pembeli sudah membayar tapi pesanannya terlanjur batal
     const ke = p.dibayar >= p.total ? 'lunas' : p.dibayar ? 'dp' : 'cek'; await ganti(['batal'], ke, ", alasan = ''"); const l = [...geserStok(env, JSON.parse(p.barang), -1), ...geserVoucher(env, p.voucher, -1)];
     try { if (l.length) await env.DB.batch(l); } catch (e) { await q(env, "UPDATE pesanan SET status = 'batal', alasan = ? WHERE id = ?", p.alasan, p.id).run(); throw new Galat(409, 'Stok atau kuota vouchernya sudah tidak cukup untuk memulihkan pesanan ini.'); }
+  } else if (b.aksi === 'hapus') {
+    if (await cekMidtrans(env, p)) throw new Galat(409, 'Pembayaran pesanan ini baru saja masuk. Muat ulang dulu.');
+    if (!await q(env, 'DELETE FROM pesanan WHERE id = ? AND status = ? RETURNING id', p.id, p.status).first()) throw new Galat(409, 'Status pesanan ini sudah berubah. Muat ulang dulu.');
+    await env.DB.batch([q(env, 'DELETE FROM bukti WHERE id = ?', p.id), q(env, 'DELETE FROM midtrans WHERE pesanan = ?', p.id), ...(b.stok && p.status !== 'batal' ? [...geserStok(env, JSON.parse(p.barang), 1), ...geserVoucher(env, p.voucher, 1)] : [])]); // pesanan batal stoknya sudah kembali
+    return daftarPesanan(env);
   } else throw new Galat(400, 'Aksi tidak dikenal.');
   const baru = await q(env, 'SELECT * FROM pesanan WHERE id = ?', p.id).first(); if (kabar) { const [judul, teks] = KABAR[kabar](baru); ctx.waitUntil(kirimEmail(env, p.email, judul, `Halo ${p.nama},\n\n${teks}\n\n${url.origin}/order/${p.id}#${p.kunci}`)); }
   return daftarPesanan(env);
