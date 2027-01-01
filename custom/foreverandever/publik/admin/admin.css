@@ -7,7 +7,7 @@ button, input, select, textarea { font: inherit; color: inherit; } button { curs
 .muat { padding: 80px 20px; text-align: center; }
 .atas { background: #111; color: #fff; position: sticky; top: 0; z-index: 5; } .atas > div { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; max-width: 1100px; margin: auto; } .atas a { color: #fff; }
 .tab { display: flex; overflow-x: auto; max-width: 1100px; margin: auto; padding: 0 8px; } .tab button { background: none; border: 0; border-bottom: 3px solid transparent; color: #bbb; padding: 11px 12px; white-space: nowrap; } .tab [aria-current] { color: #fff; border-color: #fff; }
-main { max-width: 1100px; margin: auto; padding: 20px 16px 110px; display: grid; gap: 14px; }
+main { max-width: 1100px; margin: auto; padding: 20px 16px 110px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .kartu { background: #fff; border: 1px solid var(--garis); border-radius: 8px; padding: 16px; } .kartu > h2 { margin-bottom: 12px; }
 .sempit { max-width: 400px; margin: 60px auto; }
 .baris { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } .antar { justify-content: space-between; } .isi { flex: 1; min-width: 0; }
@@ -22,7 +22,7 @@ input:not([type=checkbox], [type=file]), select, textarea { display: block; widt
 fieldset { border: 1px solid var(--garis); border-radius: 8px; padding: 12px; margin: 0 0 14px; min-width: 0; } legend { font-weight: 600; font-size: 13px; padding: 0 5px; }
 .foto { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-start; margin: 6px 0; } .foto > div { width: 104px; } .foto img, .foto video { width: 104px; height: 104px; object-fit: cover; border: 1px solid var(--garis); border-radius: 6px; background: #eee; display: block; } .foto .baris { gap: 2px; justify-content: space-between; } .foto button { border: 0; background: none; padding: 6px 7px; }
 .unggah { width: 104px; height: 104px; border: 1px dashed #777; border-radius: 6px; display: grid; place-items: center; text-align: center; cursor: pointer; margin: 0; padding: 6px; } .unggah input { position: absolute; opacity: 0; width: 1px; height: 1px; } .unggah:focus-within { outline: 2px solid #1558d6; }
-.stok { overflow-x: auto; } table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--garis); vertical-align: top; } .stok input { width: 78px !important; margin: 0 !important; }
+.stok { overflow-x: auto; } table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--garis); vertical-align: top; } .stok input { width: 70px !important; margin: 0 !important; }
 .simpan { position: fixed; inset: auto 0 0; background: #111; color: #fff; padding: 12px 16px; display: flex; justify-content: center; align-items: center; gap: 16px; z-index: 6; } .simpan .tombol { background: #fff; color: #111; }
 .saring { display: flex; gap: 6px; overflow-x: auto; } .saring button { border: 1px solid #aaa; background: #fff; border-radius: 99px; padding: 7px 13px; white-space: nowrap; } .saring [aria-pressed=true] { background: #111; color: #fff; }
 .status { border-radius: 99px; padding: 3px 10px; font-size: 12px; font-weight: 600; background: #e5e5e5; } .status.cek { background: #ffe1a8; } .status.dp { background: #fff0cf; } .status.lunas { background: #c9efd5; } .status.kirim { background: #d3e4ff; } .status.batal { background: #f8d6d3; }

@@ -290,8 +290,30 @@
  "galeri": [],
  "tentang": "Ceritakan tentang Forever and Ever di sini.\n\n#Judul kecil\n\nParagraf berikutnya.",
  "ukuran": {
+  "baris": [
+   {
+    "u": "S",
+    "l": 47,
+    "p": 65
+   },
+   {
+    "u": "M",
+    "l": 49,
+    "p": 69
+   },
+   {
+    "u": "L",
+    "l": 51,
+    "p": 71
+   },
+   {
+    "u": "XL",
+    "l": 54,
+    "p": 74
+   }
+  ],
   "foto": [],
-  "teks": "Isi tabel ukuran dari admin, berupa foto atau tulisan."
+  "teks": "Contoh ukuran. Ganti dari admin."
  },
  "halaman": [
   {

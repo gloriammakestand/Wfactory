@@ -106,3 +106,8 @@ test('notifikasi admin: hanya alamat layanan resmi, tanda tangan sah, terkirim s
   const tunggu = () => new Promise(r => setTimeout(r, 50)), r = (await w.minta('POST', '/api/pesan', { ...data, barang: [kaos] })).d; await tunggu(); assert.equal(kirim.length, 2); let k = (await w.minta('GET', '/api/admin/kabar', undefined, { kue: a })).d; assert.equal(k.kunci, kunci); assert.deepEqual([k.pesanan.id, k.pesanan.status], [r.id, 'baru']);
   status = 410; await w.minta('POST', `/api/bukti?id=${r.id}&kunci=${r.kunci}`, JPG); await tunggu(); assert.equal(kirim.length, 3); assert.equal(w.db.prepare('SELECT COUNT(*) n FROM kabar').get().n, 0); assert.equal((await w.minta('GET', '/api/admin/kabar')).s, 401);
 });
+test('cari ukuran: makin tinggi atau makin berat tidak pernah turun ukuran', () => {
+  const hitung = new Function(readFileSync(new URL('publik/ukuran.js', import.meta.url), 'utf8') + '; return hitungUkuran')(), T = [['S', 47, 65], ['M', 49, 69], ['L', 51, 71], ['XL', 54, 74]].map(([u, l, p]) => ({ u, l, p })), u = (t, b, longgar) => { const h = hitung({ t, b, longgar }, T); return h.lewat ? 'lewat' : T[h.i].u; };
+  assert.equal(u(170, 62), 'M'); assert.equal(u(170, 62, true), 'L'); assert.equal(u(170, 200), 'lewat'); assert.equal(u(130, 30), 'S');
+  for (let t = 130; t <= 210; t++) for (let b = 30, lalu = -1; b <= 200; b++) { const h = hitung({ t, b }, T); if (h.lewat) break; assert.ok(h.i >= lalu); lalu = h.i; }
+});
