@@ -315,18 +315,7 @@
   "foto": [],
   "teks": "Contoh ukuran. Ganti dari admin."
  },
- "halaman": [
-  {
-   "id": "terms",
-   "judul": "Terms & Conditions",
-   "teks": "Isi syarat dan ketentuan dari admin."
-  },
-  {
-   "id": "privacy",
-   "judul": "Privacy Policy",
-   "teks": "Isi kebijakan privasi dari admin."
-  }
- ],
+ "halaman": [],
  "kontak": {
   "wa": "",
   "ig": "",

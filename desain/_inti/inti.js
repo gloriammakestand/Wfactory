@@ -59,6 +59,7 @@
     tenun: ['Aboreto', 'Mukta:wght@400;500;600'],
     tirai: ['Inter Tight:wght@400;500;600', 'Inter Tight:wght@400;500;600', 500],
     cermin: ['El Messiri:wght@400;500;600', 'Hind:wght@400;500;600'],
+    arus: ['Oswald:wght@500;700', 'Archivo:wdth,wght@100..125,400..700', 700],
     kuas: ['Yeseva One', 'Figtree:wght@400;500;600'],
     klise: ['Antonio:wght@400;500;600', 'Instrument Sans:wght@400;500;600', 500]
   };
